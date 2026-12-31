@@ -100,14 +100,8 @@ export function Editor() {
       m?.anims.forEach((a) => a.cancel())
       moving.current = null
       if (opening.current) sheet.current?.querySelector<HTMLElement>('.grid')?.focus({ preventScroll: true })
-      else {
-        // Even reduced motion transitions inherited visibility on the strip.
-        const target = arrangement.current?.querySelector<HTMLElement>(`[data-layer="${id}"] .strip`)
-        if (!target) return
-        const show = target.getAnimations().filter((a) => a instanceof CSSTransition && a.transitionProperty === 'visibility')
-        void Promise.allSettled(show.map((a) => a.finished)).then(() => {
-          if (!opening.current && document.activeElement === document.body) target.focus({ preventScroll: true })
-        })
+      else if (document.activeElement === document.body) {
+        arrangement.current?.querySelector<HTMLElement>(`[data-layer="${id}"] .strip`)?.focus({ preventScroll: true })
       }
     }
     /* Changed our mind halfway: turn the same movement around. */
@@ -212,7 +206,9 @@ export function Editor() {
       </header>
 
       <main className="stage" ref={stage}>
-        <div className={`view${current ? ' under' : ''}`} ref={arrangement} inert={!!current}>
+        {/* Without the reveal animation the opaque layer covers the inert arrangement.
+            Transitioning inherited visibility here can blur the returning strip in WebKit. */}
+        <div className={`view${current && !calm() ? ' under' : ''}`} ref={arrangement} inert={!!current} aria-hidden={!!current} style={{ zIndex: 0 }}>
           <Arrangement width={size.w} height={size.h - 48} view={views.current.get('')!} onZoom={refresh} transport={transport} live={live && !current}
             activeId={active?.id} setActiveId={setActiveId} openLayer={openLayer} moving={moving} />
         </div>
