@@ -11,7 +11,7 @@ npm test
 
 The application scans all TSX in src. The prebuild check validates static class lists, forwarded className defaults and template prefixes against the pinned Tailwind compiler. It rejects application-defined CSS classes, bracket syntax, palette utilities, undeclared roles and off-scale spacing or opacity. Production verification checks the utilities layer for each emitted class. Group and peer markers have no declarations of their own.
 
-The stylesheet imports theme and utilities separately to retain native control behavior without Preflight. Base rules provide document defaults and geometry driven by application data. The states layer handles interactions that cross component boundaries, browser-specific controls, dynamic instrument colors and effects. Width queries use Tailwind breakpoints. Height, container and input-device queries handle short windows, timeline labels and touch devices.
+The stylesheet imports theme and utilities separately to retain native control behavior without Preflight. The build allows only the layer order, Tailwind imports, TSX source and static semantic theme. The fixed app shell fills the viewport. Components own their responsive utilities and computed geometry. Use `npm run migrate:tailwind -- defaults --dry-run` to inspect local native element resets and omit `--dry-run` to apply them.
 
 ## Reproducing the conversion
 
@@ -40,4 +40,4 @@ For intentional changes, compare `node scripts/color-inventory.mjs --json` with 
 
 Run `npm run migrate:tailwind -- refine --dry-run` after the workspace pass to list proposed changes. Run `npm run migrate:tailwind -- refine` on a clean working tree to apply them. This pass uses the current TSX and CSS files, without a local replay snapshot.
 
-The pass follows static component roots, converts supported declarations and state variants, and keeps selectors used by application code and tests. Inspect the diff for cascade changes, particularly at component boundaries. Browser-specific controls, content-dependent geometry, animation and instrument paint can still require scoped rules. Review the color inventory diff if a conversion retires an explicit mix. Repeat the dry run to check that no further edits are proposed.
+The pass follows static component roots, converts supported declarations and state variants, and keeps selectors used by application code and tests. Inspect the diff for cascade changes, particularly at component boundaries. Use native controls and component props for geometry and instrument colors that depend on runtime data. Review the color inventory diff if a conversion retires an explicit mix. Repeat the dry run to check that no further edits are proposed.

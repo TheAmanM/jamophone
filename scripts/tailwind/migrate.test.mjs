@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs'
+import { assertStyleContract } from './colors.mjs'
+import { nativeClasses } from './defaults.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { emittedClasses, stylesheet, sourceTree } from './analyze.mjs'
@@ -382,4 +385,36 @@ test('refine moves scoped declarations while retaining runtime hooks and geometr
   } finally {
     rmSync(cwd, { recursive: true, force: true })
   }
+})
+
+test('the entry stylesheet admits only the Tailwind configuration and semantic roles', () => {
+  const css = readFileSync(new URL('../../src/styles.css', import.meta.url), 'utf8')
+  assertStyleContract(css)
+  for (const extra of [
+    'html, body { margin: 0 }',
+    '@layer base { button { padding: 0 } }',
+    '@import "other.css";',
+    '@utility custom { display: flex }',
+    '@theme { --spacing: 2px; }',
+  ]) {
+    assert.throws(() => assertStyleContract(css + extra), /Only the approved/)
+  }
+  assert.throws(
+    () => assertStyleContract(css.replace('--color-primary:', '--color-other:')),
+    /Only the approved/,
+  )
+})
+
+test('native resets respect explicit button styles and are repeatable', () => {
+  const classes = nativeClasses('button', [
+    'px-4',
+    'py-2',
+    'bg-primary',
+    'text-primary-foreground',
+    'cursor-grab',
+  ])
+  assert.deepEqual(nativeClasses('button', classes), classes)
+  assert.ok(classes.includes('border-0'))
+  for (const extra of ['p-0', 'cursor-pointer', 'bg-background/0', 'text-foreground'])
+    assert.ok(!classes.includes(extra))
 })

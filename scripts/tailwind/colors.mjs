@@ -188,3 +188,23 @@ export function checkColorUsage(css) {
   collect(css)
   for (const role of tokens.keys()) if (!used.has(role)) throw Error('Unused color role: ' + role)
 }
+
+// Keep the application entry point closed to extra selectors, imports and directives.
+export function assertStyleContract(source) {
+  const expected = [
+    '/* Keep native control defaults independent of Preflight. */',
+    '@layer theme, base, utilities, states;',
+    '@import "tailwindcss/theme.css" layer(theme);',
+    '@import "tailwindcss/utilities.css" layer(utilities) source(none);',
+    '@source "./**/*.tsx";',
+    '@theme static {',
+    ...Array.from(palette, ([role, color]) => `--color-${role}: var(--color-${color});`),
+    '}',
+  ]
+  const lines = source
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean)
+  if (lines.join('\n') !== expected.join('\n'))
+    throw Error('Only the approved Tailwind imports, source and semantic theme are allowed in src/styles.css')
+}
