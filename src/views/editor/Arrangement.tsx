@@ -1,5 +1,20 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
-import { ArrowDown, ArrowUp, Ellipsis, Eraser, GripVertical, Headphones, PencilLine, Plus, Redo2, SlidersHorizontal, Trash2, Undo2, Volume2, VolumeX } from 'lucide-react'
+import {
+  ArrowDown,
+  ArrowUp,
+  Ellipsis,
+  Eraser,
+  GripVertical,
+  Headphones,
+  PencilLine,
+  Plus,
+  Redo2,
+  SlidersHorizontal,
+  Trash2,
+  Undo2,
+  Volume2,
+  VolumeX,
+} from 'lucide-react'
 import { useApp } from '../../app-state'
 import { COLORS, STEPS_PER_BAR, stepOf, type InstrumentId, type Layer } from '../../model'
 import { removeCells, toRuns } from '../../notes'
@@ -16,44 +31,114 @@ const ADD_MIN = 164
 
 /** A little band huddled together: [instrument, color, size, tilt]. Drums sit up front in the middle. */
 const BAND: [InstrumentId, string, number, number][] = [
-  ['maracas', COLORS[5].hex, 0.62, -8], ['guitar', COLORS[1].hex, 1, -14], ['drums', COLORS[4].hex, 1.12, 0], ['trumpet', COLORS[3].hex, 0.8, -6], ['bongos', COLORS[2].hex, 0.62, 4],
+  ['maracas', COLORS[5].hex, 0.62, -8],
+  ['guitar', COLORS[1].hex, 1, -14],
+  ['drums', COLORS[4].hex, 1.12, 0],
+  ['trumpet', COLORS[3].hex, 0.8, -6],
+  ['bongos', COLORS[2].hex, 0.62, 4],
 ]
 const Band = ({ size }: { size: number }) => (
-  <span className="band-art" aria-hidden="true">{BAND.map(([id, color, scale, tilt]) => <span key={id} style={{ rotate: `${tilt}deg` }}><Illustration id={id} color={color} size={Math.round(size * scale)} /></span>)}</span>
+  <span data-ui="band-art" className="flex items-end justify-center" aria-hidden="true">
+    {BAND.map(([id, color, scale, tilt]) => (
+      <span className="my-0 -mr-1.5 -ml-1.5 origin-bottom" key={id} style={{ rotate: `${tilt}deg` }}>
+        <Illustration id={id} color={color} size={Math.round(size * scale)} />
+      </span>
+    ))}
+  </span>
 )
 
 function AddInstrument({ width, empty, roomy }: { width: number; empty: boolean; roomy: boolean }) {
   const { openDialog } = useApp()
   return (
-    <div className={`add-section${empty ? ' blank' : roomy ? ' roomy' : ''}`} style={{ width, minHeight: ADD_MIN }}>
+    <div
+      data-ui={`add-section${empty ? ' blank' : roomy ? ' roomy' : ''}`}
+      className="sticky left-0 grid shrink-0 grow basis-auto content-center justify-items-center gap-3 p-2 text-center"
+      style={{ width, minHeight: ADD_MIN }}
+    >
       <Band size={empty ? 120 : roomy ? 132 : 82} />
-      {empty && <>
-        <h2>Choose your first instrument</h2>
-        <p>Then open its layer to draw notes on the grid.</p>
-      </>}
-      <TipButton className="btn primary big" tip="Choose an instrument" keys={keysFor('addInstrument')} onClick={() => openDialog('add-instrument')}><Plus size={18} aria-hidden />Add instrument</TipButton>
+      {empty && (
+        <>
+          <h2>Choose your first instrument</h2>
+          <p>Then open its layer to draw notes on the grid.</p>
+        </>
+      )}
+      <TipButton
+        data-ui="btn primary"
+        className="inline-flex h-12 items-center justify-center gap-2 rounded-lg bg-primary px-5 py-0 text-sm font-medium whitespace-nowrap text-primary-foreground hover:enabled:bg-primary/90"
+        tip="Choose an instrument"
+        keys={keysFor('addInstrument')}
+        onClick={() => openDialog('add-instrument')}
+      >
+        <Plus size={18} aria-hidden />
+        Add instrument
+      </TipButton>
     </div>
   )
 }
 
-export function Arrangement({ width, height, view, onZoom, transport, live, activeId, setActiveId, openLayer, moving }: {
-  width: number; height: number; view: ViewState; onZoom: (view: ViewState) => void; transport: Transport; live: boolean
-  activeId?: string; setActiveId: (id: string) => void; openLayer: (id: string) => void; moving: RefObject<unknown>
+export function Arrangement({
+  width,
+  height,
+  view,
+  onZoom,
+  transport,
+  live,
+  activeId,
+  setActiveId,
+  openLayer,
+  moving,
+}: {
+  width: number
+  height: number
+  view: ViewState
+  onZoom: (view: ViewState) => void
+  transport: Transport
+  live: boolean
+  activeId?: string
+  setActiveId: (id: string) => void
+  openLayer: (id: string) => void
+  moving: RefObject<unknown>
 }) {
-  const { project, setLayers, patchLayer, checkpoint, undo, redo, canUndo, canRedo, settings, openDialog, toast } = useApp()
+  const {
+    project,
+    setLayers,
+    patchLayer,
+    checkpoint,
+    undo,
+    redo,
+    canUndo,
+    canRedo,
+    settings,
+    openDialog,
+    toast,
+  } = useApp()
   const { layers, bars } = project
   const steps = bars * STEPS_PER_BAR
   const side = width < 860 ? 148 : 304
-  const rowH = Math.max(66, Math.min(112, Math.floor((height - RULER - ADD_MIN) / Math.max(1, layers.length)) - 1))
+  const rowH = Math.max(
+    66,
+    Math.min(112, Math.floor((height - RULER - ADD_MIN) / Math.max(1, layers.length)) - 1),
+  )
   const roomy = height - RULER - layers.length * (rowH + 1) > 280
-  const { zoom, zoomKeys, onWheel, scroller, gridW, stepW, setZoom, onScroll } = useTimeline({ view, onZoom, width, side, steps, rowH: rowH + 1, transport, follow: settings.follow, live })
+  const { zoom, zoomKeys, onWheel, scroller, gridW, stepW, setZoom, onScroll } = useTimeline({
+    view,
+    onZoom,
+    width,
+    side,
+    steps,
+    rowH: rowH + 1,
+    transport,
+    follow: settings.follow,
+    live,
+  })
   const anySolo = layers.some((l) => l.solo)
   const [said, setSaid] = useState('')
 
   /* A layer that was just added is brought into view. */
   const count = useRef(layers.length)
   useEffect(() => {
-    if (layers.length === count.current + 1) scroller.current!.querySelector(`[data-layer="${activeId}"]`)?.scrollIntoView({ block: 'nearest' })
+    if (layers.length === count.current + 1)
+      scroller.current!.querySelector(`[data-layer="${activeId}"]`)?.scrollIntoView({ block: 'nearest' })
     count.current = layers.length
   }, [layers.length, activeId, scroller])
 
@@ -62,8 +147,13 @@ export function Arrangement({ width, height, view, onZoom, transport, live, acti
     return transport.subscribe((_, struck) => {
       if (struck === null || moving.current) return
       const rows = new Set<Element>()
-      scroller.current!.querySelectorAll(`.row:not(.silent) [data-s="${struck}"]`).forEach((n) => { pulse(n); rows.add(n.closest('.row')!) })
-      if (settings.hop) rows.forEach((r) => hop(r.querySelector('.hop')))
+      scroller
+        .current!.querySelectorAll(`[data-ui~="row"]:not([data-ui~="silent"]) [data-s="${struck}"]`)
+        .forEach((n) => {
+          pulse(n)
+          rows.add(n.closest('[data-ui~="row"]')!)
+        })
+      if (settings.hop) rows.forEach((r) => hop(r.querySelector('[data-ui~="hop"]')))
     })
   }, [live, transport, settings.hop, moving, scroller])
 
@@ -72,7 +162,11 @@ export function Arrangement({ width, height, view, onZoom, transport, live, acti
     const from = layers.findIndex((l) => l.id === id)
     if (from < 0 || to < 0 || to >= layers.length || to === from) return
     checkpoint()
-    setLayers((ls) => { const next = ls.filter((l) => l.id !== id); next.splice(to, 0, ls[from]); return next })
+    setLayers((ls) => {
+      const next = ls.filter((l) => l.id !== id)
+      next.splice(to, 0, ls[from])
+      return next
+    })
     setSaid(`${layers[from].name} is now layer ${to + 1} of ${layers.length}`)
   }
   const [drag, setDrag] = useState<{ id: string; from: number; dy: number; to: number } | null>(null)
@@ -81,22 +175,32 @@ export function Arrangement({ width, height, view, onZoom, transport, live, acti
   const dragDown = (e: React.PointerEvent, id: string, from: number) => {
     const t = e.target as HTMLElement
     /* The grip only ever moves a layer, so a click on it never opens one. */
-    dragged.current = !!t.closest('.grip')
+    dragged.current = !!t.closest('[data-ui~="grip"]')
     /* Mouse can grab anywhere on the name plate. Touch uses the grip, so swiping still scrolls. */
-    if (e.button || (!t.closest('.grip') && (e.pointerType !== 'mouse' || t.closest('button, input')))) return
+    if (
+      e.button ||
+      (!t.closest('[data-ui~="grip"]') && (e.pointerType !== 'mouse' || t.closest('button, input')))
+    )
+      return
     e.currentTarget.setPointerCapture(e.pointerId)
     press.current = { id, from, y: e.clientY, scroll: scroller.current!.scrollTop, on: false }
   }
   const dragMove = (e: React.PointerEvent) => {
     const p = press.current
     if (!p) return
-    const el = scroller.current!, box = el.getBoundingClientRect()
+    const el = scroller.current!,
+      box = el.getBoundingClientRect()
     if (!p.on && Math.abs(e.clientY - p.y) < 5) return
     p.on = dragged.current = true
     if (e.clientY < box.top + RULER + 24) el.scrollBy(0, -8)
     else if (e.clientY > box.bottom - 24) el.scrollBy(0, 8)
     const dy = e.clientY - p.y + el.scrollTop - p.scroll
-    setDrag({ id: p.id, from: p.from, dy, to: Math.max(0, Math.min(layers.length - 1, p.from + Math.round(dy / (rowH + 1)))) })
+    setDrag({
+      id: p.id,
+      from: p.from,
+      dy,
+      to: Math.max(0, Math.min(layers.length - 1, p.from + Math.round(dy / (rowH + 1)))),
+    })
   }
   const dragUp = (cancelled = false) => {
     if (drag) {
@@ -104,7 +208,14 @@ export function Arrangement({ width, height, view, onZoom, transport, live, acti
       const to = cancelled ? drag.from : drag.to
       const left = drag.dy - (to - drag.from) * (rowH + 1)
       moveTo(drag.id, to)
-      if (!calm()) row?.animate([{ translate: `0 ${left}px`, zIndex: 12 }, { translate: '0 0', zIndex: 12 }], { duration: 160, easing: 'ease-out' })
+      if (!calm())
+        row?.animate(
+          [
+            { translate: `0 ${left}px`, zIndex: 12 },
+            { translate: '0 0', zIndex: 12 },
+          ],
+          { duration: 160, easing: 'ease-out' },
+        )
     }
     press.current = null
     setDrag(null)
@@ -118,23 +229,27 @@ export function Arrangement({ width, height, view, onZoom, transport, live, acti
   }
 
   /* ---- Keyboard ---- */
-  const at = layers.findIndex((l) => l.id === activeId), active = layers[at]
+  const at = layers.findIndex((l) => l.id === activeId),
+    active = layers[at]
   const choose = (i: number) => {
     const l = layers[i]
     if (!l) return
     setActiveId(l.id)
-    scroller.current!.querySelector<HTMLElement>(`[data-layer="${l.id}"] .strip`)?.focus()
+    scroller.current!.querySelector<HTMLElement>(`[data-layer="${l.id}"] [data-ui~="strip"]`)?.focus()
   }
-  useKeys(live, (is) => is('selectAll') ? () => {} : is('back') && drag ? () => dragUp(true) : undefined)
+  useKeys(live, (is) => (is('selectAll') ? () => {} : is('back') && drag ? () => dragUp(true) : undefined))
   useShortcuts(live, (t) => {
     const slider = t.matches('input, [role=slider]')
     return {
-      previousRow: slider ? undefined : () => choose(at - 1), nextRow: slider ? undefined : () => choose(at + 1),
+      previousRow: slider ? undefined : () => choose(at - 1),
+      nextRow: slider ? undefined : () => choose(at + 1),
       addInstrument: () => openDialog('add-instrument'),
       ...(active && {
-        moveUp: () => moveTo(active.id, at - 1), moveDown: () => moveTo(active.id, at + 1),
+        moveUp: () => moveTo(active.id, at - 1),
+        moveDown: () => moveTo(active.id, at + 1),
         openLayer: t.matches('button, input') ? undefined : () => openLayer(active.id),
-        mute: () => patchLayer(active.id, { mute: !active.mute }), solo: () => patchLayer(active.id, { solo: !active.solo }),
+        mute: () => patchLayer(active.id, { mute: !active.mute }),
+        solo: () => patchLayer(active.id, { solo: !active.solo }),
       }),
       ...zoomKeys,
     }
@@ -142,44 +257,138 @@ export function Arrangement({ width, height, view, onZoom, transport, live, acti
 
   return (
     <>
-      <div className="scroller" ref={scroller} onScroll={onScroll} style={vars({ '--side': `${side}px`, '--row': `${rowH}px` })} data-narrow={side < 200 || undefined}
-        onWheel={onWheel}>
-        <div className="canvas filled" style={{ width: side + gridW + EDGE - 1 }}>
-          <div className="timeline">
-            <div className="corner-cell">
-              <span>Layers</span>
-              <IconButton icon={Undo2} label="Undo" keys={keysFor('undo')} disabled={!canUndo} onClick={undo} />
-              <IconButton icon={Redo2} label="Redo" keys={keysFor('redo')} disabled={!canRedo} onClick={redo} />
+      <div
+        data-ui="scroller"
+        className="min-h-0 flex-1 scrollbar-thin overflow-auto overscroll-none"
+        ref={scroller}
+        onScroll={onScroll}
+        style={vars({ '--side': `${side}px`, '--row': `${rowH}px` })}
+        data-narrow={side < 200 || undefined}
+        onWheel={onWheel}
+      >
+        <div
+          data-ui="filled"
+          className="relative flex min-h-full flex-col"
+          style={{ width: side + gridW + EDGE - 1 }}
+        >
+          <div
+            data-ui="timeline"
+            className="sticky top-0 z-20 flex h-11 border-0 border-b border-solid border-input bg-background"
+          >
+            <div
+              data-ui="corner-cell"
+              className="sticky left-0 z-3 flex flex-none items-center gap-3 bg-background py-0 pr-2 pl-5 text-muted-foreground"
+            >
+              <span className="mr-auto">Layers</span>
+              <IconButton
+                icon={Undo2}
+                label="Undo"
+                keys={keysFor('undo')}
+                disabled={!canUndo}
+                onClick={undo}
+              />
+              <IconButton
+                icon={Redo2}
+                label="Redo"
+                keys={keysFor('redo')}
+                disabled={!canRedo}
+                onClick={redo}
+              />
             </div>
             <Ruler transport={transport} bars={bars} gridW={gridW} stepW={stepW} />
           </div>
-          <div className={`stack${drag ? ' sorting' : ''}`}>
+          <div data-ui={`stack${drag ? ' sorting' : ''}`} className="relative">
             {layers.map((l, i) => (
-              <Row key={l.id} layer={l} index={i} count={layers.length} bars={bars} gridW={gridW} rowH={rowH} active={l.id === activeId} silent={l.mute || (anySolo && !l.solo)}
-                dragging={drag?.id === l.id} shift={shift(i, l.id)} onActivate={() => setActiveId(l.id)} onOpen={() => openLayer(l.id)} onMove={(to) => moveTo(l.id, to)}
-                onRemove={() => { checkpoint(); setLayers((ls) => ls.filter((x) => x.id !== l.id)); toast(`Removed ${l.name}. Press ${readable(keysFor('undo'))} to bring it back.`) }}
-                wasDragged={() => dragged.current} drag={{ onPointerDown: (e) => dragDown(e, l.id, i), onPointerMove: dragMove, onPointerUp: () => dragUp(), onPointerCancel: () => dragUp(true) }} />
+              <Row
+                key={l.id}
+                layer={l}
+                index={i}
+                count={layers.length}
+                bars={bars}
+                gridW={gridW}
+                rowH={rowH}
+                active={l.id === activeId}
+                silent={l.mute || (anySolo && !l.solo)}
+                dragging={drag?.id === l.id}
+                shift={shift(i, l.id)}
+                onActivate={() => setActiveId(l.id)}
+                onOpen={() => openLayer(l.id)}
+                onMove={(to) => moveTo(l.id, to)}
+                onRemove={() => {
+                  checkpoint()
+                  setLayers((ls) => ls.filter((x) => x.id !== l.id))
+                  toast(`Removed ${l.name}. Press ${readable(keysFor('undo'))} to bring it back.`)
+                }}
+                wasDragged={() => dragged.current}
+                drag={{
+                  onPointerDown: (e) => dragDown(e, l.id, i),
+                  onPointerMove: dragMove,
+                  onPointerUp: () => dragUp(),
+                  onPointerCancel: () => dragUp(true),
+                }}
+              />
             ))}
             {layers.length > 0 && <Playhead transport={transport} stepW={stepW} />}
           </div>
           <AddInstrument width={width} empty={!layers.length} roomy={roomy} />
         </div>
       </div>
-      <footer className="bottombar">
-        <p>{layers.length ? 'Click a layer to draw its notes. Drag its name to reorder.' : ''}</p>
-        <div className="zoom"><ZoomControl zoom={zoom} setZoom={setZoom} /></div>
+      <footer
+        data-ui="bottombar"
+        className="flex h-12 flex-none items-center justify-between gap-4 border-0 border-t border-solid border-border py-0 pr-3 pl-5 text-muted-foreground max-md:justify-end"
+      >
+        <p className="truncate max-md:hidden">
+          {layers.length ? 'Click a layer to draw its notes. Drag its name to reorder.' : ''}
+        </p>
+        <div data-ui="zoom" className="flex items-center justify-end gap-1">
+          <ZoomControl zoom={zoom} setZoom={setZoom} />
+        </div>
       </footer>
-      <span className="sr-only" role="status">{said}</span>
+      <span className="sr-only" role="status">
+        {said}
+      </span>
     </>
   )
 }
 
-function Row({ layer, index, count, bars, gridW, rowH, active, silent, dragging, shift, drag, wasDragged, onActivate, onOpen, onMove, onRemove }: {
-  layer: Layer; index: number; count: number; bars: number; gridW: number; rowH: number; active: boolean; silent: boolean; dragging: boolean; shift: number
-  drag: Pick<React.DOMAttributes<HTMLDivElement>, 'onPointerDown' | 'onPointerMove' | 'onPointerUp' | 'onPointerCancel'>
+function Row({
+  layer,
+  index,
+  count,
+  bars,
+  gridW,
+  rowH,
+  active,
+  silent,
+  dragging,
+  shift,
+  drag,
+  wasDragged,
+  onActivate,
+  onOpen,
+  onMove,
+  onRemove,
+}: {
+  layer: Layer
+  index: number
+  count: number
+  bars: number
+  gridW: number
+  rowH: number
+  active: boolean
+  silent: boolean
+  dragging: boolean
+  shift: number
+  drag: Pick<
+    React.DOMAttributes<HTMLDivElement>,
+    'onPointerDown' | 'onPointerMove' | 'onPointerUp' | 'onPointerCancel'
+  >
   /** True for a click that ends a drag or lands on the grip. */
   wasDragged: () => boolean
-  onActivate: () => void; onOpen: () => void; onMove: (to: number) => void; onRemove: () => void
+  onActivate: () => void
+  onOpen: () => void
+  onMove: (to: number) => void
+  onRemove: () => void
 }) {
   const { patchLayer, checkpoint, openDialog } = useApp()
   const patch = (x: Partial<Layer>) => patchLayer(layer.id, x)
@@ -190,43 +399,167 @@ function Row({ layer, index, count, bars, gridW, rowH, active, silent, dragging,
     patch(removeCells(layer, new Set([...layer.cells].filter((c) => stepOf(c) < steps))))
   }
   const lines = useMemo(() => {
-    let bar = '', beat = ''
-    for (let s = 0; s <= steps; s += 4) { const seg = `M${Math.round((s * gridW) / steps) + 0.5} 0V${rowH}`; if (s % 16) beat += seg; else bar += seg }
-    return <svg className="lines" width={gridW + 1} height={rowH} aria-hidden="true"><path className="l-beat" d={beat} /><path className="l-bar" d={bar} /></svg>
+    let bar = '',
+      beat = ''
+    for (let s = 0; s <= steps; s += 4) {
+      const seg = `M${Math.round((s * gridW) / steps) + 0.5} 0V${rowH}`
+      if (s % 16) beat += seg
+      else bar += seg
+    }
+    return (
+      <svg
+        data-ui="lines"
+        className="pointer-events-none absolute top-0 right-0 bottom-0 left-0 block"
+        width={gridW + 1}
+        height={rowH}
+        aria-hidden="true"
+      >
+        <path data-ui="l-beat" className="fill-none stroke-border stroke-1" d={beat} />
+        <path data-ui="l-bar" className="fill-none stroke-input stroke-1" d={bar} />
+      </svg>
+    )
   }, [steps, gridW, rowH])
 
   return (
-    <section className={`row${active ? ' active' : ''}${silent ? ' silent' : ''}${dragging ? ' dragging' : ''}`} data-layer={layer.id} aria-label={layer.name}
-      style={vars({ '--c': layer.color, translate: shift ? `0 ${shift}px` : undefined! })} onPointerDown={onActivate} onFocus={onActivate}>
-      <div className="plate" {...drag} onClick={(e) => { if (!wasDragged() && !(e.target as HTMLElement).closest('button, input, .vol')) onOpen() }}>
-        <button type="button" className="grip" aria-label={`Move ${layer.name}, layer ${index + 1} of ${count}. Use the up and down arrow keys.`}
-          onKeyDown={(e) => { if (!e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); e.stopPropagation(); onMove(index + (e.key === 'ArrowUp' ? -1 : 1)) } }}><GripVertical size={16} aria-hidden /></button>
-        <span className="hop"><Illustration id={layer.instrument} size={rowH > 84 ? 60 : 46} /></span>
-        <div className="names"><strong>{layer.name}</strong><small>{layer.sound.preset}</small></div>
-        <div className="row-tools">
-          <IconButton icon={PencilLine} label="Edit notes" keys={active ? keysFor('openLayer') : undefined} size={16} onClick={onOpen} />
-          <Menu label={`${layer.name} options`} items={[
-            { label: 'Edit notes', icon: PencilLine, onSelect: onOpen },
-            { label: 'Sound settings', icon: SlidersHorizontal, onSelect: () => openDialog('sound', layer.id) },
-            { label: 'Move up', icon: ArrowUp, disabled: index === 0, onSelect: () => onMove(index - 1) },
-            { label: 'Move down', icon: ArrowDown, disabled: index === count - 1, onSelect: () => onMove(index + 1) },
-            { label: 'Clear notes', icon: Eraser, disabled: !n, onSelect: clearNotes },
-            'line',
-            { label: 'Remove layer', icon: Trash2, danger: true, onSelect: onRemove },
-          ]}><Ellipsis size={16} aria-hidden /></Menu>
+    <section
+      data-dragging={dragging ? '' : undefined}
+      data-silent={silent ? '' : undefined}
+      data-active={active ? '' : undefined}
+      data-ui={`row${active ? ' active' : ''}${silent ? ' silent' : ''}${dragging ? ' dragging' : ''}`}
+      className="group relative box-content flex border-0 border-b border-solid border-input bg-background data-dragging:z-12 data-dragging:shadow-lg"
+      data-layer={layer.id}
+      aria-label={layer.name}
+      style={vars({ '--c': layer.color, translate: shift ? `0 ${shift}px` : undefined! })}
+      onPointerDown={onActivate}
+      onFocus={onActivate}
+    >
+      <div
+        data-ui="plate"
+        className="sticky left-0 z-8 grid h-full flex-none cursor-pointer content-center items-center gap-x-2 gap-y-0.5 border-0 border-r border-solid border-input bg-background py-0 pr-2.5 pl-1.5 select-none before:absolute before:top-0 before:right-auto before:bottom-0 before:left-0 before:w-1 before:opacity-0 group-data-active:before:opacity-100"
+        {...drag}
+        onClick={(e) => {
+          if (!wasDragged() && !(e.target as HTMLElement).closest('button, input, [data-ui~="vol"]')) onOpen()
+        }}
+      >
+        <button
+          type="button"
+          data-ui="grip"
+          className="row-start-1 row-end-3 grid h-12 w-6 cursor-grab touch-none place-items-center rounded-md text-muted-foreground/60 hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:text-accent-foreground"
+          aria-label={`Move ${layer.name}, layer ${index + 1} of ${count}. Use the up and down arrow keys.`}
+          onKeyDown={(e) => {
+            if (!e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+              e.preventDefault()
+              e.stopPropagation()
+              onMove(index + (e.key === 'ArrowUp' ? -1 : 1))
+            }
+          }}
+        >
+          <GripVertical size={16} aria-hidden />
+        </button>
+        <span
+          data-ui="hop"
+          className="row-start-1 row-end-3 block flex-none origin-bottom group-data-silent:opacity-25 group-data-silent:saturate-60"
+        >
+          <Illustration id={layer.instrument} size={rowH > 84 ? 60 : 46} />
+        </span>
+        <div data-ui="names" className="min-w-0 leading-tight">
+          <strong className="block truncate text-sm font-medium">{layer.name}</strong>
+          <small className="block truncate">{layer.sound.preset}</small>
         </div>
-        <div className="mix">
-          <TipButton className="mix-btn" aria-pressed={layer.mute} aria-label={`Mute ${layer.name}`} tip="Mute" keys={active ? keysFor('mute') : undefined} onClick={() => patch({ mute: !layer.mute })}>{layer.mute ? <VolumeX size={15} aria-hidden /> : <Volume2 size={15} aria-hidden />}</TipButton>
-          <TipButton className="mix-btn" aria-pressed={layer.solo} aria-label={`Solo ${layer.name}`} tip="Solo" keys={active ? keysFor('solo') : undefined} onClick={() => patch({ solo: !layer.solo })}><Headphones size={15} aria-hidden /></TipButton>
-          <div className="vol" data-tip={`Volume ${layer.volume}%`}><Range label={`${layer.name} volume`} value={layer.volume} onChange={(volume) => patch({ volume })} text={`${layer.volume}%`} /></div>
-          <button type="button" className="mix-btn" aria-label={`${layer.name} sound settings`} data-tip="Sound settings" onClick={() => openDialog('sound', layer.id)}><SlidersHorizontal size={15} aria-hidden /></button>
+        <div data-ui="row-tools" className="-mr-1 flex">
+          <IconButton
+            icon={PencilLine}
+            label="Edit notes"
+            keys={active ? keysFor('openLayer') : undefined}
+            size={16}
+            onClick={onOpen}
+          />
+          <Menu
+            label={`${layer.name} options`}
+            items={[
+              { label: 'Edit notes', icon: PencilLine, onSelect: onOpen },
+              {
+                label: 'Sound settings',
+                icon: SlidersHorizontal,
+                onSelect: () => openDialog('sound', layer.id),
+              },
+              { label: 'Move up', icon: ArrowUp, disabled: index === 0, onSelect: () => onMove(index - 1) },
+              {
+                label: 'Move down',
+                icon: ArrowDown,
+                disabled: index === count - 1,
+                onSelect: () => onMove(index + 1),
+              },
+              { label: 'Clear notes', icon: Eraser, disabled: !n, onSelect: clearNotes },
+              'line',
+              { label: 'Remove layer', icon: Trash2, danger: true, onSelect: onRemove },
+            ]}
+          >
+            <Ellipsis size={16} aria-hidden />
+          </Menu>
+        </div>
+        <div data-ui="mix" className="col-start-3 col-end-5 -ml-1.5 flex items-center gap-1">
+          <TipButton
+            className="grid size-7 flex-none place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-accent-foreground aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+            aria-pressed={layer.mute}
+            aria-label={`Mute ${layer.name}`}
+            tip="Mute"
+            keys={active ? keysFor('mute') : undefined}
+            onClick={() => patch({ mute: !layer.mute })}
+          >
+            {layer.mute ? <VolumeX size={15} aria-hidden /> : <Volume2 size={15} aria-hidden />}
+          </TipButton>
+          <TipButton
+            className="grid size-7 flex-none place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-accent-foreground aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+            aria-pressed={layer.solo}
+            aria-label={`Solo ${layer.name}`}
+            tip="Solo"
+            keys={active ? keysFor('solo') : undefined}
+            onClick={() => patch({ solo: !layer.solo })}
+          >
+            <Headphones size={15} aria-hidden />
+          </TipButton>
+          <div data-ui="vol" className="min-w-0 flex-1 px-1.5 py-0" data-tip={`Volume ${layer.volume}%`}>
+            <Range
+              label={`${layer.name} volume`}
+              value={layer.volume}
+              onChange={(volume) => patch({ volume })}
+              text={`${layer.volume}%`}
+            />
+          </div>
+          <button
+            type="button"
+            className="grid size-7 flex-none place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-accent-foreground aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+            aria-label={`${layer.name} sound settings`}
+            data-tip="Sound settings"
+            onClick={() => openDialog('sound', layer.id)}
+          >
+            <SlidersHorizontal size={15} aria-hidden />
+          </button>
         </div>
       </div>
       {/* Click, tap or Enter opens the layer. Space stays play. */}
-      <button type="button" className="strip" style={{ width: gridW + 1 }} aria-label={`Edit ${layer.name}, ${n} ${n === 1 ? 'note' : 'notes'} in this loop`}
-        onClick={onOpen} onKeyUp={(e) => { if (e.key === ' ') e.preventDefault() }}>
+      <button
+        type="button"
+        data-ui="strip"
+        className="relative h-full flex-none cursor-pointer text-left focus-visible:z-3 focus-visible:-outline-offset-3"
+        style={{ width: gridW + 1 }}
+        aria-label={`Edit ${layer.name}, ${n} ${n === 1 ? 'note' : 'notes'} in this loop`}
+        onClick={onOpen}
+        onKeyUp={(e) => {
+          if (e.key === ' ') e.preventDefault()
+        }}
+      >
         {lines}
-        {n ? <span className="mini" style={{ width: gridW }}><Pattern layers={[layer]} bars={bars} maxRow={10} /></span> : <em>No notes yet. Open this layer to draw some.</em>}
+        {n ? (
+          <span className="absolute top-2.5 right-auto bottom-2.5 left-0" style={{ width: gridW }}>
+            <Pattern layers={[layer]} bars={bars} maxRow={10} />
+          </span>
+        ) : (
+          <em className="absolute top-1/2 left-5 -translate-y-1/2 rounded-md bg-background px-2 py-0.5">
+            No notes yet. Open this layer to draw some.
+          </em>
+        )}
       </button>
     </section>
   )

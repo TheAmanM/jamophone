@@ -63,7 +63,7 @@ test('draw two notes, move them and undo each gesture', async ({ page }) => {
   await page.reload()
   await expectNotes(page, '60:0', '72:0')
   const width = (await grid(page).boundingBox())!.width
-  for (const note of await grid(page).locator('.own').all()) {
+  for (const note of await grid(page).locator('[data-ui~="own"]').all()) {
     expect(Math.round((await note.boundingBox())!.width * 64 / width)).toBe(4)
   }
   await button(page, 'Back to the arrangement').click()
@@ -98,7 +98,7 @@ test('navigate the sample project with reduced motion, focus and browser history
   const motion = await page.evaluateHandle(() => {
     const samples: number[] = []
     const observer = new MutationObserver(() => {
-      const layer = document.querySelector('.layer-view')
+      const layer = document.querySelector('[data-ui~="layer-view"]')
       if (!layer) return
       samples.push(layer.getAnimations().length)
       observer.disconnect()

@@ -106,7 +106,7 @@ for (const instrument of instruments) {
       .locator('label').filter({ has: page.getByText(instrument, { exact: true }) }).click()
     await button(page, 'Add ' + instrument.toLowerCase()).click()
     await button(page, `Edit ${instrument}, 0 notes in this loop`).click()
-    await page.locator('.keys').getByText('C4', { exact: true }).scrollIntoViewIfNeeded()
+    await page.locator('[data-ui~="keys"]').getByText('C4', { exact: true }).scrollIntoViewIfNeeded()
     await button(page, 'Sound').click()
     const choices = page.getByRole('group', { name: 'Sound', exact: true }).locator('label')
     const presets = await choices.allTextContents()
@@ -134,7 +134,7 @@ for (const instrument of instruments) {
       expect(distance(signature(preview)), name).toBeLessThan(.06)
       for (const previous of sounds) expect(distance(previous), name).toBeGreaterThan(.1)
       sounds.push(heard)
-      await page.locator('.view:not([inert])').getByRole('button', { name: 'Undo', exact: true }).click()
+      await page.locator('[data-ui~="view"]:not([inert])').getByRole('button', { name: 'Undo', exact: true }).click()
       if (sounds.length < presets.length) await button(page, 'Sound').click()
     }
   })
@@ -147,7 +147,7 @@ test('sustain a chord across the keyboard, then silence all voices on pause', as
   await button(page, 'Done').click()
   await (await addLayer(page, 'Piano')).click()
   for (const key of ['C1', 'E4', 'B7']) {
-    await page.locator('.keys').getByText(key, { exact: true }).scrollIntoViewIfNeeded()
+    await page.locator('[data-ui~="keys"]').getByText(key, { exact: true }).scrollIntoViewIfNeeded()
     await draw(page, key, 0, 15)
   }
   const playback = await record(() => button(page, 'Play').click(), .9)

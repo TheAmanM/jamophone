@@ -9,7 +9,7 @@ async function open(page: Page, instrument = 'Piano') {
 }
 
 // Compare the actual widths and positions on the one-bar roll, including partial selections.
-async function blocks(page: Page, expected: number[][], selector = '.own') {
+async function blocks(page: Page, expected: number[][], selector = '[data-ui~="own"]') {
   const roll = (await grid(page).boundingBox())!
   const notes = grid(page).locator(selector)
   await expect(notes).toHaveCount(expected.length)
@@ -23,7 +23,7 @@ async function blocks(page: Page, expected: number[][], selector = '.own') {
 
 async function edge(page: Page, side: 'left' | 'right', steps: number, cancel = false) {
   const roll = (await grid(page).boundingBox())!
-  const note = (await grid(page).locator('.own').first().boundingBox())!
+  const note = (await grid(page).locator('[data-ui~="own"]').first().boundingBox())!
   const x = note.x + (side === 'left' ? 2 : note.width - 2), y = note.y + note.height / 2
   await page.mouse.move(x, y)
   await page.mouse.down()
@@ -94,7 +94,7 @@ test('duplicate auto-joins but only the copied cells move or delete on collision
   await draw(page, 'C4', 0)
   await page.keyboard.press('Control+d')
   await blocks(page, [[0, 4], [5, 2]])
-  await blocks(page, [[2, 2]], '.picked')
+  await blocks(page, [[2, 2]], '[data-ui~="picked"]')
   await draw(page, 'C4', 2, 4)
   await blocks(page, [[0, 2], [4, 3]])
   await page.keyboard.press('Delete')
@@ -112,7 +112,7 @@ test('cancelled paint and move gestures keep redo and the original selection', a
   await draw(page, 'C4', 0, 2)
   await draw(page, 'C4', 7)
   await page.keyboard.press('Control+z')
-  const b = (await grid(page).locator('.own').boundingBox())!
+  const b = (await grid(page).locator('[data-ui~="own"]').boundingBox())!
   const drag = async () => {
     await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2)
     await page.mouse.down()
@@ -124,7 +124,7 @@ test('cancelled paint and move gestures keep redo and the original selection', a
   await drag()
   await page.keyboard.press('Control+a')
   await drag()
-  await blocks(page, [[0, 3]], '.picked')
+  await blocks(page, [[0, 3]], '[data-ui~="picked"]')
   await page.keyboard.press('Control+Shift+z')
   await blocks(page, [[0, 3], [7, 1]])
 })
@@ -148,7 +148,7 @@ test('duplicate, paste and move drum hits without merging or stretching them', a
 test('Chromium touch cancellation discards a preview, and held arrows undo together', async ({ page }) => {
   await open(page)
   await draw(page, 'C4', 1)
-  const note = (await grid(page).locator('.own').boundingBox())!
+  const note = (await grid(page).locator('[data-ui~="own"]').boundingBox())!
   const touch = await page.context().newCDPSession(page)
   const point = (step: number) => ({ x: note.x + (step - 0.5) * (note.width + 1), y: note.y + note.height / 2 })
   await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point(4)] })

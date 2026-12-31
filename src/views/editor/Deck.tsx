@@ -22,13 +22,37 @@ export const deckHeight = (open: boolean, height: number) => BAR + (open ? body(
 
 /* ---------- The deck ---------- */
 
-export function Deck({ layer, open, onToggle, live, width, height, base, setBase, jam }: {
-  layer: Layer; open: boolean; onToggle: (open: boolean) => void; live: boolean; width: number; height: number; base: number; setBase: (base: number) => void; jam: Jam
+export function Deck({
+  layer,
+  open,
+  onToggle,
+  live,
+  width,
+  height,
+  base,
+  setBase,
+  jam,
+}: {
+  layer: Layer
+  open: boolean
+  onToggle: (open: boolean) => void
+  live: boolean
+  width: number
+  height: number
+  base: number
+  setBase: (base: number) => void
+  jam: Jam
 }) {
-  const drum = isDrum(layer), phase = useJamState(jam, (s) => s.phase), beat = useJamState(jam, (s) => s.beat)
-  const on = phase !== 'idle', toggle = `${open ? 'Hide' : 'Show'} ${drum ? 'pads' : 'keyboard'}`
+  const drum = isDrum(layer),
+    phase = useJamState(jam, (s) => s.phase),
+    beat = useJamState(jam, (s) => s.beat)
+  const on = phase !== 'idle',
+    toggle = `${open ? 'Hide' : 'Show'} ${drum ? 'pads' : 'keyboard'}`
   const shift = (by: number) => setBase(clamp(base + by * 12, LOWEST_C, HIGHEST_C))
-  const record = () => { if (!on && !open) onToggle(true); jam.record() }
+  const record = () => {
+    if (!on && !open) onToggle(true)
+    jam.record()
+  }
 
   const down = useRef(new Map<string, number>())
   const currentInstrument = useEffectEvent(() => ({ layer, base, jam }))
@@ -51,46 +75,124 @@ export function Deck({ layer, open, onToggle, live, width, height, base, setBase
       down.current.delete(e.code)
       currentInstrument().jam.release(pitch)
     }
-    const all = () => { down.current.forEach((pitch) => currentInstrument().jam.release(pitch)); down.current.clear() }
+    const all = () => {
+      down.current.forEach((pitch) => currentInstrument().jam.release(pitch))
+      down.current.clear()
+    }
     addEventListener('keydown', press)
     addEventListener('keyup', release)
     addEventListener('blur', all)
-    return () => { removeEventListener('keydown', press); removeEventListener('keyup', release); removeEventListener('blur', all); all() }
+    return () => {
+      removeEventListener('keydown', press)
+      removeEventListener('keyup', release)
+      removeEventListener('blur', all)
+      all()
+    }
   }, [live, layer.id])
 
-  useShortcuts(live, () => ({
-    record, capture: jam.capture, deck: () => onToggle(!open),
-    ...(!drum && { octaveDown: () => shift(-1), octaveUp: () => shift(1) }),
-  }), layer)
+  useShortcuts(
+    live,
+    () => ({
+      record,
+      capture: jam.capture,
+      deck: () => onToggle(!open),
+      ...(!drum && { octaveDown: () => shift(-1), octaveUp: () => shift(1) }),
+    }),
+    layer,
+  )
 
   /* The instrument in the top bar hops along with every strike. */
   useEffect(() => {
     let before = jam.state().held
     return jam.subscribe(() => {
       const { held } = jam.state()
-      if (held !== before && [...held].some((p) => !before.has(p))) hop(document.querySelector('.topbar .hop'))
+      if (held !== before && [...held].some((p) => !before.has(p)))
+        hop(document.querySelector('[data-ui~="topbar"] [data-ui~="hop"]'))
       before = held
     })
   }, [jam])
 
   return (
-    <section className={`deck${open ? ' open' : ''}`} aria-label="Play and record">
-      <div className="deck-bar" style={{ height: BAR }}>
-        <TipButton className={`btn rec${on ? ' primary' : ''}`} aria-label={on ? 'Stop recording' : 'Record'} tip={on ? 'Stop recording and keep notes' : 'Record into the loop'} keys={keysFor('record', layer)} onClick={record}>
-          <i aria-hidden="true" key={phase === 'count' ? beat : phase}>{phase === 'count' && beat}</i><span>{on ? 'Stop' : 'Record'}</span>
+    <section
+      data-ui={`deck${open ? ' open' : ''}`}
+      className="relative z-21 flex-none border-0 border-t border-solid border-input bg-background"
+      aria-label="Play and record"
+    >
+      <div
+        className="-mt-px flex items-center gap-3.5 px-3 py-0 text-muted-foreground max-md:gap-2 max-md:px-2 max-md:py-0"
+        style={{ height: BAR }}
+      >
+        <TipButton
+          data-primary={on ? '' : undefined}
+          data-ui={`btn rec${on ? ' primary' : ''}`}
+          className="group inline-flex h-9 flex-none items-center justify-center gap-2 rounded-lg bg-background py-0 pr-3.5 pl-3 font-medium whitespace-nowrap inset-ring inset-ring-input hover:enabled:bg-accent data-primary:bg-primary data-primary:text-primary-foreground data-primary:inset-ring-0 data-primary:hover:enabled:bg-primary/90 max-md:gap-1.5 max-md:px-2.5"
+          aria-label={on ? 'Stop recording' : 'Record'}
+          tip={on ? 'Stop recording and keep notes' : 'Record into the loop'}
+          keys={keysFor('record', layer)}
+          onClick={record}
+        >
+          <i
+            className="grid size-3.5 place-items-center rounded-md bg-destructive font-sans text-base leading-none font-semibold group-hover:scale-115 group-data-primary:scale-85 group-data-primary:rounded-xs group-data-primary:bg-background"
+            aria-hidden="true"
+            key={phase === 'count' ? beat : phase}
+          >
+            {phase === 'count' && beat}
+          </i>
+          <span>{on ? 'Stop' : 'Record'}</span>
         </TipButton>
-        {on && <TipButton className="btn rec danger" aria-label="Cancel recording" tip="Cancel recording and discard notes" keys={keysFor('back', layer)} onClick={jam.cancelRecording}>
-          <X size={16} aria-hidden /><span>Cancel</span>
-        </TipButton>}
+        {on && (
+          <TipButton
+            data-ui="btn rec danger"
+            className="group inline-flex h-9 flex-none items-center justify-center gap-2 rounded-lg bg-destructive py-0 pr-3.5 pl-3 font-medium whitespace-nowrap text-destructive-foreground hover:bg-destructive/90 hover:enabled:bg-accent max-md:gap-1.5 max-md:px-2.5"
+            aria-label="Cancel recording"
+            tip="Cancel recording and discard notes"
+            keys={keysFor('back', layer)}
+            onClick={jam.cancelRecording}
+          >
+            <X size={16} aria-hidden />
+            <span className="max-sm:hidden">Cancel</span>
+          </TipButton>
+        )}
         <Status layer={layer} jam={jam} />
-        <div className="deck-end">
-          {open && !drum && <div className="octave" role="group" aria-label="Octave">
-            <IconButton icon={Minus} size={15} label="Octave down" keys={keysFor('octaveDown', layer)} disabled={base <= LOWEST_C} onClick={() => shift(-1)} />
-            <span aria-live="polite">{noteName(base)} to {noteName(base + LAST)}</span>
-            <IconButton icon={Plus} size={15} label="Octave up" keys={keysFor('octaveUp', layer)} disabled={base >= HIGHEST_C} onClick={() => shift(1)} />
-          </div>}
-          <TipButton className="deck-toggle" aria-expanded={open} aria-label={toggle} tip={toggle} keys={keysFor('deck', layer)} onClick={() => onToggle(!open)}>
-            {!open && <Keyboard size={18} aria-hidden />}<span>{open ? 'Hide' : 'Play with your keyboard'}</span>{open ? <ChevronDown size={16} aria-hidden /> : <ChevronUp size={16} aria-hidden />}
+        <div data-ui="deck-end" className="ml-auto flex items-center gap-3.5 max-md:gap-0.5">
+          {open && !drum && (
+            <div data-ui="octave" className="flex items-center" role="group" aria-label="Octave">
+              <IconButton
+                icon={Minus}
+                size={15}
+                label="Octave down"
+                keys={keysFor('octaveDown', layer)}
+                disabled={base <= LOWEST_C}
+                onClick={() => shift(-1)}
+              />
+              <span
+                className="min-w-20 text-center font-medium text-foreground max-md:hidden"
+                aria-live="polite"
+              >
+                {noteName(base)} to {noteName(base + LAST)}
+              </span>
+              <IconButton
+                icon={Plus}
+                size={15}
+                label="Octave up"
+                keys={keysFor('octaveUp', layer)}
+                disabled={base >= HIGHEST_C}
+                onClick={() => shift(1)}
+              />
+            </div>
+          )}
+          <TipButton
+            data-ui="deck-toggle"
+            className="flex h-9 items-center gap-2 rounded-lg px-2.5 py-0 font-medium whitespace-nowrap hover:bg-accent hover:text-accent-foreground"
+            aria-expanded={open}
+            aria-label={toggle}
+            tip={toggle}
+            keys={keysFor('deck', layer)}
+            onClick={() => onToggle(!open)}
+          >
+            {!open && <Keyboard size={18} aria-hidden />}
+            <span>{open ? 'Hide' : 'Play with your keyboard'}</span>
+            {open ? <ChevronDown size={16} aria-hidden /> : <ChevronUp size={16} aria-hidden />}
           </TipButton>
         </div>
       </div>
@@ -101,15 +203,37 @@ export function Deck({ layer, open, onToggle, live, width, height, base, setBase
 
 /** One slot that says the most useful thing: what was just played, or how the recording is going. */
 function Status({ layer, jam }: { layer: Layer; jam: Jam }) {
-  const phase = useJamState(jam, (s) => s.phase), idea = useJamState(jam, (s) => s.idea), notes = useJamState(jam, (s) => s.take.length)
-  if (phase === 'count') return <p className="deck-status" role="status">Get ready…</p>
-  if (phase === 'recording') return <p className="deck-status" role="status">{notes ? `${notes} ${notes === 1 ? 'note' : 'notes'} so far` : 'Recording, play something'}</p>
-  if (idea.length) return (
-    <div className="idea">
-      <Ribbon idea={idea} drum={isDrum(layer)} />
-      <TipButton className="capture" tip="Add what you just played to the loop" keys={keysFor('capture', layer)} aria-label="Capture what you just played" onClick={jam.capture}><ArrowUpToLine size={16} aria-hidden /><span>Capture</span></TipButton>
-    </div>
-  )
+  const phase = useJamState(jam, (s) => s.phase),
+    idea = useJamState(jam, (s) => s.idea),
+    notes = useJamState(jam, (s) => s.take.length)
+  if (phase === 'count')
+    return (
+      <p className="truncate tabular-nums" role="status">
+        Get ready…
+      </p>
+    )
+  if (phase === 'recording')
+    return (
+      <p className="truncate tabular-nums" role="status">
+        {notes ? `${notes} ${notes === 1 ? 'note' : 'notes'} so far` : 'Recording, play something'}
+      </p>
+    )
+  if (idea.length)
+    return (
+      <div data-ui="idea" className="flex h-9 items-center rounded-lg">
+        <Ribbon idea={idea} drum={isDrum(layer)} />
+        <TipButton
+          className="flex h-full items-center gap-2 rounded-lg bg-primary py-0 pr-3.5 pl-3 font-medium text-primary-foreground hover:bg-primary/90"
+          tip="Add what you just played to the loop"
+          keys={keysFor('capture', layer)}
+          aria-label="Capture what you just played"
+          onClick={jam.capture}
+        >
+          <ArrowUpToLine size={16} aria-hidden />
+          <span>Capture</span>
+        </TipButton>
+      </div>
+    )
   return null
 }
 
@@ -119,21 +243,55 @@ function Ribbon({ idea, drum }: { idea: readonly Stroke[]; drum: boolean }) {
   const holding = !drum && idea.some((s) => s.end === null)
   useEffect(() => {
     if (!holding) return
-    let frame = requestAnimationFrame(function grow(time) { setNow(time / 1000); frame = requestAnimationFrame(grow) })
+    let frame = requestAnimationFrame(function grow(time) {
+      setNow(time / 1000)
+      frame = requestAnimationFrame(grow)
+    })
     return () => cancelAnimationFrame(frame)
   }, [holding])
   const from = idea[0].start
-  const span = Math.max(2, ...idea.map((s) => (drum ? s.start + 0.15 : s.end ?? Math.max(now, s.start)) - from))
-  const pitches = idea.map((s) => s.pitch), top = Math.max(...pitches), range = Math.max(6, top - Math.min(...pitches))
+  const span = Math.max(
+    2,
+    ...idea.map((s) => (drum ? s.start + 0.15 : (s.end ?? Math.max(now, s.start))) - from),
+  )
+  const pitches = idea.map((s) => s.pitch),
+    top = Math.max(...pitches),
+    range = Math.max(6, top - Math.min(...pitches))
   const pad = (range - (top - Math.min(...pitches))) / 2
-  return <div className="ribbon" aria-hidden="true"><div>{idea.map((s) => (
-    <i key={s.id} style={{ left: `${((s.start - from) / span) * 100}%`, width: drum ? 5 : `${(((s.end ?? Math.max(now, s.start)) - s.start) / span) * 100}%`, top: `${((top - s.pitch + pad) / range) * 100}%` }} />
-  ))}</div></div>
+  return (
+    <div data-ui="ribbon" className="h-full w-44 px-2.5 py-1.5 max-md:w-14" aria-hidden="true">
+      <div className="relative">
+        {idea.map((s) => (
+          <i
+            className="absolute h-1 min-w-1 rounded-xs"
+            key={s.id}
+            style={{
+              left: `${((s.start - from) / span) * 100}%`,
+              width: drum ? 5 : `${(((s.end ?? Math.max(now, s.start)) - s.start) / span) * 100}%`,
+              top: `${((top - s.pitch + pad) / range) * 100}%`,
+            }}
+          />
+        ))}
+      </div>
+    </div>
+  )
 }
 
 /* ---------- Keys and pads ---------- */
 
-function Playing({ layer, base, width, height, jam }: { layer: Layer; base: number; width: number; height: number; jam: Jam }) {
+function Playing({
+  layer,
+  base,
+  width,
+  height,
+  jam,
+}: {
+  layer: Layer
+  base: number
+  width: number
+  height: number
+  jam: Jam
+}) {
   const held = useJamState(jam, (s) => s.held)
   const hits = instrumentOf(layer.instrument).hits
   const fingers = useRef(new Map<number, number | null>())
@@ -153,43 +311,109 @@ function Playing({ layer, base, width, height, jam }: { layer: Layer; base: numb
   // Release held notes on window blur or when the deck unmounts.
   const releasePointer = useEffectEvent(lift)
   useEffect(() => {
-    const all = () => [...fingers.current.keys()].forEach(id => releasePointer(id))
+    const all = () => [...fingers.current.keys()].forEach((id) => releasePointer(id))
     window.addEventListener('blur', all)
-    return () => { window.removeEventListener('blur', all); all() }
+    return () => {
+      window.removeEventListener('blur', all)
+      all()
+    }
   }, [])
 
   /* Out of the tab order, since the letters already play. Assistive tech can still activate each one. */
   const key = (pitch: number, code: string | undefined) => ({
-    type: 'button' as const, tabIndex: -1, 'data-pitch': pitch, 'aria-label': rowLabel(layer, pitch), 'aria-keyshortcuts': code && letter(code),
-    onClick: (e: React.MouseEvent) => { if (!e.detail) { jam.press(pitch); setTimeout(() => jam.release(pitch), 200) } },
+    type: 'button' as const,
+    tabIndex: -1,
+    'data-pitch': pitch,
+    'aria-label': rowLabel(layer, pitch),
+    'aria-keyshortcuts': code && letter(code),
+    onClick: (e: React.MouseEvent) => {
+      if (!e.detail) {
+        jam.press(pitch)
+        setTimeout(() => jam.release(pitch), 200)
+      }
+    },
   })
   const surface = {
     style: { height },
-    onPointerDown: (e: React.PointerEvent) => { if (!e.button) { e.currentTarget.setPointerCapture(e.pointerId); touch(e) } },
-    onPointerMove: (e: React.PointerEvent) => { if (fingers.current.has(e.pointerId)) touch(e) },
-    onPointerUp: (e: React.PointerEvent) => lift(e.pointerId), onPointerCancel: (e: React.PointerEvent) => lift(e.pointerId), onLostPointerCapture: (e: React.PointerEvent) => lift(e.pointerId),
+    onPointerDown: (e: React.PointerEvent) => {
+      if (!e.button) {
+        e.currentTarget.setPointerCapture(e.pointerId)
+        touch(e)
+      }
+    },
+    onPointerMove: (e: React.PointerEvent) => {
+      if (fingers.current.has(e.pointerId)) touch(e)
+    },
+    onPointerUp: (e: React.PointerEvent) => lift(e.pointerId),
+    onPointerCancel: (e: React.PointerEvent) => lift(e.pointerId),
+    onLostPointerCapture: (e: React.PointerEvent) => lift(e.pointerId),
   }
 
-  if (hits) return (
-    <div className="pads" role="group" aria-label="Drum pads" {...surface}>
-      {hits.map((name, i) => <button key={name} {...key(i, PADS[i])} className={held.has(i) ? 'down' : undefined} style={vars({ '--i': i })}>
-        <DrumPiece name={name} size={height < 100 || width < 700 ? 32 : 50} /><span>{name}</span><Keycap>{letter(PADS[i])}</Keycap>
-      </button>)}
-    </div>
-  )
+  if (hits)
+    return (
+      <div
+        data-ui="pads"
+        className="relative flex touch-none justify-center gap-2.5 overflow-hidden px-3 pt-0.5 pb-3 select-none max-md:gap-1.5 max-md:px-1.5 max-md:pt-0.5 max-md:pb-2"
+        role="group"
+        aria-label="Drum pads"
+        {...surface}
+      >
+        {hits.map((name, i) => (
+          <button
+            key={name}
+            {...key(i, PADS[i])}
+            data-down={held.has(i) ? '' : undefined}
+            data-ui={held.has(i) ? 'down' : undefined}
+            className="relative grid max-w-44 min-w-0 flex-1 content-center justify-items-center gap-1 rounded-xl font-medium data-down:scale-96"
+            style={vars({ '--i': i })}
+          >
+            <DrumPiece name={name} size={height < 100 || width < 700 ? 32 : 50} />
+            <span className="max-md:hidden">{name}</span>
+            <Keycap>{letter(PADS[i])}</Keycap>
+          </button>
+        ))}
+      </div>
+    )
 
-  const octaves = clamp(Math.floor(width / 308), 1, 5), [low, high] = pitchRange(layer)
+  const octaves = clamp(Math.floor(width / 308), 1, 5),
+    [low, high] = pitchRange(layer)
   const first = clamp(base - (octaves > 4 ? 24 : octaves > 2 ? 12 : 0), low, high + 1 - octaves * 12)
-  const all = Array.from({ length: octaves * 12 }, (_, i) => first + i), whites = octaves * 7
+  const all = Array.from({ length: octaves * 12 }, (_, i) => first + i),
+    whites = octaves * 7
   let white = 0
   return (
-    <div className="piano" role="group" aria-label="Piano keys" {...surface}>
+    <div
+      data-ui="piano"
+      className="relative touch-none overflow-hidden select-none"
+      role="group"
+      aria-label="Piano keys"
+      {...surface}
+    >
       {all.map((pitch) => {
-        const black = isBlackKey(pitch), at = pitch - base, code = PIANO[at]
+        const black = isBlackKey(pitch),
+          at = pitch - base,
+          code = PIANO[at]
         const left = (black ? white : white++) / whites
         return (
-          <button key={pitch - first} {...key(pitch, code)} className={`${black ? 'black' : 'white'}${code ? ' typed' : ''}${held.has(pitch) ? ' down' : ''}`} style={{ left: `${left * 100}%`, width: `${(black ? 0.6 : 1) * 100 / whites}%`, ...vars({ '--i': at }) }}>
-            {pitch % 12 === 0 && <small>{noteName(pitch)}</small>}{code && <Keycap>{letter(code)}</Keycap>}
+          <button
+            key={pitch - first}
+            {...key(pitch, code)}
+            data-white={!black ? '' : undefined}
+            data-black={black ? '' : undefined}
+            data-down={held.has(pitch) ? '' : undefined}
+            data-typed={code ? '' : undefined}
+            data-ui={`${black ? 'black' : 'white'}${code ? ' typed' : ''}${held.has(pitch) ? ' down' : ''}`}
+            className="group absolute top-0 flex flex-col items-center justify-end gap-1.5 transition-colors duration-180 data-black:z-1 data-black:-translate-x-1/2 data-black:bg-muted-foreground/50 data-black:pb-2.5 data-white:bottom-0 data-white:bg-muted data-white:pb-3"
+            style={{
+              left: `${left * 100}%`,
+              width: `${((black ? 0.6 : 1) * 100) / whites}%`,
+              ...vars({ '--i': at }),
+            }}
+          >
+            {pitch % 12 === 0 && (
+              <small className="text-xs group-data-down:text-foreground">{noteName(pitch)}</small>
+            )}
+            {code && <Keycap>{letter(code)}</Keycap>}
           </button>
         )
       })}
@@ -199,17 +423,70 @@ function Playing({ layer, base, width, height, jam }: { layer: Layer; base: numb
 
 /* ---------- Live playing, shown on the note grid ---------- */
 
-export function LiveNotes({ jam, transport, layer, rowH, gridW, stepW, high }: { jam: Jam; transport: Transport; layer: Layer; rowH: number; gridW: number; stepW: number; high: number }) {
-  const held = useJamState(jam, (s) => s.held), take = useJamState(jam, (s) => s.take)
-  const box = useRef<HTMLDivElement>(null), drum = isDrum(layer), air = drum ? Math.round(rowH * 0.12) : 0
-  useLayoutEffect(() => transport.subscribe((pos) => {
-    box.current!.querySelectorAll<HTMLElement>('[data-from]').forEach((n) => { n.style.width = `${Math.max(3, (pos - Number(n.dataset.from)) * stepW)}px` })
-  }), [transport, take, stepW])
+export function LiveNotes({
+  jam,
+  transport,
+  layer,
+  rowH,
+  gridW,
+  stepW,
+  high,
+}: {
+  jam: Jam
+  transport: Transport
+  layer: Layer
+  rowH: number
+  gridW: number
+  stepW: number
+  high: number
+}) {
+  const held = useJamState(jam, (s) => s.held),
+    take = useJamState(jam, (s) => s.take)
+  const box = useRef<HTMLDivElement>(null),
+    drum = isDrum(layer),
+    air = drum ? Math.round(rowH * 0.12) : 0
+  useLayoutEffect(
+    () =>
+      transport.subscribe((pos) => {
+        box.current!.querySelectorAll<HTMLElement>('[data-from]').forEach((n) => {
+          n.style.width = `${Math.max(3, (pos - Number(n.dataset.from)) * stepW)}px`
+        })
+      }),
+    [transport, take, stepW],
+  )
   return (
-    <div className={`live-notes${drum ? ' drum' : ''}`} ref={box} style={{ width: gridW }} aria-hidden="true">
-      {[...held].map((p) => <div key={p} className="held-row" style={{ top: (high - p) * rowH, height: rowH }} />)}
-      {take.map((s) => <i key={s.id} className="note live" data-from={!drum && s.end === null ? s.start : undefined}
-        style={{ left: s.start * stepW, top: (high - s.pitch) * rowH + 1 + air, height: rowH - 1 - air * 2, ...(drum ? { width: stepW - 1 } : s.end !== null && { width: Math.max(3, (s.end - s.start) * stepW - 1) }) }} />)}
+    <div
+      data-drum={drum ? '' : undefined}
+      data-ui={`live-notes${drum ? ' drum' : ''}`}
+      className="group pointer-events-none absolute top-0 z-2 h-full overflow-hidden"
+      ref={box}
+      style={{ width: gridW }}
+      aria-hidden="true"
+    >
+      {[...held].map((p) => (
+        <div
+          key={p}
+          data-ui="held-row"
+          className="absolute right-0 left-0 opacity-20"
+          style={{ top: (high - p) * rowH, height: rowH }}
+        />
+      ))}
+      {take.map((s) => (
+        <i
+          key={s.id}
+          data-ui="note live"
+          className="absolute rounded-sm group-data-drum:rounded-md"
+          data-from={!drum && s.end === null ? s.start : undefined}
+          style={{
+            left: s.start * stepW,
+            top: (high - s.pitch) * rowH + 1 + air,
+            height: rowH - 1 - air * 2,
+            ...(drum
+              ? { width: stepW - 1 }
+              : s.end !== null && { width: Math.max(3, (s.end - s.start) * stepW - 1) }),
+          }}
+        />
+      ))}
     </div>
   )
 }

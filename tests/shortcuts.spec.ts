@@ -2,7 +2,7 @@ import { expect, type Locator, type Page } from '@playwright/test'
 import { addLayer, button, createSong, expectNotes, grid, test } from './workflow/editor'
 
 const field = (page: Page, name: 'Tempo' | 'Loop') => page.getByRole('textbox', { name: new RegExp(`^${name}\\b`) })
-const hint = (control: Locator) => control.locator('.key-hint')
+const hint = (control: Locator) => control.locator('[data-ui~="key-hint"]')
 const size = (page: Page, name: string) => page.getByRole('radio', { name, exact: true })
 
 async function song(page: Page, ...names: string[]) {
@@ -67,13 +67,13 @@ test('brackets step through the layers without leaving a note held', async ({ pa
 
   await page.mouse.move(0, 0)
   await page.keyboard.down('a')
-  await expect(page.locator('.held-row')).toHaveCount(1)
+  await expect(page.locator('[data-ui~="held-row"]')).toHaveCount(1)
   await page.keyboard.press(']')
   await expect(title).toHaveText('Drum kit')
   await expect(grid(page)).toBeFocused()
   // Still physically down, so it repeats, but it no longer belongs to anything.
   await page.keyboard.down('a')
-  await expect(page.locator('.held-row')).toHaveCount(0)
+  await expect(page.locator('[data-ui~="held-row"]')).toHaveCount(0)
   await page.keyboard.up('a')
   await expect(hint(button(page, 'Switch to Piano'))).toHaveText('[')
   await expect(hint(button(page, 'Switch to Bass'))).toHaveText(']')
@@ -109,9 +109,9 @@ test('every playable key still plays with the deck hidden', async ({ page }) => 
   const play = async (keys: string[]) => {
     for (const key of keys) {
       await page.keyboard.down(key)
-      await expect(page.locator('.held-row')).toHaveCount(1)
+      await expect(page.locator('[data-ui~="held-row"]')).toHaveCount(1)
       await page.keyboard.up(key)
-      await expect(page.locator('.held-row')).toHaveCount(0)
+      await expect(page.locator('[data-ui~="held-row"]')).toHaveCount(0)
     }
   }
   await play([...'awsedftgyhujkolp', ';', '\''])
@@ -141,7 +141,7 @@ test('hints, tooltips and help agree on when Shift is needed', async ({ page }) 
   await check('Solo Piano', '⇧S', 'Shift+S', 'Shift+S')
   await check('Redo', /* thin space */ 'Ctrl\u2009⇧Z', 'Ctrl+Shift+Z', 'Control+Shift+Z')
   await page.keyboard.press('?')
-  const row = (name: string) => page.locator('.shortcuts dl > div').filter({ has: page.getByText(name, { exact: true }) }).locator('kbd')
+  const row = (name: string) => page.locator('[data-ui~="shortcuts"] dl > div').filter({ has: page.getByText(name, { exact: true }) }).locator('kbd')
   await expect(row('Erase')).toHaveText(['Shift', 'E'])
   await expect(row('Add instrument')).toHaveText(['A'])
   await expect(row('One bar shorter or longer')).toHaveText(['Shift', ',', '.'])
@@ -171,13 +171,13 @@ test('hints pass clicks through, can be turned off for good and hide on touch', 
   const toggle = page.getByRole('switch', { name: 'Show keyboard shortcut hints' })
   await expect(toggle).toBeChecked()
   await toggle.click()
-  await expect(page.locator('.key-hint')).toHaveCount(0)
+  await expect(page.locator('[data-ui~="key-hint"]')).toHaveCount(0)
   await button(page, 'Done').click()
   await page.reload()
   await expect(draw).toHaveAttribute('data-tip', 'Draw  Shift+D')
-  await expect(page.locator('.key-hint')).toHaveCount(0)
+  await expect(page.locator('[data-ui~="key-hint"]')).toHaveCount(0)
   // The keys on the piano are not hints.
-  await expect(page.locator('.piano kbd')).toHaveCount(18)
+  await expect(page.locator('[data-ui~="piano"] kbd')).toHaveCount(18)
 
   const phone = await browser.newContext({ baseURL, viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
   const touch = await phone.newPage()

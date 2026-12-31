@@ -21,7 +21,7 @@ test('the loop accepts every whole bar from 1 through 16', async ({ page }) => {
   for (let bars = 2; bars <= 16; bars++) {
     await button(page, 'Raise loop').click()
     await expect(loop(page)).toHaveValue(String(bars))
-    await expect(ruler(page).locator('.bar')).toHaveCount(bars)
+    await expect(ruler(page).locator('[data-ui~="bar"]')).toHaveCount(bars)
   }
   await expect(button(page, 'Raise loop')).toBeDisabled()
   await loop(page).fill('17')
@@ -32,7 +32,7 @@ test('the loop accepts every whole bar from 1 through 16', async ({ page }) => {
 test('all 16 labels fit their own bars on a narrow ruler', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await setBars(page, 16)
-  const bars = ruler(page).locator('.bar')
+  const bars = ruler(page).locator('[data-ui~="bar"]')
   await expect(bars).toHaveCount(16)
   for (const bar of await bars.all()) {
     const bounds = (await bar.boundingBox())!
@@ -44,8 +44,8 @@ test('all 16 labels fit their own bars on a narrow ruler', async ({ page }) => {
 // Measure only the displayed notes. Each entry is [start, duration] in sixteenths.
 async function expectNotes(page: Page, steps: number, expected: number[][]) {
   const roll = await grid(page).isVisible()
-  const surface = roll ? grid(page) : page.locator('.strip .pattern-rows')
-  const blocks = surface.locator(roll ? '.own' : 'i')
+  const surface = roll ? grid(page) : page.locator('[data-ui~="strip"] [data-ui~="pattern-rows"]')
+  const blocks = surface.locator(roll ? '[data-ui~="own"]' : 'i')
   await expect(blocks).toHaveCount(expected.length)
   const box = (await surface.boundingBox())!
   const actual = []
@@ -92,7 +92,7 @@ test('scrub, zoom and restore clipped notes in both views', async ({ page }) => 
       await expect.poll(width).toBe(fit.width)
       await expect(ruler(page)).toHaveAttribute('aria-valuenow', String(steps / 2))
       await page.mouse.click(fit.x + fit.width - 2, fit.y + 12)
-      await expect(page.locator('.readout')).toHaveText(`${bars}.4.4`)
+      await expect(page.locator('[data-ui~="readout"]')).toHaveText(`${bars}.4.4`)
     }
     await setBars(page, 16)
     await expect(ruler(page)).toHaveAttribute('aria-valuenow', '15')
@@ -119,15 +119,15 @@ test('keyboard edits after shortening cannot erase a hidden selection or cursor 
   await button(page, /^Edit Piano,/).click()
   await draw(page, 'C4', 255)
   await page.keyboard.press('Control+a')
-  await expect(grid(page).locator('.picked')).toHaveCount(1)
+  await expect(grid(page).locator('[data-ui~="picked"]')).toHaveCount(1)
   await setBars(page, 1)
   await page.keyboard.press('Delete')
   await button(page, 'Draw').click()
   await grid(page).press('Enter')
-  await expect(grid(page).locator('.own')).toHaveCount(1)
+  await expect(grid(page).locator('[data-ui~="own"]')).toHaveCount(1)
   await setBars(page, 16)
-  await expect(grid(page).locator('.own[data-n="60:255"]')).toBeVisible()
-  await expect(grid(page).locator('.own')).toHaveCount(2)
+  await expect(grid(page).locator('[data-ui~="own"][data-n="60:255"]')).toBeVisible()
+  await expect(grid(page).locator('[data-ui~="own"]')).toHaveCount(2)
 })
 
 test('clearing the active loop keeps the hidden ending and can be undone', async ({ page }) => {

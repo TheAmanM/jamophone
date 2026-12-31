@@ -20,7 +20,7 @@ async function addLayer(page: Page, name: string) {
 // Locate a step from the drawn grid and a visible key or drum label.
 async function stroke(page: Page, label: string, start: number, end = start, shift = false) {
   const grid = await page.getByRole('application').boundingBox()
-  const key = await page.locator('.keys').getByText(label, { exact: true }).boundingBox()
+  const key = await page.locator('[data-ui~="keys"]').getByText(label, { exact: true }).boundingBox()
   if (!grid || !key) throw new Error(`Missing grid or ${label} row`)
   const x = (step: number) => grid.x + (step + 0.5) * grid.width / 32
   const y = key.y + key.height / 2
@@ -34,7 +34,7 @@ async function stroke(page: Page, label: string, start: number, end = start, shi
 
 // Measure the displayed blocks in stream order as [row, start, duration] in sixteenths.
 async function expectPattern(container: Locator, steps: number, expected: number[][]) {
-  const pattern = container.locator('.pattern-rows')
+  const pattern = container.locator('[data-ui~="pattern-rows"]')
   await expect(pattern).toBeVisible()
   const bounds = (await pattern.boundingBox())!
   const blocks = pattern.locator('i')
@@ -50,7 +50,7 @@ async function expectPattern(container: Locator, steps: number, expected: number
 
 test('draw a sustain, split and rejoin it, then undo and redo the boundary', async ({ page }) => {
   await addLayer(page, 'Piano')
-  const blocks = page.getByRole('application').locator('.own')
+  const blocks = page.getByRole('application').locator('[data-ui~="own"]')
   await stroke(page, 'C4', 0, 2)
   await stroke(page, 'C4', 3)
   await expect(blocks).toHaveCount(1)
@@ -65,7 +65,7 @@ test('draw a sustain, split and rejoin it, then undo and redo the boundary', asy
   await page.getByRole('button', { name: 'Undo' }).click()
   await expect(blocks).toHaveCount(2)
   await page.getByRole('button', { name: 'Back to the arrangement' }).click()
-  await expectPattern(page.locator('.strip'), 32, [[60, 0, 2], [60, 2, 2]])
+  await expectPattern(page.locator('[data-ui~="strip"]'), 32, [[60, 0, 2], [60, 2, 2]])
 })
 
 test('a retrigger moves with a phrase and clears when a neighbouring cell is erased', async ({ page }) => {
@@ -75,13 +75,13 @@ test('a retrigger moves with a phrase and clears when a neighbouring cell is era
   await page.keyboard.press('Control+a')
   await stroke(page, 'C4', 0, 1)
   await page.getByRole('button', { name: 'Back to the arrangement' }).click()
-  await expectPattern(page.locator('.strip'), 32, [[60, 1, 2], [60, 3, 2]])
+  await expectPattern(page.locator('[data-ui~="strip"]'), 32, [[60, 1, 2], [60, 3, 2]])
   await page.getByRole('button', { name: /Edit Piano, 2 notes/ }).click()
   await page.getByRole('button', { name: 'Draw', exact: true }).click()
   await stroke(page, 'C4', 2)
   await stroke(page, 'C4', 2)
   await page.getByRole('button', { name: 'Back to the arrangement' }).click()
-  await expectPattern(page.locator('.strip'), 32, [[60, 1, 4]])
+  await expectPattern(page.locator('[data-ui~="strip"]'), 32, [[60, 1, 4]])
 })
 
 test('preview orders a chord and separate drum hits with a rest between phrases', async ({ page }) => {
@@ -96,7 +96,7 @@ test('preview orders a chord and separate drum hits with a rest between phrases'
   await stroke(page, 'Snare', 4)
   await page.locator('label').filter({ hasText: '1/4' }).click()
   await stroke(page, 'Kick', 9)
-  await expect(page.getByRole('application').locator('.own')).toHaveCount(4)
+  await expect(page.getByRole('application').locator('[data-ui~="own"]')).toHaveCount(4)
   await page.getByRole('button', { name: 'Back to the arrangement' }).click()
   await page.getByRole('button', { name: 'All projects' }).click()
   await expectPattern(page.getByRole('button', { name: /Open Untitled/ }), 32, [
@@ -110,15 +110,15 @@ test('a crossing note clips at the loop end and hidden strikes return when exten
   await stroke(page, 'C4', 18, 18, true)
   await page.getByRole('button', { name: 'Back to the arrangement' }).click()
   await page.getByRole('button', { name: 'Lower loop' }).click()
-  await expectPattern(page.locator('.strip'), 16, [[60, 14, 2]])
+  await expectPattern(page.locator('[data-ui~="strip"]'), 16, [[60, 14, 2]])
   await page.getByRole('button', { name: 'Raise loop' }).click()
-  await expectPattern(page.locator('.strip'), 32, [[60, 14, 4], [60, 18, 2]])
+  await expectPattern(page.locator('[data-ui~="strip"]'), 32, [[60, 14, 4], [60, 18, 2]])
   await page.getByRole('button', { name: /Edit Piano, 2 notes/ }).click()
   await page.keyboard.press('Control+a')
   await page.keyboard.press('Delete')
-  await expect(page.getByRole('application').locator('.own')).toHaveCount(0)
+  await expect(page.getByRole('application').locator('[data-ui~="own"]')).toHaveCount(0)
   await page.getByRole('button', { name: 'Back to the arrangement' }).click()
-  await expect(page.locator('.strip')).toContainText('No notes yet')
+  await expect(page.locator('[data-ui~="strip"]')).toContainText('No notes yet')
   await page.getByRole('button', { name: 'All projects' }).click()
   await expectPattern(page.getByRole('button', { name: /Open Untitled/ }), 32, [])
 })

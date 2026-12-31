@@ -81,7 +81,7 @@ test('reload restores a layer link, hidden strikes, mix, sound, layer order and 
   await saved(page)
   await page.reload()
   await expectNotes(page, '60:14')
-  await expect(page.locator('.keys').getByText('D4', { exact: true })).toBeVisible()
+  await expect(page.locator('[data-ui~="keys"]').getByText('D4', { exact: true })).toBeVisible()
   await button(page, 'Raise loop').click()
   await expectNotes(page, '60:14', '60:18')
   await button(page, 'Back to the arrangement').click()

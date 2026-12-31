@@ -48,7 +48,7 @@ async function listen(page: Page, stereo = false) {
         if (time !== null) {
           record.times.push(time)
           record.channels.push(ch)
-          const ruler = document.querySelector('.view:not([inert]) .ruler')
+          const ruler = document.querySelector('[data-ui~="view"]:not([inert]) [data-ui~="ruler"]')
           record.steps.push(Number(ruler.getAttribute('aria-valuenow')))
         }
       }

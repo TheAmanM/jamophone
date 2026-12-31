@@ -35,23 +35,15 @@
     "color-mix(in srgb, var(--c) 60%, var(--color-foreground))",
     "color-mix(in srgb, var(--c) 75%, var(--color-foreground))",
     "color-mix(in srgb, var(--color-border) 50%, transparent)",
-    "color-mix(in srgb, var(--color-destructive) 90%, transparent)",
     "color-mix(in srgb, var(--color-foreground) 80%, transparent)",
-    "color-mix(in srgb, var(--color-muted) 50%, transparent)",
-    "color-mix(in srgb, var(--color-muted-foreground) 20%, transparent)",
     "color-mix(in srgb, var(--color-muted-foreground) 50%, transparent)",
-    "color-mix(in srgb, var(--color-muted-foreground) 60%, transparent)",
     "color-mix(in srgb, var(--color-overlay) 10%, transparent)",
     "color-mix(in srgb, var(--color-overlay) 20%, transparent)",
     "color-mix(in srgb, var(--color-overlay) 25%, transparent)",
-    "color-mix(in srgb, var(--color-overlay) 30%, transparent)",
     "color-mix(in srgb, var(--color-overlay) 5%, transparent)",
     "color-mix(in srgb, var(--color-overlay) 50%, transparent)",
     "color-mix(in srgb, var(--color-overlay) 60%, transparent)",
-    "color-mix(in srgb, var(--color-overlay) 90%, transparent)",
-    "color-mix(in srgb, var(--color-primary) 5%, transparent)",
-    "color-mix(in srgb, var(--color-primary) 90%, transparent)",
-    "color-mix(in srgb, var(--color-ring) 20%, transparent)"
+    "color-mix(in srgb, var(--color-overlay) 90%, transparent)"
   ],
   "colors": {
     "#1373d6": {
@@ -171,7 +163,7 @@
       "scripts/tailwind/migrate.test.mjs": 1
     },
     "transparent": {
-      "src/styles.css": 34,
+      "src/styles.css": 22,
       "src/views/editor/Grid.tsx": 1,
       "src/views/editor/LayerView.tsx": 1,
       "src/views/editor/timeline.tsx": 1
