@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { defaultSettings, type Settings } from './app-state'
-import { commitLibrary, readLibrary, type Library } from './library'
+import { commitLibrary, Conflict, copyProject, readLibrary, type Library } from './library'
 
 const settingsKey = 'music-lab.settings'
 
@@ -36,16 +36,69 @@ export function usePreferences() {
   return { settings, set, failed, retry: save }
 }
 
-const empty: Library = { projects: [], currentId: '' }
+const empty: Library = { projects: [], currentId: '', revisions: new Map() }
 
-export function useLibrary(initial: Library | null) {
+export function useLibrary(initial: Library | null, browsing: boolean, onConflict: (id: string, copy?: string) => void) {
   const [projects, setProjects] = useState((initial ?? empty).projects)
   const [currentId, setCurrentId] = useState((initial ?? empty).currentId)
   const [committed, setCommitted] = useState(initial)
-  const [phase, setPhase] = useState<'idle' | 'writing' | 'failed'>(initial ? 'idle' : 'failed')
+  const [phase, setPhase] = useState<'idle' | 'writing' | 'failed' | Conflict>(initial ? 'idle' : 'failed')
   const baseline = committed ?? empty
   const dirty = projects !== baseline.projects || currentId !== baseline.currentId
   const pending = dirty || phase === 'writing'
+
+  // Refresh a resting library, never an open editor, active dialog or unsaved draft.
+  const channel = useRef<BroadcastChannel | null>(null)
+  useLayoutEffect(() => {
+    try {
+      channel.current = new BroadcastChannel('music-lab.projects')
+    } catch {
+      // Restricted contexts can still refresh on focus.
+      return
+    }
+    return () => { channel.current?.close(); channel.current = null }
+  }, [])
+  const watching = browsing && !!committed && !dirty && phase === 'idle'
+  useLayoutEffect(() => {
+    if (!watching) return
+    let generation = 0
+    const refresh = async () => {
+      const seq = ++generation
+      const loaded = await readLibrary().catch(() => null)
+      if (seq !== generation || !loaded) return
+      setCommitted(loaded)
+      setProjects(loaded.projects)
+      setCurrentId(loaded.currentId)
+    }
+    const updates = channel.current
+    updates?.addEventListener('message', refresh)
+    window.addEventListener('focus', refresh)
+    refresh()
+    return () => {
+      generation++
+      updates?.removeEventListener('message', refresh)
+      window.removeEventListener('focus', refresh)
+    }
+  }, [watching])
+
+  // Resolve against the latest local render, including edits made during the
+  // failed transaction. A stale delete must leave the newer version intact.
+  useLayoutEffect(() => {
+    if (!(phase instanceof Conflict) || !committed) return
+    const { id, latest, revision } = phase
+    const local = projects.find((p) => p.id === id)
+    const copy = local && local !== committed.projects.find((p) => p.id === id)
+      ? copyProject(local, projects, 'recovered') : undefined
+    const replace = (list: Library['projects']) => list.filter((p) => p.id !== id).concat(latest ?? [])
+    const revisions = new Map(committed.revisions)
+    if (revision === undefined) revisions.delete(id)
+    else revisions.set(id, revision)
+    setCommitted({ ...committed, projects: replace(committed.projects), revisions })
+    setProjects(replace(projects).concat(copy ?? []))
+    if (copy && currentId === id) setCurrentId(copy.id)
+    setPhase('idle')
+    onConflict(id, copy?.id)
+  }, [phase, committed, projects, currentId, onConflict])
 
   // One transaction at a time. While it runs the editor may keep changing any project.
   // Advancing the baseline on completion flushes just the remaining differences.
@@ -53,10 +106,11 @@ export function useLibrary(initial: Library | null) {
     if (phase !== 'idle' || !committed || !dirty) return
     setPhase('writing')
     const next = { projects, currentId }
-    commitLibrary(committed, next).then(() => {
-      setCommitted(next)
+    commitLibrary(committed, next).then((saved) => {
+      setCommitted(saved)
       setPhase('idle')
-    }, () => setPhase('failed'))
+      if (projects !== committed.projects) channel.current?.postMessage(null)
+    }, (error) => setPhase(error instanceof Conflict ? error : 'failed'))
   }, [projects, currentId, phase, committed, dirty])
 
   async function retry() {

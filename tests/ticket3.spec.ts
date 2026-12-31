@@ -121,7 +121,7 @@ test('open and edit an older saved song with sustained cells and no retrigger fi
   const profile = { cookies: [], origins: [{ origin: new URL(baseURL!).origin, localStorage: [], indexedDB }] }
   await context.setStorageState(profile)
   await page.goto('/')
-  await button(page, 'See all projects').click()
+  await expect(page.getByRole('heading', { name: 'Projects', exact: true })).toBeVisible()
   await button(page, 'Open Older song').click()
   await expect(tempo(page)).toHaveValue('87')
   await button(page, /^Edit Piano, 1 note/).click()

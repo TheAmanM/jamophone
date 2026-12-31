@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { AppContext, useRoute, type AppState } from './app-state'
-import { readLibrary, type Library } from './library'
+import { AppContext, editorPath, useRoute, type AppState } from './app-state'
+import { copyProject, readLibrary, type Library } from './library'
 import { useLibrary, usePreferences } from './use-persistence'
 import { EXAMPLE, blankProject } from './sample'
 import { uid, type Layer, type Project } from './model'
@@ -25,27 +25,48 @@ export function App() {
 }
 
 function Workspace({ initial }: { initial: Library | null }) {
-  const { route, go, leaveTo } = useRoute()
-  const library = useLibrary(initial)
-  const { projects, setProjects, currentId, setCurrentId } = library
+  const { route, go, leaveTo } = useRoute(initial?.projects.length ? 'projects' : 'welcome')
   const [history, setHistory] = useState<History>(NO_HISTORY)
   const preferences = usePreferences()
   const { settings, set } = preferences
   const [note, setNote] = useState<Toast | null>(null)
   const made = useRef(0)
 
-  /* A layer's address also says which project it lives in. */
-  const project = projects.find((p) => p.layers.some((l) => l.id === route.layer)) ?? projects.find((p) => p.id === currentId) ?? projects[0] ?? EXAMPLE
+  const toast = useCallback((text: string, action?: Toast['action']) => setNote({ text, action }), [])
+  const library = useLibrary(initial, route.screen === 'projects' && !route.dialog, (id, copy) => {
+    if (copy && route.projectId === id) {
+      setHistory(NO_HISTORY)
+      go(editorPath(copy), true)
+    }
+    toast(copy ? 'Another tab changed this project. Your edits are in a recovered copy.'
+      : 'Another tab changed this project. The newer version was kept.')
+  })
+  const { projects, setProjects, currentId, setCurrentId } = library
+
+  // Older links named only the layer or the last selection. Pin them to a
+  // project before navigating away so history never follows another song.
+  const current = projects.find((p) => p.id === currentId) ?? projects[0]
+  const target = route.projectId !== undefined ? projects.find((p) => p.id === route.projectId)
+    : route.layer !== undefined ? projects.find((p) => p.layers.some((l) => l.id === route.layer)) : current
+  const project = target ?? current ?? EXAMPLE
   const selected = projects.length ? project.id : ''
   if (selected !== currentId) { setCurrentId(selected); setHistory(NO_HISTORY) }
-  const screen = route.screen === 'editor' && !projects.length ? 'projects' : route.screen
-  useEffect(() => { if (screen !== route.screen) go(screen, true) }, [screen, route.screen, go])
+  const targetId = target?.id
+  const screen = route.screen === 'editor' && !targetId ? 'projects' : route.screen
+  useEffect(() => {
+    if (screen !== 'editor') setHistory(NO_HISTORY)
+    if (route.screen !== 'editor' || library.unavailable) return
+    if (!targetId) go('projects', true)
+    else if (route.projectId === undefined) {
+      const base = editorPath(targetId) + (route.layer ? `/layer/${route.layer}` : '')
+      go([base, route.dialog, route.arg].filter(Boolean).join('/'), true)
+    }
+  }, [screen, route, targetId, go, library.unavailable])
 
   const patchProject = useCallback((id: string, patch: Partial<Project>) =>
     setProjects((ps) => ps.map((p) => (p.id === id ? { ...p, ...patch, editedAt: Date.now() } : p))), [])
   const setLayers = useCallback((fn: (l: Layer[]) => Layer[]) =>
     setProjects((ps) => ps.map((p) => (p.id === project.id ? { ...p, layers: fn(p.layers), editedAt: Date.now() } : p))), [project.id])
-  const toast = useCallback((text: string, action?: Toast['action']) => setNote({ text, action }), [])
 
   useEffect(() => {
     if (!note) return
@@ -53,7 +74,7 @@ function Workspace({ initial }: { initial: Library | null }) {
     return () => clearTimeout(t)
   }, [note])
 
-  const openProject = (id: string) => { setCurrentId(id); setHistory(NO_HISTORY); go('editor') }
+  const openProject = (id: string) => { setCurrentId(id); setHistory(NO_HISTORY); go(editorPath(id)) }
 
   const state: AppState = {
     route, go, leaveTo, closeDialog: () => leaveTo(route.base),
@@ -78,14 +99,15 @@ function Workspace({ initial }: { initial: Library | null }) {
     },
     duplicateProject: (id) => {
       const from = projects.find((p) => p.id === id)!
-      const copy = { ...from, id: uid(), name: `${from.name} copy`, editedAt: Date.now(), layers: from.layers.map((l) => ({ ...l, id: `${l.instrument}-${uid()}` })) }
-      setProjects((ps) => ps.flatMap((p) => (p.id === id ? [p, copy] : [p])))
+      const copy = copyProject(from, projects)
+      setProjects((ps) => [copy, ...ps])
       toast(`Duplicated “${from.name}”`)
     },
     deleteProject: (id) => {
-      const at = projects.findIndex((p) => p.id === id), gone = projects[at]
-      setProjects(projects.filter((p) => p.id !== id))
-      toast(`Deleted “${gone.name}”`, { label: 'Undo', run: () => setProjects((ps) => [...ps.slice(0, at), gone, ...ps.slice(at)]) })
+      const gone = projects.find((p) => p.id === id)!
+      setProjects((ps) => ps.filter((p) => p.id !== id))
+      toast(`Deleted “${gone.name}”`, { label: 'Undo', run: () => setProjects((ps) =>
+        ps.some((p) => p.id === id) ? [copyProject(gone, ps), ...ps] : [gone, ...ps]) })
     },
     patchLayer: (id, patch) => setLayers((ls) => ls.map((l) => (l.id === id ? { ...l, ...patch } : l))),
     checkpoint: () => setHistory((h) => ({ past: [...h.past.slice(-49), project.layers], future: [] })),
@@ -115,7 +137,7 @@ function Workspace({ initial }: { initial: Library | null }) {
       {screen === 'welcome' && <Welcome />}
       {screen === 'projects' && <Projects />}
       {screen === 'editor' && <Editor key={project.id} />}
-      <Dialogs />
+      {screen === route.screen && <Dialogs />}
       <div className="toast-area" role="status">
         {screen === 'editor' && <span className="sr-only">{state.saveStatus}</span>}
         {library.failed && <div className="toast">

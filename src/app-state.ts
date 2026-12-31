@@ -6,7 +6,7 @@ export type DialogName = 'add-instrument' | 'sound' | 'export' | 'settings' | 's
 
 export interface Route {
   screen: Screen
-  /** The layer whose notes are open, from #/editor/layer/:layerId */
+  projectId?: string
   layer?: string
   dialog?: DialogName
   arg?: string
@@ -19,14 +19,20 @@ const DIALOGS: DialogName[] = ['add-instrument', 'sound', 'export', 'settings', 
 
 const here = () => location.hash.replace(/^#\/?/, '')
 
-/** Every screen, layer and dialog has its own address, e.g. #/editor/layer/piano-1/sound */
-const parse = (): Route => {
+export const editorPath = (id: string) => `editor/project/${id}`
+
+/** IDs are URL-safe. Treat malformed or missing IDs as stale links. */
+function parse(home: Screen): Route {
   const parts = here().split('/')
-  const screen = SCREENS.includes(parts[0] as Screen) ? (parts[0] as Screen) : 'welcome'
-  const layer = screen === 'editor' && parts[1] === 'layer' && parts[2] ? decodeURIComponent(parts[2]) : undefined
-  const [dialog, arg] = parts.slice(layer ? 3 : 1)
+  const screen = parts[0] as Screen
+  if (!SCREENS.includes(screen)) return { screen: home, base: home }
+  const projectId = screen === 'editor' && parts[1] === 'project' ? parts[2] ?? '' : undefined
+  const offset = projectId === undefined ? 1 : 3
+  const layer = screen === 'editor' && parts[offset] === 'layer' ? parts[offset + 1] ?? '' : undefined
+  const end = layer === undefined ? offset : offset + 2
+  const [dialog, arg] = parts.slice(end)
   return {
-    screen, layer, base: layer ? `editor/layer/${layer}` : screen,
+    screen, projectId, layer, base: parts.slice(0, end).join('/'),
     dialog: DIALOGS.includes(dialog as DialogName) ? (dialog as DialogName) : undefined,
     arg: arg || undefined,
   }
@@ -36,24 +42,29 @@ const parse = (): Route => {
  * Each history entry remembers the address it was opened from. Leaving a layer or dialog
  * steps back when that is where we came from, so Back and Forward never pile up duplicates.
  */
-export function useRoute() {
-  const [route, setRoute] = useState(parse)
+export function useRoute(home: Screen) {
+  const [route, setRoute] = useState(() => parse(home))
+  // Editor controls navigate within the current project.
+  const scoped = useCallback((path: string) => route.projectId && (path === 'editor' || path.startsWith('editor/layer/'))
+    ? path.replace('editor', editorPath(route.projectId)) : path, [route.projectId])
   useEffect(() => {
-    const on = () => setRoute(parse())
+    const on = () => setRoute(parse(home))
     addEventListener('popstate', on)
     addEventListener('hashchange', on)
     return () => { removeEventListener('popstate', on); removeEventListener('hashchange', on) }
-  }, [])
+  }, [home])
   const go = useCallback((path: string, replace = false) => {
+    path = scoped(path)
     if (path === here()) return
     if (replace) history.replaceState(history.state, '', `#/${path}`)
-    else history.pushState({ from: here() || 'welcome' }, '', `#/${path}`)
-    setRoute(parse())
-  }, [])
+    else history.pushState({ from: here() || home }, '', `#/${path}`)
+    setRoute(parse(home))
+  }, [home, scoped])
   const leaveTo = useCallback((path: string) => {
+    path = scoped(path)
     if (history.state?.from === path) history.back()
-    else { history.replaceState(null, '', `#/${path}`); setRoute(parse()) }
-  }, [])
+    else { history.replaceState(null, '', `#/${path}`); setRoute(parse(home)) }
+  }, [home, scoped])
   return { route, go, leaveTo }
 }
 
