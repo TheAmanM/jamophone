@@ -90,9 +90,7 @@ test('reorder layers and recover a removed beat', async ({ page }) => {
 })
 
 test('navigate the example with reduced motion, focus and browser history', async ({ page }) => {
-  await button(page, 'See all projects').click()
-  await expect(page.getByRole('heading', { name: 'No projects yet' })).toBeVisible()
-  await button(page, 'Play with an example').click()
+  await button(page, 'Sunday loop Open example').click()
   await expect(button(page, 'Sunday loop, project options')).toBeVisible()
   const piano = button(page, /^Edit Piano, [1-9]/)
   // Observe insertion, before a full-motion transition could finish and disappear.

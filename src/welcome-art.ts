@@ -10,17 +10,14 @@ type Stage = {
   /** Space kept free around the words, and how far past it notes take to reach full strength, in cells. */
   clear: [x: number, y: number]
   ramp: [x: number, y: number]
-  /** Color strength and blur, in px, of a note right beside the words. */
-  faintest: number
-  blur: number
   /** Cells between instruments. */
   spread: number
 }
 export type Layout = { width: number; height: number; textWidth: number; textHeight: number }
 
-const DESKTOP: Stage = { cell: 60, clear: [0.8, 0.5], ramp: [6.8, 4.2], faintest: 0.08, blur: 9, spread: 4.5 }
-const TABLET: Stage = { cell: 52, clear: [0.6, 0.5], ramp: [4.8, 4.8], faintest: 0.12, blur: 5, spread: 4.5 }
-const PHONE: Stage = { cell: 44, clear: [0.3, 0.3], ramp: [2.6, 2.6], faintest: 0.2, blur: 0, spread: 3.5 }
+const DESKTOP: Stage = { cell: 60, clear: [0.8, 0.5], ramp: [6.8, 4.2], spread: 4.5 }
+const TABLET: Stage = { cell: 52, clear: [0.6, 0.5], ramp: [4.8, 4.8], spread: 4.5 }
+const PHONE: Stage = { cell: 44, clear: [0.3, 0.3], ramp: [2.6, 2.6], spread: 3.5 }
 export const stageFor = ({ width, height }: Pick<Layout, 'width' | 'height'>) => (width <= 700 || height <= 520 ? PHONE : width < 1100 ? TABLET : DESKTOP)
 
 const ROW_COLORS = [0, 3, 0, 2, 5, 1, 4, 0, 5, 2, 1, 4, 3, 4, 1, 0, 2]
@@ -100,20 +97,4 @@ export function toRuns(cells: Iterable<number>) {
     prev = k
   }
   return runs
-}
-
-/** Notes get paler and softer the closer they are to the words. */
-export function noteLook(run: Run, layout: Layout) {
-  const stage = stageFor(layout), color = rowColor(run.r)
-  const near = (n: Run) => Math.min(1, Math.max(0, distance(n, layout, stage)))
-  const tints = Array.from({ length: run.len + 1 }, (_, i) => {
-    const t = near({ r: run.r, c: run.c + i, len: 0 })
-    const strength = stage.faintest + (1 - stage.faintest) * t * t * (3 - 2 * t)
-    return `color-mix(in srgb, ${color} ${Math.round(strength * 100)}%, #fff)`
-  })
-  const blur = stage.blur * (1 - near(run)) ** 1.4
-  return {
-    background: new Set(tints).size === 1 ? tints[0] : `linear-gradient(to right, ${tints.join(', ')})`,
-    filter: blur > 0.25 ? `blur(${blur.toFixed(1)}px)` : undefined,
-  }
 }

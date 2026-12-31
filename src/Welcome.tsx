@@ -1,15 +1,15 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { Plus } from 'lucide-react'
+import { ExternalLink, Plus } from 'lucide-react'
 import { useApp } from './app-state'
 import { EXAMPLE } from './sample'
 import { Illustration } from './Illustration'
 import { Mark, OpenFileButton, Pattern } from './ui'
-import { compose, keyOf, noteLook, rowColor, stageFor, toRuns, type Layout } from './welcome-art'
+import { compose, keyOf, rowColor, stageFor, toRuns, type Layout } from './welcome-art'
 
 const SWEEP = 2300
 
 export function Welcome() {
-  const { projects, openExample, newProject, go } = useApp()
+  const { projects, openExample, newProject } = useApp()
   const [layout, setLayout] = useState<Layout | null>(null)
   /* Cells the visitor filled or cleared, on top of the opening picture. */
   const [drawn, setDrawn] = useState(() => new Map<number, boolean>())
@@ -71,26 +71,24 @@ export function Welcome() {
         onPointerDown={(e) => { if (e.button) return; e.currentTarget.setPointerCapture(e.pointerId); paint(e) }}
         onPointerMove={(e) => { if (stroke.current !== null) paint(e) }}
         onPointerUp={() => { stroke.current = null }} onPointerCancel={() => { stroke.current = null }}>
-        {layout && <span className="welcome-clear" style={{ width: layout.textWidth, height: layout.textHeight }} />}
-        {layout && runs.map((n) => <i key={`${n.r}:${n.c}`} style={{ ...noteLook(n, layout), left: midX + n.c * size + 3, top: midY + n.r * size + 3, width: n.len * size - 6, height: size - 6 }} />)}
+        {layout && runs.map((n) => <i key={`${n.r}:${n.c}`} style={{ background: rowColor(n.r), left: midX + n.c * size + 3, top: midY + n.r * size + 3, width: n.len * size - 6, height: size - 6 }} />)}
         {art?.players.map((p) => <span key={`${p.r}:${p.c}`} className="player" style={{ left: midX + p.c * size - 2, top: midY + p.r * size + 1 }}><Illustration id={p.id} size={size + 4} color={rowColor(p.on.r)} /></span>)}
         <b className="welcome-playhead" />
       </div>
 
       <div ref={words} className="welcome-center">
-        <h1><Mark size={92} />Jamophone</h1>
-        <p>Draw notes on a grid, stack up instruments, and loop it.</p>
-          <button type="button" className="example" onClick={openExample}>
-            <span className="example-pattern"><Pattern layers={example.layers.filter((l) => l.instrument !== 'strings' && l.instrument !== 'drums')} bars={2} maxRow={9} /></span>
-            <span className="example-go"><strong>Play with an example</strong><small>A finished four-bar loop to pull apart</small></span>
-          </button>
+        <h1><Mark size={78} />Jamophone</h1>
         <div className="welcome-actions">
-          <button type="button" className="btn" onClick={newProject}><Plus size={18} aria-hidden />New project</button>
+          <button type="button" className="btn primary" onClick={newProject}><Plus size={18} aria-hidden />New project</button>
           <OpenFileButton />
         </div>
-        <button type="button" className="text-btn" onClick={() => go('projects')}>See all projects</button>
-        <small>Projects are stored in this browser. Clearing site data removes them.</small>
       </div>
+
+      <button type="button" className="example" onClick={openExample}>
+        <span className="example-pattern"><Pattern layers={example.layers.filter((l) => l.instrument !== 'strings' && l.instrument !== 'drums')} bars={2} maxRow={9} /></span>
+        <span className="example-go"><strong>{example.name}</strong><small>Open example</small></span>
+        <ExternalLink size={28} aria-hidden />
+      </button>
     </main>
   )
 }

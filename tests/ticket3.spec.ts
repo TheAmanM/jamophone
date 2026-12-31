@@ -23,8 +23,7 @@ test('a real quota failure keeps later edits and project switches pending until 
   await cdp.send('Storage.overrideQuotaForOrigin', { origin })
   // Check the committed state from a separate page before attempting recovery.
   const observer = await context.newPage()
-  await observer.goto('/')
-  await button(observer, 'See all projects').click()
+  await observer.goto('/#/projects')
   await expect(observer.getByRole('heading', { name: 'No projects yet' })).toBeVisible()
   await observer.close()
   await button(page, 'Retry').click()

@@ -11,7 +11,7 @@ async function action(page: Page, title: string, label: string) {
 }
 
 test('empty library, opt-in example, undo a deletion and follow a stale link', async ({ page }) => {
-  await button(page, 'See all projects').click()
+  await page.goto('/#/projects')
   const empty = page.getByRole('heading', { name: 'No projects yet' })
   await expect(empty).toBeVisible()
   await page.reload()
@@ -109,13 +109,13 @@ test('retry after quota failure preserves both the newer song and later local ed
   const cdp = await context.newCDPSession(page)
   const origin = new URL(page.url()).origin
   await cdp.send('Storage.overrideQuotaForOrigin', { origin, quotaSize: 1 })
-  await button(page, /^Play with an example/).click()
+  await button(page, 'Sunday loop Open example').click()
   await expect(button(page, 'Retry')).toBeVisible()
   await button(page, 'Raise tempo').click()
   await cdp.send('Storage.overrideQuotaForOrigin', { origin })
   const other = await context.newPage()
   await other.goto('/')
-  await button(other, /^Play with an example/).click()
+  await button(other, 'Sunday loop Open example').click()
   await button(other, 'Lower tempo').click()
   await saved(other)
   await button(page, 'Retry').click()
