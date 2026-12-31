@@ -181,6 +181,11 @@ function createTransport(project: Project, monitor: Monitor, setPlaying: (playin
 
   function toggle() {
     stopPreview()
+    if (starting || playing) return pause()
+    start()
+  }
+
+  function pause() {
     if (starting) { finish(); return dispose() }
     if (playing) {
       tick()
@@ -188,10 +193,7 @@ function createTransport(project: Project, monitor: Monitor, setPlaying: (playin
       scheduler!.stop()
       playing = false
       setPlaying(false)
-      return
     }
-
-    start()
   }
 
   function start() {
@@ -229,7 +231,7 @@ function createTransport(project: Project, monitor: Monitor, setPlaying: (playin
     }
   }
 
-  return { controls: { overdub, start, onStop, clock, strike, pos, held, subscribe, toggle, seek, hold, onDraw }, update, tick, dispose }
+  return { controls: { overdub, start, pause, onStop, clock, strike, pos, held, subscribe, toggle, seek, hold, onDraw }, update, tick, dispose }
 }
 
 export function useTransport(project: Project, toast: (message: string) => void, { master, preview, metronome, countIn, output }: Settings, layerId: string | undefined, scope: 'layer' | 'all') {

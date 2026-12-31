@@ -160,7 +160,7 @@ function AppSettings({ onClose, outputs }: Close & { outputs: MediaDeviceInfo[] 
 
 const KEYS: [string, [string, string[]][]][] = [
   ['Playing', [['Play or pause', ['Space']], ['Back to the start', ['Home']], ['Mute the layer', ['M']], ['Solo the layer', ['S']], ['Play one layer or all', ['L']]]],
-  ['Playing by hand', [['Play notes or pads', ['A', 'S', 'D', '…']], ['Shift the octave', ['Z', 'X']], ['Record', ['R']], ['Capture what you played', ['C']], ['Show or hide the keys', ['B']]]],
+  ['Playing by hand', [['Shift the octave', ['Z', 'X']], ['Record or stop and keep', ['R']], ['Cancel recording', ['Esc']], ['Capture what you played', ['C']], ['Show or hide the keys', ['B']]]],
   ['Arrangement', [['Choose a layer', ['↑', '↓']], ['Open its notes', ['Enter']], ['Move it up or down', ['Alt', '↑', '↓']], ['Add instrument', ['A']]]],
   ['Drawing notes', [['Back to the arrangement', ['Esc']], ['Draw', ['D']], ['Select', ['V']], ['Erase', ['E']], ['Ghost notes', ['G']]]],
   ['Selected notes', [['Select every note', ['Ctrl', 'A']], ['Move', ['Arrow keys']], ['Copy', ['Ctrl', 'C']], ['Paste at cursor', ['Ctrl', 'V']], ['Duplicate', ['Ctrl', 'D']], ['Delete', ['Delete']], ['Deselect or cancel drag', ['Esc']]]],

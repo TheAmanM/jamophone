@@ -27,6 +27,7 @@ export interface Jam {
   release: (pitch: number) => void
   /** Start recording into the open layer, or finish the recording in progress. */
   record: () => void
+  cancelRecording: () => void
   /** Put the recent idea into the open layer. */
   capture: () => void
 }
@@ -76,6 +77,7 @@ function session(transport: Transport['controls'], steps: number, layerId?: stri
     if (next.layer?.id !== layerId) throw new Error('Recording session changed layers')
     inputs = next
   }
+  let wasRunning = false
   let state = REST, id = 0, anchor = 0, cycle = 0
   let frame = 0, downbeat = 0
   const listeners = new Set<() => void>()
@@ -124,13 +126,13 @@ function session(transport: Transport['controls'], steps: number, layerId?: stri
     frame = requestAnimationFrame(tick)
   }
 
-  function finish() {
+  function finish(discard = false) {
     if (state.phase === 'idle') return
     cancelAnimationFrame(frame)
     const at = sync()
     const { app, layer, snap } = inputs
     transport.overdub()
-    if (layer && transport.clock().running) commit(app, layer, state.take.map(s => ({ ...s, end: s.end ?? at })), steps, snap)
+    if (!discard && layer && transport.clock().running) commit(app, layer, state.take.map(s => ({ ...s, end: s.end ?? at })), steps, snap)
     set({ phase: 'idle', take: [], beat: 0 })
   }
 
@@ -183,6 +185,7 @@ function session(transport: Transport['controls'], steps: number, layerId?: stri
     record() {
       if (state.phase !== 'idle') return finish()
       const { step, running, beats } = transport.clock()
+      wasRunning = running
       downbeat = step % steps
       const count = running ? beats > 0 : inputs.app.settings.countIn
       cycle = Math.floor(step / steps)
@@ -190,6 +193,11 @@ function session(transport: Transport['controls'], steps: number, layerId?: stri
         take: count ? [] : [...state.held].map(p => stroke(p, step % steps)), idea: [] })
       frame = requestAnimationFrame(tick)
       if (count || state.held.size) transport.start()
+    },
+    cancelRecording() {
+      if (state.phase === 'idle') return
+      finish(true)
+      if (!wasRunning) transport.pause()
     },
     capture() {
       const { app, layer, snap } = inputs

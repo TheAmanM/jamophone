@@ -87,7 +87,7 @@ export function LayerView({ layer, width, height, view, onZoom, transport, jam, 
     setDesk({ octaves: { ...desk.octaves, [layer.id]: next } })
     reveal(high - zoneMiddle(next))
   }
-  const recording = useJamState(jam, (s) => s.phase === 'recording')
+  const phase = useJamState(jam, (s) => s.phase)
 
   /* ---- Playback ---- */
   const starts = useMemo(() => layers.map((l) => ({ l, at: new Set(toRuns(l, steps).map((r) => r.start)) })), [layers, steps])
@@ -137,7 +137,7 @@ export function LayerView({ layer, width, height, view, onZoom, transport, jam, 
           <ZoomControl zoom={zoom} setZoom={setZoom} />
         </div>
       </div>
-      <div className={`scroller${recording ? ' recording' : ''}`} ref={scroller} onScroll={() => { onScroll(); look() }} style={vars({ '--side': `${side}px` })}
+      <div className={`scroller${phase === 'recording' ? ' recording' : ''}`} ref={scroller} onScroll={() => { onScroll(); look() }} style={vars({ '--side': `${side}px` })}
         onWheel={onWheel}>
         <div className="canvas" style={{ width: side + gridW + EDGE - 1 }}>
           <div className="timeline">
@@ -147,7 +147,7 @@ export function LayerView({ layer, width, height, view, onZoom, transport, jam, 
           <div className="sheet">
             <Keys layer={layer} jam={jam} rowH={rowH} hover={hover} allNames={settings.allNoteNames} />
             <Grid layer={layer} bars={bars} rowH={rowH} gridW={gridW} tool={tool} snap={snap} ghosts={ghostLayers} onHover={setHover} onDraw={transport.onDraw}
-              active={live} onBack={onBack} onSelectTool={() => choose('select')} clipboard={desk.clipboard} onCopy={clipboard => setDesk({ clipboard })} />
+              active={live} onCancelRecording={phase !== 'idle' ? jam.cancelRecording : undefined} onBack={onBack} onSelectTool={() => choose('select')} clipboard={desk.clipboard} onCopy={clipboard => setDesk({ clipboard })} />
             <LiveNotes jam={jam} transport={transport} layer={layer} rowH={rowH} gridW={gridW} stepW={stepW} high={high} />
             <Playhead transport={transport} stepW={stepW} />
           </div>

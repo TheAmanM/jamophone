@@ -61,13 +61,14 @@ export interface GridProps {
   onDraw: (pitch: number, step: number) => void
   onHover: (pitch: number | null) => void
   active: boolean
+  onCancelRecording?: () => void
   onBack: () => void
   onSelectTool: () => void
   clipboard?: Phrase
   onCopy: (phrase: Phrase) => void
 }
 
-export function Grid({ layer, bars, rowH, gridW, tool, snap, ghosts, onHover, onDraw, active, onBack, onSelectTool, clipboard, onCopy }: GridProps) {
+export function Grid({ layer, bars, rowH, gridW, tool, snap, ghosts, onHover, onDraw, active, onCancelRecording, onBack, onSelectTool, clipboard, onCopy }: GridProps) {
   const { patchLayer, checkpoint, toast } = useApp()
   const drum = isDrum(layer), [low, top] = pitchRange(layer), rows = top - low + 1
   const steps = bars * STEPS_PER_BAR, stepW = gridW / steps
@@ -182,6 +183,12 @@ export function Grid({ layer, bars, rowH, gridW, tool, snap, ghosts, onHover, on
     commit(edit, edit.picked)
   }
   useKeys(active, (k, e, t) => {
+    if (k === 'escape' && e.repeat) return
+    if (k === 'escape' && onCancelRecording) return () => {
+      cancel()
+      setSelection(null)
+      onCancelRecording()
+    }
     if (drag.current) return k === 'escape' ? cancel : undefined
     if (k === 'escape') return selection ? () => setSelection(null) : onBack
     if (k === 'mod+a') return () => {
@@ -262,7 +269,7 @@ export function Grid({ layer, bars, rowH, gridW, tool, snap, ghosts, onHover, on
 
   return (
     <div className={`grid tool-${tool}${drum ? ' drum' : ''}`} ref={box} style={{ width: gridW, height: rows * rowH }} tabIndex={0} role="application" aria-roledescription="note grid"
-      aria-label={`${layer.name} notes, ${runs.length} in this loop. Arrow keys move, Enter ${tool === 'select' ? 'selects a note' : tool === 'erase' ? 'erases a note' : 'adds or removes a note'}, Escape goes back.${!drum && tool === 'draw' ? ' Shift+Enter splits or joins at this step.' : ''}`}
+      aria-label={`${layer.name} notes, ${runs.length} in this loop. Arrow keys move, Enter ${tool === 'select' ? 'selects a note' : tool === 'erase' ? 'erases a note' : 'adds or removes a note'}, Escape ${onCancelRecording ? 'cancels recording' : 'goes back'}.${!drum && tool === 'draw' ? ' Shift+Enter splits or joins at this step.' : ''}`}
       onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={abort} onLostPointerCapture={abort} onPointerLeave={() => { setHover(null); onHover(null) }} onFocus={(e) => setKeyed(e.currentTarget.matches(':focus-visible'))} onBlur={() => setKeyed(false)} onKeyDown={key}>
       <Lines rows={rows} rowH={rowH} steps={steps} stepW={stepW} low={low} drum={drum} snap={snap} />
       {hover && <div className="hover-row" style={{ top: (top - hover[0]) * rowH, height: rowH }} />}

@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useState, useRef } from 'react'
-import { ArrowUpToLine, ChevronDown, ChevronUp, Keyboard, Minus, Plus } from 'lucide-react'
+import { ArrowUpToLine, ChevronDown, ChevronUp, Keyboard, Minus, Plus, X } from 'lucide-react'
 import { instrumentOf, isBlackKey, isDrum, noteName, pitchRange, rowLabel, type Layer } from '../../model'
 import { DrumPiece } from '../../components/Illustration'
 import { clamp } from '../../note-edits'
@@ -86,10 +86,13 @@ export function Deck({ layer, open, onToggle, live, width, height, base, setBase
   return (
     <section className={`deck${open ? ' open' : ''}`} aria-label="Play and record">
       <div className="deck-bar" style={{ height: BAR }}>
-        <button type="button" className={`rec${on ? ' on' : ''}`} aria-label={on ? 'Stop recording' : 'Record'} data-tip={on ? 'Stop recording  R' : 'Record into the loop  R'} onClick={record}>
+        <button type="button" className={`btn rec${on ? ' primary' : ''}`} aria-label={on ? 'Stop recording' : 'Record'} data-tip={on ? 'Stop recording and keep notes  R' : 'Record into the loop  R'} onClick={record}>
           <i aria-hidden="true" key={phase === 'count' ? beat : phase}>{phase === 'count' && beat}</i><span>{on ? 'Stop' : 'Record'}</span>
         </button>
-        <Status layer={layer} open={open} jam={jam} />
+        {on && <button type="button" className="btn rec danger" aria-label="Cancel recording" data-tip="Cancel recording and discard notes  Esc" aria-keyshortcuts="Escape" onClick={jam.cancelRecording}>
+          <X size={16} aria-hidden /><span>Cancel</span><kbd aria-hidden>Esc</kbd>
+        </button>}
+        <Status layer={layer} jam={jam} />
         <div className="deck-end">
           {open && !drum && <div className="octave" role="group" aria-label="Octave">
             <IconButton icon={Minus} size={15} label="Octave down" keys="Z" disabled={base <= LOWEST_C} onClick={() => shift(-1)} />
@@ -106,8 +109,8 @@ export function Deck({ layer, open, onToggle, live, width, height, base, setBase
   )
 }
 
-/** One slot that says the most useful thing: how to start, what was just played, or how the recording is going. */
-function Status({ layer, open, jam }: { layer: Layer; open: boolean; jam: Jam }) {
+/** One slot that says the most useful thing: what was just played, or how the recording is going. */
+function Status({ layer, jam }: { layer: Layer; jam: Jam }) {
   const phase = useJamState(jam, (s) => s.phase), idea = useJamState(jam, (s) => s.idea), notes = useJamState(jam, (s) => s.take.length)
   if (phase === 'count') return <p className="deck-status" role="status">Get ready…</p>
   if (phase === 'recording') return <p className="deck-status" role="status">{notes ? `${notes} ${notes === 1 ? 'note' : 'notes'} so far` : 'Recording, play something'}</p>
@@ -117,8 +120,7 @@ function Status({ layer, open, jam }: { layer: Layer; open: boolean; jam: Jam })
       <button type="button" className="capture" data-tip="Add what you just played to the loop  C" aria-label="Capture what you just played" onClick={jam.capture}><ArrowUpToLine size={16} aria-hidden /><span>Capture</span></button>
     </div>
   )
-  if (!open) return null
-  return <p className="deck-status hint"><span className="by-key">Press {codesOf(layer).filter((c) => PADS.includes(c)).slice(0, 3).map((c) => <kbd key={c}>{letter(c)}</kbd>)} to play</span><span className="by-touch">Tap to play</span></p>
+  return null
 }
 
 /** The last few seconds of playing, squeezed into a small picture that grows while a note is held. */

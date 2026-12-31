@@ -9,7 +9,7 @@ import { LayerView, firstView, type Desk } from './LayerView'
 import { IconButton, Mark, Menu, Stepper, vars } from '../../components/ui'
 import { deckHeight, shortcut } from './Deck'
 import { useTransport } from '../../audio/transport'
-import { useJam } from '../../hooks/useJam'
+import { useJam, useJamState } from '../../hooks/useJam'
 import { useKeys } from '../../hooks/useKeys'
 import { ViewState } from '../../hooks/useTimeline'
 import { barBeat, calm } from './timeline'
@@ -28,6 +28,7 @@ export function Editor() {
   const current = layers.find((l) => l.id === route.layer)
   const transport = useTransport(project, toast, app.settings, current?.id, desk.scope)
   const jam = useJam(transport, current, desk.snap)
+  const taking = useJamState(jam, s => s.phase !== 'idle')
   const [activeId, setActiveId] = useState(route.layer ?? layers[0]?.id)
   const [layerIds, setLayerIds] = useState(() => new Set(layers.map(l => l.id)))
   if (layerIds.size !== layers.length || layers.some(l => !layerIds.has(l.id))) {
@@ -167,7 +168,7 @@ export function Editor() {
       <header className="topbar">
         {current ? (
           <div className="topbar-start" key="layer" style={vars({ '--c': current.color })}>
-            <button type="button" className="back-btn" aria-label="Back to the arrangement" data-tip="Back to the arrangement  Esc" onClick={back}><ArrowLeft size={18} aria-hidden />Back</button>
+            <button type="button" className="back-btn" aria-label="Back to the arrangement" data-tip={taking ? 'Back to the arrangement' : 'Back to the arrangement  Esc'} aria-keyshortcuts={taking ? undefined : 'Escape'} onClick={back}><ArrowLeft size={18} aria-hidden />Back</button>
             <span className="hop"><Illustration id={current.instrument} size={46} /></span>
             <div className="names"><h1>{current.name}</h1><small>{current.sound.preset}</small></div>
           </div>
