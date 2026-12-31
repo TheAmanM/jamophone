@@ -2,12 +2,13 @@ import { useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState }
 import { flushSync } from 'react-dom'
 import { ArrowLeft, ChevronDown, Copy, Download, FolderOpen, Headphones, Keyboard, Pause, Pencil, Play, Plus, Settings, SkipBack, SlidersHorizontal, Trash2, Volume2, VolumeX } from 'lucide-react'
 import { useApp } from './app-state'
-import { MAX_BARS, STEPS_PER_BAR } from './model'
+import { MAX_BARS } from './model'
 import { Illustration } from './Illustration'
 import { Arrangement } from './Arrangement'
 import { LayerView, firstView, type Desk } from './LayerView'
 import { IconButton, Mark, Menu, Stepper, vars } from './ui'
-import { barBeat, calm, useKeys, useTransport, type ViewState } from './timeline'
+import { useTransport } from './audio/transport'
+import { barBeat, calm, useKeys, type ViewState } from './timeline'
 
 /**
  * The arrangement stays mounted under an open layer, so it keeps its place and the
@@ -17,7 +18,7 @@ export function Editor() {
   const app = useApp()
   const { project, patchProject, patchLayer, route, go, leaveTo, openDialog, toast, undo, redo } = app
   const { layers, bars, bpm } = project
-  const transport = useTransport(bpm, bars * STEPS_PER_BAR)
+  const transport = useTransport(project, toast)
   const [, refresh] = useReducer((n: number) => n + 1, 0)
   const [desk, setDeskState] = useState<Desk>({ tool: 'draw', snap: 1, scope: 'layer', ghosts: true })
   const setDesk = useCallback((d: Partial<Desk>) => setDeskState((x) => ({ ...x, ...d })), [])

@@ -1,54 +1,12 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
+import type { Transport } from './audio/transport'
 import { STEPS_PER_BAR } from './model'
+
+export type { Transport } from './audio/transport'
 
 /** Room kept clear after the last bar. A scrollbar fits inside it. */
 export const EDGE = 14
 export const RULER = 44
-
-/* ---------- Transport: one playhead shared by every view ---------- */
-
-/** Called on every frame. `struck` is the step just reached, or null between steps. */
-type Listener = (pos: number, struck: number | null) => void
-
-export interface Transport {
-  playing: boolean
-  toggle: () => void
-  pos: RefObject<number>
-  /** Set while the playhead is being dragged, so playback waits for it. */
-  held: RefObject<boolean>
-  seek: (step: number) => void
-  subscribe: (fn: Listener) => () => void
-}
-
-export function useTransport(bpm: number, steps: number): Transport {
-  const [playing, setPlaying] = useState(false)
-  const pos = useRef(0), held = useRef(false)
-  const listeners = useRef(new Set<Listener>())
-  const emit = useCallback((struck: number | null) => listeners.current.forEach((fn) => fn(pos.current, struck)), [])
-  const seek = useCallback((s: number) => { pos.current = Math.max(0, Math.min(steps - 0.01, s)); emit(null) }, [steps, emit])
-  const subscribe = useCallback((fn: Listener) => { listeners.current.add(fn); fn(pos.current, null); return () => { listeners.current.delete(fn) } }, [])
-  const toggle = useCallback(() => setPlaying((p) => !p), [])
-
-  useEffect(() => { if (pos.current >= steps) seek(0) }, [steps, seek])
-  useEffect(() => {
-    if (!playing) return
-    let frame = 0, last = performance.now()
-    if (Number.isInteger(pos.current)) emit(pos.current)
-    const tick = (now: number) => {
-      if (held.current) { last = now; frame = requestAnimationFrame(tick); return }
-      const before = Math.floor(pos.current)
-      pos.current = (pos.current + (Math.max(0, now - last) / 1000) * (bpm / 60) * 4) % steps
-      last = now
-      const step = Math.floor(pos.current)
-      emit(step === before ? null : step)
-      frame = requestAnimationFrame(tick)
-    }
-    frame = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(frame)
-  }, [playing, bpm, steps, emit])
-
-  return useMemo(() => ({ playing, toggle, pos, held, seek, subscribe }), [playing, toggle, seek, subscribe])
-}
 
 export const barBeat = (s: number) => `Bar ${Math.floor(s / 16) + 1}, beat ${Math.floor((s % 16) / 4) + 1}`
 
@@ -130,7 +88,7 @@ export function Ruler({ transport, bars, gridW, stepW }: { transport: Transport;
     transport.seek((Math.max(left, Math.min(right, x.current)) - el.getBoundingClientRect().left) / latest.current)
     frame.current = requestAnimationFrame(scrub)
   }
-  const release = () => { cancelAnimationFrame(frame.current); transport.held.current = false }
+  const release = () => { cancelAnimationFrame(frame.current); transport.hold(false) }
   useEffect(() => release, [])
   return (
     <div className="ruler" ref={ref} style={{ width: gridW }} role="slider" tabIndex={0} aria-label="Playhead" aria-valuemin={0} aria-valuemax={bars * STEPS_PER_BAR - 1} aria-valuenow={0}
@@ -138,7 +96,7 @@ export function Ruler({ transport, bars, gridW, stepW }: { transport: Transport;
         if (e.button || !e.isPrimary) return
         e.currentTarget.setPointerCapture(e.pointerId)
         release()
-        transport.held.current = true
+        transport.hold(true)
         x.current = e.clientX
         scrub()
       }}
