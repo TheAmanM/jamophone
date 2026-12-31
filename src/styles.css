@@ -72,13 +72,17 @@ button[aria-pressed=true]:hover:not(:disabled) { box-shadow: inset 0 0 0 2px col
 .switch-row input:checked::before { transform: translateX(16px); }
 select { height: 36px; padding: 0 10px; border: 1px solid var(--line-2); border-radius: 8px; background: #fff; }
 
-.stepper { display: flex; align-items: center; height: 44px; border-radius: 9px; box-shadow: inset 0 0 0 1px var(--line); }
-.stepper button { display: grid; place-items: center; width: 28px; height: 100%; color: var(--ink-2); border-radius: 9px; }
+.stepper { display: flex; align-items: center; height: 44px; padding: 0 4px; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--line-2); transition: box-shadow .12s; }
+/* The whole control lights up while typing, so the number needs no box of its own. */
+.stepper:has(input:focus) { box-shadow: inset 0 0 0 2px var(--focus); }
+.stepper button { display: grid; place-items: center; width: 28px; height: 36px; color: var(--ink-2); border-radius: 7px; }
 .stepper button:hover:not(:disabled) { color: var(--ink); background: var(--soft); }
-.stepper label { display: grid; justify-items: center; min-width: 62px; line-height: 1.2; cursor: text; }
+.stepper label { display: grid; justify-items: center; align-content: center; gap: 1px; height: 100%; min-width: 68px; line-height: 1.2; cursor: text; }
 .stepper label > span:first-child { font-size: 11.5px; color: var(--ink-2); }
-.stepper-value { font-weight: 500; white-space: nowrap; }
-.stepper input { width: 3ch; padding: 0; border: 0; background: none; text-align: right; font-weight: 600; font-size: 15px; border-radius: 3px; }
+.stepper-value { display: flex; align-items: baseline; gap: 4px; font-size: 13px; color: var(--ink-2); white-space: nowrap; }
+/* As wide as its digits, which keeps the number and its unit centered together. */
+.stepper input { width: calc(var(--digits) * 1ch); padding: 0; border: 0; background: none; text-align: center; font-weight: 600; font-size: 16px; line-height: 1.2; font-variant-numeric: tabular-nums; color: var(--ink); caret-color: var(--focus); outline: none; }
+.stepper input::selection { background: color-mix(in srgb, var(--focus) 20%, transparent); color: var(--ink); }
 
 .menu { position: fixed; z-index: 100; min-width: 208px; max-height: calc(100vh - 16px); overflow: auto; padding: 6px; border-radius: 12px; background: #fff; box-shadow: var(--pop), 0 0 0 1px var(--line); }
 .menu button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 10px; border-radius: 7px; text-align: left; }
@@ -419,7 +423,7 @@ legend { padding: 0; margin-bottom: 8px; font-weight: 500; }
 @media (max-width: 700px) {
   .welcome-grid { mask-image: radial-gradient(ellipse 112% 59%, transparent 27%, #0001 40%, #0004 58%, #000d); }
   .welcome-actions { flex-direction: column; width: 232px; }
-  .bottombar > p, .bottombar .range, .readout, .topbar-end .icon-btn[aria-label=Shortcuts], .topbar .hop, .editor .topbar-end .btn span { display: none; } .bottombar { justify-content: flex-end; } .transport { gap: 4px; } .stepper label { min-width: 54px; } .topbar-end { gap: 2px; } .back-btn { margin-right: 2px; }
+  .bottombar > p, .bottombar .range, .readout, .topbar-end .icon-btn[aria-label=Shortcuts], .topbar .hop, .editor .topbar-end .btn span { display: none; } .bottombar { justify-content: flex-end; } .transport { gap: 4px; } .stepper { padding: 0 2px; } .stepper button { width: 24px; } .stepper label { min-width: 64px; } .stepper-value { gap: 3px; } .topbar-end { gap: 2px; } .back-btn { margin-right: 2px; }
   .keys.drum span { gap: 6px; padding-left: 4px; font-size: 12px; } .keys.drum svg { width: 26px; }
   .deck-bar { gap: 8px; padding: 0 8px; } .deck-end { gap: 2px; } .octave span, .deck.open .deck-toggle span { display: none; } .btn.rec { padding-inline: 9px; gap: 5px; } .rec.danger ~ .deck-end .deck-toggle span { display: none; } .ribbon { width: 56px; } .deck:not(.open) .idea ~ .deck-end .deck-toggle span { display: none; }
   .pads { gap: 5px; padding: 2px 6px 8px; } .pads kbd { position: static; } .pads button > span { display: none; }

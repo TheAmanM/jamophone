@@ -63,12 +63,12 @@ export function Stepper({ label, unit, value, min, max, onChange }: {
       <label htmlFor={id}>
         <span>{label}</span>
         <span className="stepper-value">
-          <input id={id} inputMode="numeric" value={draft ?? value} onChange={(e) => setDraft(e.target.value.replace(/\D/g, ''))} onFocus={(e) => e.target.select()} onBlur={commit}
+          <input id={id} inputMode="numeric" value={draft ?? value} style={vars({ '--digits': Math.max(1, String(draft ?? value).length) })} onChange={(e) => setDraft(e.target.value.replace(/\D/g, ''))} onFocus={(e) => e.target.select()} onBlur={commit}
             onKeyDown={(e) => {
               if (e.key === 'Enter') e.currentTarget.blur()
               if (e.key === 'Escape') { e.stopPropagation(); e.currentTarget.value = String(value); setDraft(null); requestAnimationFrame(() => (document.activeElement as HTMLElement | null)?.blur()) }
               if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); setDraft(null); set(value + (e.key === 'ArrowUp' ? 1 : -1)) }
-            }} /> {unit}
+            }} /><span>{unit}</span>
         </span>
       </label>
       <button type="button" aria-label={`Raise ${label.toLowerCase()}`} disabled={value >= max} onClick={() => set(value + 1)}><Plus size={14} aria-hidden /></button>
