@@ -1,5 +1,6 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "jsPlugins": ["./scripts/oxlint-plugin.mjs"],
   "plugins": [
     "typescript",
     "react",
@@ -9,6 +10,7 @@
     "correctness": "error"
   },
   "rules": {
+    "repository/no-comments": "error",
     "import/no-cycle": "error",
     "react/exhaustive-deps": "error",
     "react/immutability": "error",
