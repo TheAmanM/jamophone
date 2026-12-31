@@ -4,7 +4,12 @@ import { button, test } from './workflow/editor'
 test('welcome actions stack on phones and leave room for the example', async ({ page }) => {
   for (const [width, height] of [[1440, 810], [820, 1180], [390, 844], [320, 568], [568, 320]]) {
     await page.setViewportSize({ width, height })
-    await page.evaluate(() => document.fonts.ready.then(() => true))
+    // Let the new viewport and its responsive styles settle before measuring the buttons.
+    await page.waitForFunction(([w, h]) => innerWidth === w && innerHeight === h, [width, height])
+    await page.evaluate(async () => {
+      await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
+      await document.fonts.ready
+    })
     const create = await button(page, 'New project').boundingBox()
     const open = await button(page, 'Import from file').boundingBox()
     const example = await button(page, 'Sunday loop Open sample project').boundingBox()
