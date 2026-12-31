@@ -89,7 +89,7 @@ export function Welcome() {
           <OpenFileButton />
         </div>
         <button type="button" className="text-btn" onClick={() => go('projects')}>See all projects</button>
-        <small>An early version. There’s no sound yet, and projects last until you close or refresh this page.</small>
+        <small>Projects are stored in this browser. Clearing site data removes them.</small>
       </div>
     </main>
   )

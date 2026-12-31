@@ -12,7 +12,7 @@ function edited(at?: number) {
 }
 
 export function Projects() {
-  const { projects, openProject, openExample, newProject, go, openDialog } = useApp()
+  const { projects, openProject, openExample, newProject, go, openDialog, saveStatus } = useApp()
   const [query, setQuery] = useState('')
   const [sort, setSort] = useState<'recent' | 'name'>('recent')
   const found = projects.filter((p) => p.name.toLowerCase().includes(query.trim().toLowerCase()))
@@ -34,7 +34,7 @@ export function Projects() {
           <label className="search"><Search size={16} aria-hidden /><input type="search" placeholder="Find a project" aria-label="Find a project" value={query} onChange={(e) => setQuery(e.target.value)} /></label>
           <Segmented label="Sort projects" value={sort} onChange={setSort} options={[{ value: 'recent', label: 'Recent' }, { value: 'name', label: 'Name' }]} />
         </div>
-        <p className="lasting">Projects last until you close or refresh this page.</p>
+        <p className="lasting" role="status">{saveStatus}</p>
         {!projects.length ? (
           <div className="empty"><Illustration id="marimba" size={96} color="#ff9322" /><h2>No projects yet</h2>
             <div className="empty-actions"><button type="button" className="btn primary" onClick={newProject}><Plus size={17} aria-hidden />New project</button><button type="button" className="btn" onClick={openExample}>Play with an example</button></div></div>

@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { AppContext, defaultSettings, useRoute, type AppState } from './app-state'
+import { AppContext, useRoute, type AppState } from './app-state'
+import { readLibrary, type Library } from './library'
+import { useLibrary, usePreferences } from './use-persistence'
 import { EXAMPLE, blankProject } from './sample'
 import { uid, type Layer, type Project } from './model'
 import { restoreLayers } from './notes'
@@ -13,17 +15,29 @@ interface History { past: Layer[][]; future: Layer[][] }
 const NO_HISTORY: History = { past: [], future: [] }
 
 export function App() {
+  const [initial, setInitial] = useState<Library | null>()
+  useEffect(() => {
+    readLibrary().then(setInitial, () => setInitial(null))
+  }, [])
+  // Resolve layer links and dialogs only once their projects have loaded.
+  if (initial === undefined) return <span className="sr-only" role="status">Opening projects…</span>
+  return <Workspace initial={initial} />
+}
+
+function Workspace({ initial }: { initial: Library | null }) {
   const { route, go, leaveTo } = useRoute()
-  const [projects, setProjects] = useState<Project[]>([EXAMPLE])
-  const [currentId, setCurrentId] = useState(EXAMPLE.id)
+  const library = useLibrary(initial)
+  const { projects, setProjects, currentId, setCurrentId } = library
   const [history, setHistory] = useState<History>(NO_HISTORY)
-  const [settings, set] = useState(defaultSettings)
+  const preferences = usePreferences()
+  const { settings, set } = preferences
   const [note, setNote] = useState<Toast | null>(null)
   const made = useRef(0)
 
   /* A layer's address also says which project it lives in. */
   const project = projects.find((p) => p.layers.some((l) => l.id === route.layer)) ?? projects.find((p) => p.id === currentId) ?? projects[0] ?? EXAMPLE
-  if (project.id !== currentId) { setCurrentId(project.id); setHistory(NO_HISTORY) }
+  const selected = projects.length ? project.id : ''
+  if (selected !== currentId) { setCurrentId(selected); setHistory(NO_HISTORY) }
   const screen = route.screen === 'editor' && !projects.length ? 'projects' : route.screen
   useEffect(() => { if (screen !== route.screen) go(screen, true) }, [screen, route.screen, go])
 
@@ -45,12 +59,16 @@ export function App() {
     route, go, leaveTo, closeDialog: () => leaveTo(route.base),
     openDialog: (name, arg) => go([route.base, name, arg].filter(Boolean).join('/'), !!route.dialog),
     projects, project, patchProject, openProject, setLayers, toast, settings,
+    saveStatus: library.failed ? 'Unsaved changes' : library.saving ? 'Saving…' : 'Saved in this browser',
     openExample: () => {
-      if (!projects.some((p) => p.id === EXAMPLE.id)) setProjects((ps) => [...ps, EXAMPLE])
-      openProject(EXAMPLE.id)
+      // A failed read may be hiding an edited example. Keep temporary IDs distinct.
+      const example = library.unavailable ? { ...EXAMPLE, id: uid(), layers: EXAMPLE.layers.map((l) => ({ ...l, id: `${l.instrument}-${uid()}` })) } : EXAMPLE
+      if (!projects.some((p) => p.id === example.id)) setProjects((ps) => [...ps, example])
+      openProject(example.id)
     },
     newProject: () => {
-      const p = blankProject(++made.current)
+      let p: Project
+      do { p = blankProject(++made.current) } while (projects.some((existing) => existing.name === p.name))
       setProjects((ps) => [p, ...ps])
       openProject(p.id)
     },
@@ -95,6 +113,12 @@ export function App() {
       {screen === 'editor' && <Editor key={project.id} />}
       <Dialogs />
       <div className="toast-area" role="status">
+        {screen === 'editor' && <span className="sr-only">{state.saveStatus}</span>}
+        {library.failed && <div className="toast">
+          {library.unavailable ? 'Can’t open saved projects. Changes will stay in this tab.' : 'Changes haven’t been saved. Keep this tab open.'}
+          <button type="button" onClick={library.retry}>Retry</button>
+        </div>}
+        {preferences.failed && <div className="toast">Settings haven’t been saved.<button type="button" onClick={preferences.retry}>Retry</button></div>}
         {note && <div className="toast">{note.text}{note.action && <button type="button" onClick={() => { note.action!.run(); setNote(null) }}>{note.action.label}</button>}</div>}
       </div>
     </AppContext.Provider>

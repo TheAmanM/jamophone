@@ -77,6 +77,7 @@ export interface AppState {
   openDialog: (name: DialogName, arg?: string) => void
   closeDialog: () => void
   projects: Project[]
+  saveStatus: string
   /** The open project. The editor and its dialogs only show when there is one. */
   project: Project
   patchProject: (id: string, patch: Partial<Project>) => void
