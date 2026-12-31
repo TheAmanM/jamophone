@@ -3,9 +3,16 @@ import { dirname, relative, resolve } from 'node:path'
 import { createHash } from 'node:crypto'
 import { emittedClasses, sourceTree, stylesheet } from './analyze.mjs'
 import { transform, validateOutput } from './transform.mjs'
+import { workspaceClasses } from './validate-workspace.mjs'
 import { prune } from './prune.mjs'
 
 const [command, ...args] = process.argv.slice(2)
+if (command === 'workspace') {
+  if (args.some((a) => a !== '--dry-run')) throw Error('workspace accepts only --dry-run')
+  const { workspace } = await import('./workspace.mjs')
+  await workspace(args.includes('--dry-run'))
+  process.exit(0)
+}
 const flags = args.filter((a) => a.startsWith('--'))
 const paths = args.filter((a) => !a.startsWith('--'))
 if (
@@ -13,9 +20,12 @@ if (
   paths.length > 1 ||
   flags.some(
     (a) =>
-      !{ restore: [], analyze: ['--json'], migrate: ['--dry-run', '--json', '--replay'], verify: ['--built'] }[
-        command
-      ].includes(a),
+      !{
+        restore: [],
+        analyze: ['--json'],
+        migrate: ['--dry-run', '--json', '--replay'],
+        verify: ['--built'],
+      }[command].includes(a),
   )
 ) {
   console.error(
@@ -97,6 +107,16 @@ async function run() {
         if (emitted.has(name)) throw Error('Tailwind utility collides with legacy CSS: ' + name)
       }
   }
+  if (sheet.root.nodes.some((n) => n.name === 'source' && n.params.includes('*'))) {
+    if (sheet.rules.length) throw Error('Application CSS classes are not permitted after migration')
+    for (const file of selected) {
+      const classes = workspaceClasses(originals[file])
+      const missing = classes.filter((c) => emitted && !emitted.has(c) && !['group', 'peer'].includes(c))
+      if (missing.length) throw Error(file + ' missing utilities: ' + missing.join(', '))
+      console.log(file, classes.length, 'utilities validated')
+    }
+    return
+  }
   for (const file of selected) {
     const source = originals[file]
     const tree = sourceTree(source)
@@ -160,7 +180,10 @@ async function run() {
   if (pruned !== originals[css]) writes[css] = pruned
   if (flags.includes('--json')) console.log(JSON.stringify(reports, null, 2))
   if (flags.includes('--dry-run') && pruned !== originals[css] && !flags.includes('--json')) {
-    console.error('Stylesheet declarations retired:', sheet.inventory.length - stylesheet(pruned).inventory.length)
+    console.error(
+      'Stylesheet declarations retired:',
+      sheet.inventory.length - stylesheet(pruned).inventory.length,
+    )
   }
   if (!flags.includes('--dry-run')) {
     // Validate the complete scope again before changing any file.

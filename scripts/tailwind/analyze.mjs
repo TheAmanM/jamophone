@@ -27,7 +27,7 @@ function classFragments(node) {
 }
 
 // Preserve source offsets. Opaque React components are boundaries, not DOM tags.
-export function sourceTree(source) {
+export function sourceTree(source, forwarded = new Map()) {
   const ast = parse(source, { sourceType: 'module', plugins: ['typescript', 'jsx'] })
   const elements = [],
     references = new Set(),
@@ -73,7 +73,7 @@ export function sourceTree(source) {
           attributes[key === 'className' ? 'class' : key] = val?.value ?? ''
         if (attr.value?.expression) visit(attr.value.expression, null)
       }
-      const el = new Element(opaque ? 'component' : name, attributes)
+      const el = new Element(forwarded.get(name) ?? (opaque ? 'component' : name), attributes)
       Object.assign(el, {
         tag,
         cls,
@@ -83,7 +83,7 @@ export function sourceTree(source) {
       })
       if (parent) parent.children.push(el)
       elements.push(el)
-      for (const child of node.children) visit(child, opaque ? null : el)
+      for (const child of node.children) visit(child, opaque && !forwarded.has(name) ? null : el)
       return
     }
     for (const child of Object.values(node)) {

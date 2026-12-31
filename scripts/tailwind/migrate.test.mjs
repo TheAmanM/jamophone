@@ -324,3 +324,24 @@ test('keeps explicit roles and accepts only stock shadow sizes or semantic shado
   ordered(['hover:shadow-md', 'shadow-overlay/20'])
   assert.throws(() => ordered(['shadow-slate-500']))
 })
+
+test('workspace selector migration separates selector chains from JS property access', async () => {
+  const { rewriteHooks } = await import('./workspace.mjs')
+  const hooks = new Set(['note', 'live', 'silent'])
+  const source =
+    "page.locator('.note.live'); const code = `this.silent[0]++; document.querySelector('.note')`"
+  const output = rewriteHooks(source, hooks)
+  assert.ok(output.includes('[data-ui~="note"][data-ui~="live"]'))
+  assert.ok(output.includes('this.silent[0]++'))
+  assert.equal(rewriteHooks(output, hooks), output)
+})
+
+test('validate defaults, forwarded component props and state utilities', async () => {
+  const { workspaceClasses } = await import('./validate-workspace.mjs')
+  const code =
+    "function Pane({className='bg-accent'}){return <div className={`data-active:opacity-50 ${className}`}/>}"
+  assert.deepEqual(new Set(workspaceClasses(code)), new Set(['bg-accent', 'data-active:opacity-50']))
+  for (const value of ['w-57.5', 'custom-style', 'px-[3px]', 'bg-unknown'])
+    assert.throws(() => workspaceClasses(code.replace('bg-accent', value)))
+  assert.throws(() => workspaceClasses('<div className={getClasses()}/>'))
+})
