@@ -38,8 +38,9 @@ em { font-style: normal; color: var(--ink-2); }
 .text-btn { padding: 6px 8px; border-radius: 6px; font-weight: 500; color: var(--ink-2); }
 .text-btn:hover:not(:disabled) { color: var(--ink); background: var(--soft); }
 .icon-btn { display: inline-grid; place-items: center; width: 34px; height: 34px; flex: none; border-radius: 8px; color: var(--ink-2); }
-.icon-btn:hover:not(:disabled), .icon-btn[aria-expanded=true] { background: var(--soft); color: var(--ink); }
+.icon-btn:hover:not(:disabled, [aria-pressed=true]), .icon-btn[aria-expanded=true] { background: var(--soft); color: var(--ink); }
 .icon-btn[aria-pressed=true] { background: var(--ink); color: #fff; }
+button[aria-pressed=true]:hover:not(:disabled) { box-shadow: inset 0 0 0 2px color-mix(in srgb, currentColor 14%, transparent); }
 
 [data-tip] { position: relative; }
 [data-tip]:hover::after, [data-tip]:focus-visible::after { content: attr(data-tip); position: absolute; z-index: 60; top: calc(100% + 7px); left: 50%; translate: -50%; padding: 5px 9px; border-radius: 6px; background: var(--ink); color: #fff; font: 500 12px/1.3 'Rubik Variable', sans-serif; white-space: pre; pointer-events: none; animation: tip .12s .45s both; }
@@ -216,7 +217,7 @@ kbd { display: inline-block; min-width: 25px; padding: 2px 7px; border-radius: 5
 .band button:hover, .band button:focus-visible { opacity: 1; filter: none; background: var(--soft); }
 .band span, .band svg { display: block; }
 .ghost-btn { display: flex; align-items: center; gap: 7px; height: 32px; padding: 0 10px; margin-right: 6px; border-radius: 8px; font-weight: 500; white-space: nowrap; }
-.ghost-btn:hover:not(:disabled) { background: var(--soft); color: var(--ink); }
+.ghost-btn:hover:not(:disabled, [aria-pressed=true]) { background: var(--soft); color: var(--ink); }
 .ghost-btn[aria-pressed=true] { background: #e4e7ee; color: var(--ink); }
 .sheet { position: relative; display: flex; }
 .keys { position: sticky; left: 0; z-index: 7; flex: none; width: var(--side); background: #fff; touch-action: pan-y; }
