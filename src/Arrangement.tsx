@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { ArrowDown, ArrowUp, Ellipsis, Eraser, GripVertical, Headphones, PencilLine, Plus, Redo2, SlidersHorizontal, Trash2, Undo2, Volume2, VolumeX } from 'lucide-react'
 import { useApp } from './app-state'
-import { STEPS_PER_BAR, nextColor, toRuns, type InstrumentId, type Layer } from './model'
+import { STEPS_PER_BAR, toRuns, type InstrumentId, type Layer } from './model'
 import { Illustration } from './Illustration'
 import { IconButton, Menu, Pattern, Range, vars } from './ui'
 import { ZoomControl } from './ZoomControl'
@@ -9,7 +9,14 @@ import { EDGE, Playhead, RULER, Ruler, calm, hop, pulse, useKeys, useTimeline, t
 
 /** The add section fills what is left under the layers, but never gets smaller than this. */
 const ADD_MIN = 164
-const BAND: InstrumentId[] = ['synth', 'trumpet', 'guitar', 'bongos', 'flute', 'bells', 'maracas']
+
+/** A little band huddled together: [instrument, color, size, tilt]. Drums sit up front in the middle. */
+const BAND: [InstrumentId, string, number, number][] = [
+  ['maracas', '#ffcf25', 0.62, -8], ['guitar', '#ff9322', 1, -14], ['drums', '#ff5261', 1.12, 0], ['trumpet', '#9162fa', 0.8, -6], ['bongos', '#15c784', 0.62, 4],
+]
+const Band = ({ size }: { size: number }) => (
+  <span className="band-art" aria-hidden="true">{BAND.map(([id, color, scale, tilt]) => <span key={id} style={{ rotate: `${tilt}deg` }}><Illustration id={id} color={color} size={Math.round(size * scale)} /></span>)}</span>
+)
 
 export function Arrangement({ width, height, view, onZoom, transport, live, activeId, setActiveId, openLayer, moving }: {
   width: number; height: number; view: ViewState; onZoom: () => void; transport: Transport; live: boolean
@@ -138,15 +145,16 @@ export function Arrangement({ width, height, view, onZoom, transport, live, acti
             {layers.length > 0 && <Playhead transport={transport} stepW={stepW} />}
           </div>
           {layers.length ? (
-            <div className={`add-section${roomy ? ' roomy' : ''}`} style={vars({ width, minHeight: ADD_MIN, '--c': nextColor(layers) })}>
+            <div className={`add-section${roomy ? ' roomy' : ''}`} style={{ width, minHeight: ADD_MIN }}>
               <button type="button" onClick={() => openDialog('add-instrument')}>
-                <span className="add-band" aria-hidden="true">{BAND.map((id) => <span key={id}><Illustration id={id} size={roomy ? 100 : 64} /></span>)}</span>
-                <span className="add-label"><i><Plus size={20} strokeWidth={2.500} aria-hidden /></i>Add instrument</span>
+                <Band size={roomy ? 132 : 82} />
+
+                <span className="btn primary big"><Plus size={18} aria-hidden />Add instrument</span>
               </button>
             </div>
           ) : (
             <div className="blank" style={{ width, minHeight: height - RULER }}>
-              <div className="blank-band"><Illustration id="bongos" size={84} color="#ff5261" /><Illustration id="piano" size={108} color="#2999ff" /><Illustration id="guitar" size={100} color="#ff9322" /></div>
+              <Band size={120} />
               <h2>Who’s playing?</h2><p>Add an instrument to get a grid you can draw on.</p>
               <button type="button" className="btn primary big" onClick={() => openDialog('add-instrument')}><Plus size={18} aria-hidden />Add instrument</button>
             </div>

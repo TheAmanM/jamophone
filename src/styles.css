@@ -180,22 +180,21 @@ kbd { display: inline-block; min-width: 25px; padding: 2px 7px; border-radius: 5
 
 .filled { display: flex; flex-direction: column; min-height: 100%; }
 .filled > :is(.timeline, .stack) { flex: none; }
-.add-section { position: sticky; left: 0; flex: 1 0 auto; display: grid; padding: 14px; container-type: inline-size; }
-.add-section button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; border: 2px dashed var(--line-2); border-radius: 16px; transition: background .15s, border-color .15s; }
-.add-section button:hover { border-color: var(--c); background: color-mix(in srgb, var(--c) 9%, white); }
-.add-band { display: flex; align-items: flex-end; gap: 22px; padding: 0 22px 4px; border-bottom: 2px solid var(--line-2); }
-.add-band span { transition: translate .22s ease-out, rotate .22s ease-out; transform-origin: 50% 100%; }
-.add-band svg { display: block; }
-.add-section button:hover .add-band span { translate: 0 -6px; rotate: -3deg; }
-.add-section button:hover .add-band span:nth-child(even) { translate: 0 -2px; rotate: 3deg; }
-.add-label { display: flex; align-items: center; gap: 11px; font: 600 20px/1.2 var(--display); }
-.add-label i { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: var(--c); color: var(--ink); }
-.roomy .add-label { font-size: 26px; } .roomy .add-band { gap: 32px; } .roomy button { gap: 24px; }
-@container (max-width: 960px) { .roomy .add-band { gap: 20px; } .roomy .add-band svg { width: 72px; height: 72px; } }
-@container (max-width: 640px) { .add-section .add-band { gap: 12px; padding: 0 10px 4px; } .add-section .add-band svg { width: 46px; height: 46px; } .add-band span:nth-child(n+6) { display: none; } }
+.add-section { position: sticky; left: 0; flex: 1 0 auto; display: grid; padding: 8px; }
+.add-section button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; border-radius: 14px; transition: background .15s; }
+.add-section button:hover { background: var(--soft); }
+.add-section button:hover .btn { background: #343c57; }
+.add-section.roomy button { gap: 24px; }
+.band-art { display: flex; align-items: flex-end; justify-content: center; }
+.band-art > span { transform-origin: 50% 100%; margin: 0 -5px; transition: translate .22s ease-out; }
+.band-art > :nth-child(2) { margin-right: -20px; }
+.band-art > :nth-child(3) { z-index: 1; }
+.band-art svg { display: block; }
+.add-section button:hover .band-art > span { translate: 0 -5px; }
+.add-section button:hover .band-art > :nth-child(even) { translate: 0 -2px; }
 .blank { position: sticky; left: 0; display: grid; justify-items: center; align-content: center; gap: 8px; text-align: center; }
+.blank .band-art { margin-bottom: 18px; }
 .blank h2, .empty h2 { font-size: 28px; } .blank p { color: var(--ink-2); margin-bottom: 12px; }
-.blank-band { display: flex; align-items: flex-end; gap: 22px; padding: 0 30px 6px; margin-bottom: 14px; border-bottom: 2px solid var(--line-2); }
 .bottombar { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex: none; height: 48px; padding: 0 12px 0 18px; border-top: 1px solid var(--line); color: var(--ink-2); }
 .bottombar .quiet { margin-left: auto; }
 .bottombar > p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
