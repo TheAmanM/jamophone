@@ -70,6 +70,11 @@ export interface Layer {
   sound: Sound
 }
 
+export function clearIfAllSolo(layers: Layer[]): Layer[] {
+  if (!layers.length || !layers.every((layer) => layer.solo)) return layers
+  return layers.map((layer) => ({ ...layer, solo: false }))
+}
+
 export interface Project {
   id: string
   name: string

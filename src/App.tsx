@@ -3,7 +3,7 @@ import { AppContext, editorPath, useRoute, type AppState } from './app-state'
 import { copyProject, readLibrary, type Library } from './library'
 import { useLibrary, usePreferences } from './hooks/usePersistence'
 import { EXAMPLE, blankProject } from './sample'
-import { uid, type Layer, type Project } from './model'
+import { clearIfAllSolo, type Layer, type Project } from './model'
 import { restoreLayers } from './notes'
 import { Welcome } from './views/Welcome'
 import { Projects } from './views/Projects'
@@ -89,7 +89,7 @@ function Workspace({ initial }: { initial: Library | null }) {
   const setLayers = useCallback(
     (fn: (l: Layer[]) => Layer[]) =>
       setProjects((ps) =>
-        ps.map((p) => (p.id === project.id ? { ...p, layers: fn(p.layers), editedAt: Date.now() } : p)),
+        ps.map((p) => (p.id === project.id ? { ...p, layers: clearIfAllSolo(fn(p.layers)), editedAt: Date.now() } : p)),
       ),
     [project.id, setProjects],
   )
@@ -120,17 +120,6 @@ function Workspace({ initial }: { initial: Library | null }) {
     toast,
     settings,
     saveStatus: library.failed ? 'Unsaved changes' : library.saving ? 'Saving…' : 'Saved in this browser',
-    openExample: () => {
-      const example = library.unavailable
-        ? {
-            ...EXAMPLE,
-            id: uid(),
-            layers: EXAMPLE.layers.map((l) => ({ ...l, id: `${l.instrument}-${uid()}` })),
-          }
-        : EXAMPLE
-      if (!projects.some((p) => p.id === example.id)) setProjects((ps) => [...ps, example])
-      openProject(example.id)
-    },
     importProject: (p) => {
       setProjects((ps) => [p, ...ps])
       openProject(p.id)

@@ -17,7 +17,7 @@ const layer = (i: InstrumentId, color: string, notes: N[], over: Partial<Layer> 
 const B = [59, 63, 66], G = [59, 62, 67], C = [60, 64, 67], Cm = [60, 63, 67]
 
 export const EXAMPLE: Project = {
-  id: 'example', name: 'Sunday loop', bpm: 92, bars: 4,
+  id: 'example', name: 'Example: Morning Jam', bpm: 92, bars: 4,
   layers: [
     layer('piano', blue, comp([B, G, C, Cm], [[0, 5], [6, 3], [10, 5]]), { id: 'piano-1', volume: 78 }),
     layer('marimba', orange, bars([

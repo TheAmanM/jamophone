@@ -40,6 +40,7 @@
       "public/favicon.svg": 1
     },
     "#15c784": {
+      "src/midnight-groove.jamophone.json": 1,
       "src/model.ts": 1
     },
     "#16bccb": {
@@ -53,6 +54,7 @@
       "public/favicon.svg": 1
     },
     "#2999ff": {
+      "src/midnight-groove.jamophone.json": 1,
       "src/model.ts": 1,
       "tests/project-persistence.spec.ts": 1
     },
@@ -64,6 +66,7 @@
       "scripts/tailwind/colors.mjs": 1
     },
     "#9162fa": {
+      "src/midnight-groove.jamophone.json": 1,
       "src/model.ts": 1
     },
     "#9363f9": {
@@ -85,10 +88,12 @@
       "public/favicon.svg": 1
     },
     "#ff5261": {
+      "src/midnight-groove.jamophone.json": 1,
       "src/model.ts": 1
     },
     "#ff9322": {
       "scripts/tailwind/migrate.test.mjs": 1,
+      "src/midnight-groove.jamophone.json": 1,
       "src/model.ts": 1
     },
     "#ff9422": {

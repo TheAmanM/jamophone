@@ -1,5 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
-import { addLayer, button, draw, expectNotes, setNumber } from './workflow/editor'
+import { expect, type Page } from '@playwright/test'
+import { emptyLibraryTest as test, addLayer, button, draw, expectNotes, setNumber } from './workflow/editor'
 
 const saved = (page: Page) => expect(page.getByText('Saved in this browser', { exact: true })).toHaveCount(1)
 const tempo = (page: Page) => page.getByRole('textbox', { name: /^Tempo/ })

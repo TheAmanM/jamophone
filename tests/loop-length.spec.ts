@@ -1,5 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
-import { addLayer, button, createSong, draw, grid, ruler, setNumber } from './workflow/editor'
+import { expect, type Page } from '@playwright/test'
+import { emptyLibraryTest as test, addLayer, button, createSong, draw, grid, ruler, setNumber } from './workflow/editor'
 
 const loop = (page: Page) => page.getByRole('textbox', { name: /^Loop\b/ })
 

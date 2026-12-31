@@ -1,4 +1,5 @@
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import { expect, type Locator, type Page } from '@playwright/test'
+import { emptyLibraryTest as test } from './workflow/editor'
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/')

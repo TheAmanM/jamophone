@@ -1,21 +1,19 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { ArrowRight, ExternalLink, Plus } from 'lucide-react'
+import { ArrowRight, Plus } from 'lucide-react'
 import { useApp } from '../app-state'
-import { EXAMPLE } from '../sample'
 import { Illustration } from '../components/Illustration'
-import { Mark, OpenFileButton, Pattern } from '../components/ui'
+import { Mark, OpenFileButton } from '../components/ui'
 import { compose, keyOf, rowColor, stageFor, toRuns, type Layout } from './welcome-art'
 
 const SWEEP = 2300
 
 export function Welcome() {
-  const { projects, openExample, newProject, go } = useApp()
+  const { projects, newProject, go } = useApp()
   const [layout, setLayout] = useState<Layout | null>(null)
   const [drawn, setDrawn] = useState(() => new Map<number, boolean>())
   const stroke = useRef<boolean | null>(null)
   const grid = useRef<HTMLDivElement>(null)
   const words = useRef<HTMLDivElement>(null)
-  const example = projects.find((p) => p.id === EXAMPLE.id) ?? EXAMPLE
 
   useLayoutEffect(() => {
     const measure = () => {
@@ -144,7 +142,7 @@ export function Welcome() {
 
       <div
         ref={words}
-        className="relative grid justify-items-center gap-7 in-data-short:gap-3 in-data-short:mb-24"
+        className="relative grid justify-items-center gap-7 in-data-short:gap-3"
       >
         <hgroup className="grid justify-items-center gap-3 in-data-short:gap-1">
           <h1
@@ -181,27 +179,6 @@ export function Welcome() {
           <OpenFileButton />
         </div>
       </div>
-
-      <button
-        type="button"
-        className="absolute bottom-10 flex w-11/12 max-w-xl cursor-pointer items-center gap-7 rounded-xl border-0 bg-background py-5 pr-6 pl-5 text-left text-foreground inset-ring inset-ring-foreground select-none hover:bg-accent disabled:cursor-default disabled:opacity-40 in-data-short:bottom-3 in-data-short:py-2 max-md:bottom-6 max-md:max-w-sm max-md:gap-3 max-md:p-3"
-        onClick={openExample}
-      >
-        <span className="h-24 w-56 max-md:w-16 max-md:h-14 min-w-0">
-          <Pattern
-            layers={example.layers.filter((l) => l.instrument !== 'strings' && l.instrument !== 'drums')}
-            bars={2}
-            maxRow={9}
-          />
-        </span>
-        <span className="grid min-w-0 flex-1 gap-1">
-          <strong className="truncate font-sans text-2xl max-md:text-lg leading-tight font-semibold">
-            {example.name}
-          </strong>
-          <small className="max-md:text-xs text-base text-muted-foreground">Open sample project</small>
-        </span>
-        <ExternalLink className="flex-none text-muted-foreground" size={28} aria-hidden />
-      </button>
     </main>
   )
 }

@@ -8,7 +8,7 @@ Jamophone is a browser-based music sequencer. Draw notes on a grid, tap out a rh
 
 ## Edit and export your first loop
 
-1. [Open Jamophone](https://jamophone.vercel.app) and choose **Open sample project** to load *Sunday loop*, a four-bar song at 92 BPM.
+1. [Open Jamophone](https://jamophone.vercel.app) and choose **View projects** → **Example: Morning Jam**, a four-bar song at 92 BPM.
 2. Press **Space** to play. Mute the marimba for one pass, then bring it back to hear how it fits with the other instruments.
 3. Open the marimba layer and draw a new melody in the last bar. Listen for how it leads back into the first.
 4. Choose **Export** and select **WAV** to share the audio or **Project** to save an editable `.jamophone.json` file.

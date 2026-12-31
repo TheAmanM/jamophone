@@ -1,4 +1,4 @@
-import { expect } from '@playwright/test'
+import { expect, test as firstVisit } from '@playwright/test'
 import { addLayer, button, createSong, draw, expectNotes, grid, ruler, saved, setNumber, test } from './editor'
 
 test('create, rename, find and reopen a composition', async ({ page }) => {
@@ -89,9 +89,11 @@ test('reorder layers and recover a removed beat', async ({ page }) => {
   await expectNotes(page, '0:0', '0:1', '0:2', '0:3')
 })
 
-test('navigate the sample project with reduced motion, focus and browser history', async ({ page }) => {
-  await button(page, 'Sunday loop Open sample project').click()
-  await expect(button(page, 'Sunday loop, project options')).toBeVisible()
+firstVisit('navigate the sample project with reduced motion, focus and browser history', async ({ page }) => {
+  await page.goto('/')
+  await button(page, 'View projects').click()
+  await button(page, 'Open Example: Morning Jam').click()
+  await expect(button(page, 'Example: Morning Jam, project options')).toBeVisible()
   const piano = button(page, /^Edit Piano, [1-9]/)
   const motion = await page.evaluateHandle(() => {
     const samples: number[] = []

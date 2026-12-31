@@ -14,7 +14,7 @@ function edited(at?: number) {
 }
 
 export function Projects() {
-  const { projects, project, openProject, openExample, newProject, go, openDialog, saveStatus } = useApp()
+  const { projects, project, openProject, newProject, go, openDialog, saveStatus } = useApp()
   const [query, setQuery] = useState('')
   const [sort, setSort] = useState<'recent' | 'name'>('recent')
   const found = projects.filter((p) => p.name.toLowerCase().includes(query.trim().toLowerCase()))
@@ -96,13 +96,6 @@ export function Projects() {
               >
                 <Plus size={17} aria-hidden />
                 New project
-              </button>
-              <button
-                type="button"
-                className="inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-lg border-0 bg-background p-0 px-4 font-medium whitespace-nowrap text-foreground inset-ring inset-ring-input select-none hover:enabled:bg-accent disabled:cursor-default disabled:opacity-40"
-                onClick={openExample}
-              >
-                Explore a sample project
               </button>
             </div>
           </div>

@@ -1,11 +1,9 @@
-import { expect } from '@playwright/test'
+import { expect, test as firstVisit } from '@playwright/test'
 import { button, test } from './workflow/editor'
 
-test('project cards fit the library and reflow across phone, tablet and desktop widths', async ({ page }) => {
+firstVisit('project cards fit the library and reflow across phone, tablet and desktop widths', async ({ page }) => {
   await page.goto('/#/projects')
-  await button(page, 'Explore a sample project').click()
-  await button(page, 'All projects').click()
-  const card = page.getByRole('listitem')
+  const card = page.getByRole('listitem').first()
   await expect(card).toBeVisible()
   for (const [width, count] of [
     [320, 1],
@@ -25,7 +23,12 @@ test('project cards fit the library and reflow across phone, tablet and desktop 
     for (const region of [page.getByRole('banner'), page.getByRole('main'), card]) {
       expect(await region.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
     }
-    await expect(button(page, 'Options for Sunday loop')).toBeInViewport()
+    const titles = page.getByRole('listitem').getByRole('heading')
+    await expect(titles).toHaveCount(2)
+    for (const title of await titles.all()) {
+      expect(await title.evaluate((el) => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight)).toBe(true)
+    }
+    await expect(button(page, 'Options for Example: Midnight Groove')).toBeInViewport()
   }
   const input = page.getByRole('searchbox')
   await input.focus()
@@ -38,7 +41,8 @@ test('project cards fit the library and reflow across phone, tablet and desktop 
 test('empty library actions fit a narrow phone', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 })
   await page.goto('/#/projects')
-  await expect(button(page, 'Explore a sample project')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'No projects yet' })).toBeVisible()
+  await expect(button(page, 'Explore a sample project')).toHaveCount(0)
   await page.evaluate(() => document.fonts.ready.then(() => true))
   expect(await page.getByRole('main').evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0)
 })

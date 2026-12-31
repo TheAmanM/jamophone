@@ -91,7 +91,6 @@ export interface AppState {
   project: Project
   patchProject: (id: string, patch: Partial<Project>) => void
   openProject: (id: string) => void
-  openExample: () => void
   importProject: (project: Project) => void
   newProject: () => void
   duplicateProject: (id: string) => void

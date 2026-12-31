@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test'
+import { expect, test as firstVisit, type Page } from '@playwright/test'
 import { addLayer, button, createSong, draw, expectNotes, test } from './workflow/editor'
 
 const saved = (page: Page) => expect(page.getByText('Saved in this browser', { exact: true })).toHaveCount(1)
@@ -10,37 +10,45 @@ async function action(page: Page, title: string, label: string) {
   await page.getByRole('menuitem', { name: label, exact: true }).click()
 }
 
-test('empty library, opt-in sample project, undo a deletion and follow a stale link', async ({ page }) => {
-  await page.goto('/#/projects')
+firstVisit('seed both examples once, undo deletion and follow a stale link', async ({ page }) => {
+  await page.goto('/')
+  await button(page, 'View projects').click()
   const empty = page.getByRole('heading', { name: 'No projects yet' })
-  await expect(empty).toBeVisible()
+  await expect(names(page)).toHaveText(['Example: Midnight Groove', 'Example: Morning Jam'])
+  await button(page, 'Open Example: Midnight Groove').click()
+  await expect(tempo(page)).toHaveValue('115')
+  await expect(page.getByRole('button', { name: /^Solo /, pressed: false })).toHaveCount(5)
+  await button(page, 'All projects').click()
+  await action(page, 'Example: Midnight Groove', 'Delete')
+  await button(page, 'Delete').click()
+  await saved(page)
   await page.reload()
-  await expect(empty).toBeVisible()
-  await button(page, 'Explore a sample project').click()
+  await expect(names(page)).toHaveText(['Example: Morning Jam'])
+  await button(page, 'Open Example: Morning Jam').click()
   await button(page, /^Edit Piano,/).click()
   await saved(page)
   const link = page.url()
   await button(page, 'Back to the arrangement').click()
   await button(page, 'All projects').click()
-  await action(page, 'Sunday loop', 'Delete')
+  await action(page, 'Example: Morning Jam', 'Delete')
   await button(page, 'Delete').click()
   await expect(empty).toBeVisible()
   await saved(page)
   await button(page, 'Undo').click()
   await saved(page)
   await page.reload()
-  await expect(names(page)).toHaveText(['Sunday loop'])
-  await button(page, 'New project').click()
-  await button(page, 'All projects').click()
-  await action(page, 'Sunday loop', 'Delete')
+  await expect(names(page)).toHaveText(['Example: Morning Jam'])
+  await action(page, 'Example: Morning Jam', 'Delete')
   await button(page, 'Delete').click()
   await saved(page)
+  await page.reload()
+  await expect(empty).toBeVisible()
   await page.goto(link)
   await expect(page).toHaveURL(/#\/projects$/)
-  await expect(names(page)).toHaveText(['Untitled'])
+  await expect(empty).toBeVisible()
   await page.goto('/#/editor/layer/%ZZ')
   await expect(page).toHaveURL(/#\/projects$/)
-  await expect(names(page)).toHaveText(['Untitled'])
+  await expect(empty).toBeVisible()
 })
 
 test('return to saved previews, search, rename and edit an independent copy', async ({ page }) => {
@@ -106,28 +114,39 @@ test('Back, Forward and reload retain the project addressed by each arrangement'
   await expect(tempo(page)).toHaveValue('99')
 })
 
-test('retry after quota failure preserves both the newer song and later local edits', async ({ page, context }) => {
-  const cdp = await context.newCDPSession(page)
-  const origin = new URL(page.url()).origin
-  await cdp.send('Storage.overrideQuotaForOrigin', { origin, quotaSize: 1 })
-  await button(page, 'Sunday loop Open sample project').click()
+firstVisit('retry after an aborted save preserves both the newer song and later local edits', async ({ page, context }) => {
+  await page.goto('/')
+  await button(page, 'View projects').click()
+  await button(page, 'Open Example: Morning Jam').click()
+  await page.evaluate(() => {
+    const put = IDBObjectStore.prototype.put
+    IDBObjectStore.prototype.put = function (...args) {
+      const request = put.apply(this, args)
+      if (this.name === 'projects') {
+        IDBObjectStore.prototype.put = put
+        this.transaction.abort()
+      }
+      return request
+    }
+  })
+  await button(page, 'Raise tempo').click()
   await expect(button(page, 'Retry')).toBeVisible()
   await button(page, 'Raise tempo').click()
-  await cdp.send('Storage.overrideQuotaForOrigin', { origin })
   const other = await context.newPage()
   await other.goto('/')
-  await button(other, 'Sunday loop Open sample project').click()
+  await button(other, 'View projects').click()
+  await button(other, 'Open Example: Morning Jam').click()
   await button(other, 'Lower tempo').click()
   await saved(other)
   await button(page, 'Retry').click()
-  await expect(button(page, 'Sunday loop recovered, project options')).toBeVisible()
+  await expect(button(page, 'Example: Morning Jam recovered, project options')).toBeVisible()
   await saved(page)
   await page.reload()
-  await expect(tempo(page)).toHaveValue('93')
+  await expect(tempo(page)).toHaveValue('94')
   await other.reload()
   await expect(tempo(other)).toHaveValue('91')
   await button(other, 'All projects').click()
-  await expect(names(other)).toHaveText(['Sunday loop recovered', 'Sunday loop'])
+  await expect(names(other)).toHaveText(['Example: Morning Jam recovered', 'Example: Morning Jam', 'Example: Midnight Groove'])
 })
 
 test('editing a concurrently deleted project recovers the draft without reviving its link', async ({ page, context }) => {

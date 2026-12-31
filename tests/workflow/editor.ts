@@ -5,7 +5,20 @@ export const grid = (page: Page) => page.getByRole('application')
 export const ruler = (page: Page) => page.locator('[data-ui~="view"]:not([inert])').getByRole('slider', { name: 'Playhead' })
 export const saved = (page: Page) => expect(page.getByText('Saved in this browser', { exact: true })).toHaveCount(1)
 
-export const test = base.extend({
+export const emptyLibraryTest = base.extend({
+  storageState: async ({ baseURL }, provide) => {
+    const indexedDB = [{
+      name: 'jamophone', version: 1, stores: [
+        { name: 'projects', keyPath: 'project.id', autoIncrement: false, indexes: [], records: [] },
+        { name: 'metadata', autoIncrement: false, indexes: [], records: [] },
+      ],
+    }]
+    const profile = { cookies: [], origins: [{ origin: new URL(baseURL!).origin, localStorage: [], indexedDB }] }
+    await provide(profile)
+  },
+})
+
+export const test = emptyLibraryTest.extend({
   page: async ({ page }, runTest) => {
     const errors: string[] = []
     page.on('pageerror', error => errors.push(error.message))

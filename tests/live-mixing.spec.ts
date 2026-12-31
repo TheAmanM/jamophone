@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test'
-import { addLayer, button, createSong, draw, grid, setNumber, test } from './workflow/editor'
+import { addLayer, button, createSong, draw, grid, saved, setNumber, test } from './workflow/editor'
 
 const slider = (page: Page, name: string) => page.getByRole('slider', { name, exact: true })
 
@@ -79,6 +79,24 @@ async function listen(page: Page) {
     state: () => read('context.state'),
   }
 }
+
+test('soloing the last layer clears all solos and preserves mutes across reloads', async ({ page }) => {
+  await createSong(page)
+  await addLayer(page, 'Piano')
+  await addLayer(page, 'Synth')
+  await addLayer(page, 'Drum kit')
+  await button(page, 'Mute Piano').click()
+  await button(page, 'Solo Piano').click()
+  await button(page, 'Solo Synth').click()
+  const active = page.getByRole('button', { name: /^Solo /, pressed: true })
+  await expect(active).toHaveCount(2)
+  await button(page, 'Solo Drum kit').click()
+  await expect(active).toHaveCount(0)
+  await saved(page)
+  await page.reload()
+  await expect(button(page, 'Mute Piano')).toHaveAttribute('aria-pressed', 'true')
+  await expect(active).toHaveCount(0)
+})
 
 test('live stereo mix, layer isolation, ghost notes and removing sounding layers', async ({ page }) => {
   const { sample, state } = await listen(page)

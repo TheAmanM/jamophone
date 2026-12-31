@@ -1,5 +1,7 @@
 import { uid, type Project } from './model'
 import { decodeProject, encodeProject } from './project-document'
+import { EXAMPLE } from './sample'
+import midnightGroove from './midnight-groove.jamophone.json'
 
 export interface Library {
   projects: Project[]
@@ -36,9 +38,14 @@ const stores = ['projects', 'metadata']
 function openDatabase(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open('jamophone', 1)
-    request.onupgradeneeded = () => {
-      request.result.createObjectStore('projects', { keyPath: 'project.id' })
-      request.result.createObjectStore('metadata')
+    request.onupgradeneeded = (event) => {
+      if (event.oldVersion !== 0) return
+      const projects = request.result.createObjectStore('projects', { keyPath: 'project.id' })
+      const metadata = request.result.createObjectStore('metadata')
+      for (const project of [EXAMPLE, decodeProject(midnightGroove)]) {
+        projects.add({ ...encodeProject(project), revision: uid() })
+      }
+      metadata.put(EXAMPLE.id, 'currentId')
     }
     request.onerror = () => reject(request.error)
     let blocked = false
