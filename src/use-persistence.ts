@@ -9,6 +9,7 @@ function readSettings(): Settings {
     const data = JSON.parse(localStorage.getItem(settingsKey) ?? 'null')
     const settings = { ...defaultSettings }
     for (const key of Object.keys(settings) as (keyof Settings)[]) {
+      if (key === 'master' && (!Number.isInteger(data?.master) || data.master < 0 || data.master > 100)) continue
       if (typeof data?.[key] === typeof settings[key]) Object.assign(settings, { [key]: data[key] })
     }
     return settings

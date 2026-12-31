@@ -3,7 +3,7 @@ import { addLayer, button, createSong, draw, grid, ruler, setNumber, test } from
 
 // Attach a silent meter to Chromium's real Web Audio output before adding layers.
 // No application imports, synthetic clock, or replacement audio APIs.
-async function listen(page: Page) {
+async function listen(page: Page, stereo = false) {
   await createSong(page)
   await setNumber(page, 'Loop', 1)
   await button(page, 'Play').click()
@@ -19,18 +19,20 @@ async function listen(page: Page) {
       const [master] = this, context = master.context
       const url = URL.createObjectURL(new Blob([\`
         registerProcessor('meter', class extends AudioWorkletProcessor {
-          last = -Infinity
+          last = [-Infinity, -Infinity]
           process([channels]) {
-            const data = channels[0] || []
-            for (let i = 0; i < data.length; i++) {
-              if (Math.abs(data[i]) < 0.003) continue
-              const time = (currentFrame + i) / sampleRate
-              if (time - this.last > 0.03) this.port.postMessage(time)
-              this.last = time
-            }
-            if (currentTime - this.last > 0.03 && Number.isFinite(this.last)) {
-              this.port.postMessage(null)
-              this.last = -Infinity
+            for (let ch = 0; ch < ${stereo ? 2 : 1}; ch++) {
+              const data = channels[ch] || []
+              for (let i = 0; i < data.length; i++) {
+                if (Math.abs(data[i]) < 0.003) continue
+                const time = (currentFrame + i) / sampleRate
+                if (time - this.last[ch] > 0.03) this.port.postMessage({ time, ch })
+                this.last[ch] = time
+              }
+              if (currentTime - this.last[ch] > 0.03 && Number.isFinite(this.last[ch])) {
+                this.port.postMessage({ time: null, ch })
+                this.last[ch] = -Infinity
+              }
             }
             return true
           }
@@ -39,11 +41,13 @@ async function listen(page: Page) {
       await context.audioWorklet.addModule(url)
       URL.revokeObjectURL(url)
       const meter = new AudioWorkletNode(context, 'meter', { numberOfOutputs: 0 })
-      const record = { meter, context, times: [], sounding: false, steps: [] }
+      const record = { meter, context, times: [], channels: [], sounding: [false, false], steps: [] }
       meter.port.onmessage = e => {
-        record.sounding = e.data !== null
-        if (record.sounding) {
-          record.times.push(e.data)
+        const { time, ch } = e.data
+        record.sounding[ch] = time !== null
+        if (time !== null) {
+          record.times.push(time)
+          record.channels.push(ch)
           const ruler = document.querySelector('.view:not([inert]) .ruler')
           record.steps.push(Number(ruler.getAttribute('aria-valuenow')))
         }
@@ -64,7 +68,8 @@ async function listen(page: Page) {
   return {
     times: async (): Promise<number[]> => read('this.times'),
     steps: async (): Promise<number[]> => read('this.steps'),
-    sounding: async (): Promise<boolean> => read('this.sounding'),
+    channels: async (): Promise<number[]> => read('this.channels'),
+    sounding: async (): Promise<boolean> => read('this.sounding.some(Boolean)'),
     suspend: () => read('this.context.suspend()'),
   }
 }
@@ -72,18 +77,23 @@ async function listen(page: Page) {
 for (const bpm of [150, 220]) {
   test(`20 audible wraps at ${bpm} bpm`, async ({ page }) => {
     test.setTimeout(60_000)
-    const audio = await listen(page)
+    // Meter the instruments separately. A kick tail can still be ringing
+    // when the piano attacks at 220 bpm, leaving no gap in a mono mix.
+    const audio = await listen(page, true)
     await setNumber(page, 'Tempo', bpm)
-    await (await addLayer(page, 'Piano')).click()
-    for (const step of [0, 8]) await draw(page, 'C4', step)
-    await button(page, 'Back to the arrangement').click()
-    await (await addLayer(page, 'Drum kit')).click()
-    for (const step of [4, 12]) await draw(page, 'Kick', step)
-    await button(page, 'Back to the arrangement').click()
+    for (const [instrument, key, start, pan] of [['Piano', 'C4', 0, 'Home'], ['Drum kit', 'Kick', 4, 'End']] as const) {
+      await (await addLayer(page, instrument)).click()
+      for (const step of [start, start + 8]) await draw(page, key, step)
+      await button(page, 'Sound').click()
+      await page.getByRole('slider', { name: 'Left / right' }).press(pan)
+      await button(page, 'Done').click()
+      await button(page, 'Back to the arrangement').click()
+    }
     await button(page, 'Play').click()
     await expect.poll(async () => (await audio.times()).length, { timeout: 40_000 }).toBeGreaterThanOrEqual(81)
     await button(page, 'Pause').click()
     const times = await audio.times()
+    expect(await audio.channels()).toEqual(times.map((_, i) => i % 2))
     const errors = times.map((time, i) => Math.abs(time - times[0] - i * 60 / bpm))
     const worst = Math.max(...errors)
     console.log(bpm, 'bpm, maximum onset error (ms)', (1000 * worst).toFixed(2))

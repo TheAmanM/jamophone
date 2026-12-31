@@ -18,12 +18,12 @@ export function Editor() {
   const app = useApp()
   const { project, patchProject, patchLayer, route, go, leaveTo, openDialog, toast, undo, redo } = app
   const { layers, bars, bpm } = project
-  const transport = useTransport(project, toast)
   const [, refresh] = useReducer((n: number) => n + 1, 0)
   const [desk, setDeskState] = useState<Desk>({ tool: 'draw', snap: 1, scope: 'layer', ghosts: true })
   const setDesk = useCallback((d: Partial<Desk>) => setDeskState((x) => ({ ...x, ...d })), [])
 
   const current = layers.find((l) => l.id === route.layer)
+  const transport = useTransport(project, toast, app.settings, current?.id, desk.scope)
   const [activeId, setActiveId] = useState(route.layer ?? layers[0]?.id)
   const active = layers.find((l) => l.id === activeId) ?? layers[0]
   const count = useRef(layers.length)

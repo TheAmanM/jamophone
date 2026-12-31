@@ -37,7 +37,7 @@ type Point = [pitch: number, step: number]
 type Notes = Pick<Layer, 'cells' | 'retriggers'>
 type Edit = Notes & { picked: Cells | null }
 type Drag = { pointer: number; edit: Edit } & (
-  | { kind: 'paint'; on: boolean; last: Point }
+  | { kind: 'paint'; on: boolean; first: Point; last: Point }
   | { kind: 'split' }
   | { kind: 'box'; from: Point; to: Point; add: Cells }
   | { kind: 'move'; from: Point; source: Cells }
@@ -58,6 +58,7 @@ export interface GridProps {
   tool: Tool
   snap: number
   ghosts: Layer[]
+  onDraw: (pitch: number, step: number) => void
   onHover: (pitch: number | null) => void
   active: boolean
   onBack: () => void
@@ -66,7 +67,7 @@ export interface GridProps {
   onCopy: (phrase: Phrase) => void
 }
 
-export function Grid({ layer, bars, rowH, gridW, tool, snap, ghosts, onHover, active, onBack, onSelectTool, clipboard, onCopy }: GridProps) {
+export function Grid({ layer, bars, rowH, gridW, tool, snap, ghosts, onHover, onDraw, active, onBack, onSelectTool, clipboard, onCopy }: GridProps) {
   const { patchLayer, checkpoint, toast } = useApp()
   const drum = isDrum(layer), [low, top] = pitchRange(layer), rows = top - low + 1
   const steps = bars * STEPS_PER_BAR, stepW = gridW / steps
@@ -133,7 +134,7 @@ export function Grid({ layer, bars, rowH, gridW, tool, snap, ghosts, onHover, ac
       preview({ kind: 'resize', pointer, run: hit, edge, x: e.clientX, edit: { ...layer, picked } })
     } else if (tool !== 'select') {
       const on = tool === 'draw' && !layer.cells.has(cell(...p))
-      preview({ kind: 'paint', pointer, on, last: p, edit: { ...paintNotes(layer, [p], snap, on), picked: null } })
+      preview({ kind: 'paint', pointer, on, first: point, last: p, edit: { ...paintNotes(layer, [p], snap, on), picked: null } })
     } else if (hit) {
       const source = selection?.has(cell(...p)) ? selection : new Set([...(e.shiftKey && selection ? selection : []), ...cellsOf(hit)])
       preview({ kind: 'move', pointer, from: p, source, edit: { ...layer, picked: source } })
@@ -169,6 +170,7 @@ export function Grid({ layer, bars, rowH, gridW, tool, snap, ghosts, onHover, ac
     if (!d || d.pointer !== e.pointerId) return
     preview(null)
     if (d.kind === 'box' && !d.edit.picked?.size && clipboard) setKeyed(true)
+    if (d.kind === 'paint' && d.on && d.edit.cells.size > layer.cells.size) onDraw(...d.first)
     commit(d.edit, d.edit.picked)
   }
   const abort = (e: React.PointerEvent) => { if (drag.current?.pointer === e.pointerId) cancel() }
@@ -238,7 +240,9 @@ export function Grid({ layer, bars, rowH, gridW, tool, snap, ghosts, onHover, ac
       } else if (tool === 'draw' && !drum && e.shiftKey) {
         commit(toggleRetrigger(layer, cell(...cursor)))
       } else {
-        commit(paintNotes(layer, [cursor], snap, tool === 'draw' && !layer.cells.has(cell(...cursor))))
+        const on = tool === 'draw' && !layer.cells.has(cell(...cursor))
+        if (on) onDraw(...cursor)
+        commit(paintNotes(layer, [cursor], snap, on))
       }
     }
   }

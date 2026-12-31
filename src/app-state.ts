@@ -72,10 +72,12 @@ export interface Settings {
   follow: boolean
   allNoteNames: boolean
   hop: boolean
+  master: number
+  preview: boolean
 }
 
 export const defaultSettings: Settings = {
-  follow: true, allNoteNames: false, hop: true,
+  follow: true, allNoteNames: false, hop: true, master: 100, preview: false,
 }
 
 export interface AppState {

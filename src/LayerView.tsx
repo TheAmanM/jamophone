@@ -128,7 +128,7 @@ export function LayerView({ layer, width, height, view, onZoom, transport, live,
                 return <span key={pitch} className={`${kind}${hover === pitch ? ' lit' : ''}`} style={{ height: rowH }}>{pitch % 12 === 0 || settings.allNoteNames || hover === pitch ? noteName(pitch) : ''}</span>
               })}
             </div>
-            <Grid layer={layer} bars={bars} rowH={rowH} gridW={gridW} tool={tool} snap={snap} ghosts={ghostLayers} onHover={setHover}
+            <Grid layer={layer} bars={bars} rowH={rowH} gridW={gridW} tool={tool} snap={snap} ghosts={ghostLayers} onHover={setHover} onDraw={transport.onDraw}
               active={live} onBack={onBack} onSelectTool={() => choose('select')} clipboard={desk.clipboard} onCopy={clipboard => setDesk({ clipboard })} />
             <Playhead transport={transport} stepW={stepW} />
           </div>

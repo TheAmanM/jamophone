@@ -1,14 +1,28 @@
 import { useEffect, useLayoutEffect, useMemo, useState } from 'react'
 import { STEPS_PER_BAR, type Project } from '../model'
-import { Scheduler } from './scheduler'
+import type { Settings } from '../app-state'
+import { musicalEvents } from '../notes'
+import { Mixer } from './mixer'
+import type { Voice } from './voice'
+import { Scheduler, START_LEAD } from './scheduler'
+
+interface Monitor {
+  master: number
+  preview: boolean
+  layerId?: string
+  auditionId?: string
+}
 
 type Listener = (pos: number, struck: number | null) => void
 
 /** One audio session per open editor. Only a user gesture can open the device. */
-function createTransport(project: Project, setPlaying: (playing: boolean) => void, toast: (message: string) => void) {
+function createTransport(project: Project, monitor: Monitor, setPlaying: (playing: boolean) => void, toast: (message: string) => void) {
   const pos = { current: 0 }, held = { current: false }
   const listeners = new Set<Listener>()
   let context: AudioContext | undefined
+  let mixer: Mixer | undefined
+  let preview: Voice | undefined
+  let drawn: { pitch: number; step: number } | undefined
   let scheduler: Scheduler | undefined
   let pending: number | undefined
   let playing = false
@@ -33,6 +47,11 @@ function createTransport(project: Project, setPlaying: (playing: boolean) => voi
     firstStrike = false
   }
 
+  function stopPreview() {
+    if (preview && !preview.ended) preview.cancel()
+    preview = undefined
+  }
+
   function restart() {
     if (!playing || held.current) return
     scheduler!.start(project, pos.current)
@@ -48,29 +67,64 @@ function createTransport(project: Project, setPlaying: (playing: boolean) => voi
   function hold(value: boolean) {
     if (value === held.current) return
     held.current = value
-    if (value) scheduler?.stop()
+    if (value) { stopPreview(); scheduler?.stop() }
     else restart()
   }
 
-  function update(next: Project) {
-    if (project.layers === next.layers && project.bpm === next.bpm && project.bars === next.bars) return
+  // The grid marks only a new strike. Resolve it against the committed edit
+  // after the scheduler has reconciled any notes under the playhead.
+  function onDraw(pitch: number, step: number) {
+    if (monitor.preview) drawn = { pitch, step }
+  }
+
+  function update(next: Project, options: Monitor) {
+    const patternChanged = project.bpm !== next.bpm || project.bars !== next.bars ||
+      project.layers.length !== next.layers.length || next.layers.some((l, i) => {
+        const old = project.layers[i]
+        return old.id !== l.id || old.cells !== l.cells || old.retriggers !== l.retriggers
+      })
+    if (options.layerId !== monitor.layerId || options.auditionId !== monitor.auditionId || !options.preview) {
+      stopPreview()
+      drawn = undefined
+    }
+    monitor = options
     project = next
-    if (playing && !held.current) {
+    mixer?.update(project.layers, monitor.master, monitor.auditionId)
+    if (playing && !held.current && patternChanged) {
       scheduler!.update(project)
       tick()
     } else if (pos.current >= project.bars * STEPS_PER_BAR) {
       emit(pos.current % (project.bars * STEPS_PER_BAR))
     }
+    const draw = drawn
+    drawn = undefined
+    if (!draw) return
+    const layer = project.layers.find(l => l.id === monitor.layerId)
+    if (!layer) return
+    const event = musicalEvents({ layers: [layer], bars: project.bars }).find(e =>
+      (e.kind === 'note' ? e.pitch : e.hit) === draw.pitch && e.start <= draw.step && draw.step < e.start + e.duration)
+    if (event) void activate(() => {
+      if (monitor.layerId !== layer.id || !monitor.preview || scheduler!.covers(event)) return
+      stopPreview()
+      const when = context!.currentTime + START_LEAD
+      preview = mixer!.play(event, when, when + Math.min(0.25, event.duration * 15 / project.bpm))
+    })
   }
 
   function dispose() {
     window.clearTimeout(pending)
     pending = undefined
     scheduler?.stop()
+    stopPreview()
     scheduler = undefined
+    mixer = undefined
     if (context) {
-      context.onstatechange = null
-      void context.close().catch(() => {})
+      const audio = context
+      audio.onstatechange = null
+      // Let cancellation fades reach the destination when leaving the editor.
+      const close = () => void audio.close().catch(() => {})
+      if (audio.state === 'running') window.setTimeout(close, 40)
+      else close()
       context = undefined
     }
     playing = false
@@ -83,7 +137,8 @@ function createTransport(project: Project, setPlaying: (playing: boolean) => voi
     toast('Audio paused. Allow sound in your browser and press Play to try again.')
   }
 
-  async function toggle() {
+  function toggle() {
+    stopPreview()
     if (pending !== undefined) return dispose()
     if (playing) {
       tick()
@@ -93,37 +148,47 @@ function createTransport(project: Project, setPlaying: (playing: boolean) => voi
       return
     }
 
+    void activate(() => {
+      playing = true
+      setPlaying(true)
+      restart()
+    })
+  }
+
+  async function activate(run: () => void) {
     let audio: AudioContext
     try { audio = context ??= new AudioContext() }
     catch { return interrupted() }
     // Some autoplay policies leave resume() pending indefinitely.
-    pending = window.setTimeout(interrupted, 2000)
+    pending ??= window.setTimeout(interrupted, 2000)
     try {
       if (audio.state !== 'running') await audio.resume()
       if (context !== audio) return
       if (audio.state !== 'running') return interrupted()
       window.clearTimeout(pending)
       pending = undefined
-      scheduler ??= new Scheduler(audio)
+      mixer ??= new Mixer(audio, project.layers, monitor.master, monitor.auditionId)
+      scheduler ??= new Scheduler(audio, mixer)
       audio.onstatechange = () => {
-        if (playing && audio.state !== 'running') interrupted()
+        if ((playing || preview && !preview.ended) && audio.state !== 'running') interrupted()
       }
-      playing = true
-      setPlaying(true)
-      restart()
+      run()
     } catch {
       if (context === audio) interrupted()
     }
   }
 
-  return { controls: { pos, held, subscribe, toggle, seek, hold }, update, tick, dispose }
+  return { controls: { pos, held, subscribe, toggle, seek, hold, onDraw }, update, tick, dispose }
 }
 
-export function useTransport(project: Project, toast: (message: string) => void) {
+export function useTransport(project: Project, toast: (message: string) => void, { master, preview }: Settings, layerId: string | undefined, scope: 'layer' | 'all') {
+  const monitor = useMemo(() => ({
+    master, preview, layerId, auditionId: scope === 'layer' ? layerId : undefined,
+  }), [master, preview, layerId, scope])
   const [playing, setPlaying] = useState(false)
-  const [transport] = useState(() => createTransport(project, setPlaying, toast))
+  const [transport] = useState(() => createTransport(project, monitor, setPlaying, toast))
   useLayoutEffect(() => transport.dispose, [transport])
-  useLayoutEffect(() => transport.update(project), [transport, project])
+  useLayoutEffect(() => transport.update(project, monitor), [transport, project, monitor])
   useEffect(() => {
     if (!playing) return
     let frame: number

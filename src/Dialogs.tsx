@@ -96,7 +96,7 @@ function SoundSettings({ layer, onClose }: Close & { layer: Layer }) {
             {layer.color === c.hex && <Check size={18} aria-hidden />}</label>
         })}
       </fieldset>
-      <p className="unready-note">You’ll hear these once Music Lab can play sound. Your choices stay with the layer.</p>
+      <p className="unready-note">Volume and left / right change as you play. Tone, fades and room are saved for later.</p>
       <div className="knobs">
         <div><span>Volume</span><Range label="Volume" value={layer.volume} onChange={(volume) => patchLayer(layer.id, { volume })} /><output>{layer.volume}%</output></div>
         {KNOBS.map((k) => {
@@ -152,10 +152,14 @@ function AppSettings({ onClose }: Close) {
         <Switch label="Instruments hop as they play" checked={s.hop} onChange={(hop) => set({ hop })} />
       </section>
       <section className="settings"><h3>Sound</h3>
-        <p className="unready-note">Music Lab can’t play sound yet, so these are switched off.</p>
+        <div className="setting"><span>Master volume</span><div className="zoom">
+          <Range label="Master volume" value={s.master} text={`${s.master}%`} onChange={(master) => set({ master })} />
+          <output>{s.master}%</output>
+        </div></div>
+        <Switch label="Hear notes as I draw" checked={s.preview} onChange={(preview) => set({ preview })} />
         <fieldset disabled className="unready-set"><legend className="sr-only">Sound settings, not available yet</legend>
           <label className="setting"><span>Play through</span><select><option>System default</option></select></label>
-          {['Hear notes as I draw', 'Metronome', 'Count in for one bar'].map((label) => <Switch key={label} label={label} checked={false} onChange={() => {}} />)}
+          {['Metronome', 'Count in for one bar'].map((label) => <Switch key={label} label={label} checked={false} onChange={() => {}} />)}
         </fieldset>
       </section>
     </Dialog>

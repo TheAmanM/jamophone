@@ -164,7 +164,6 @@ export function Arrangement({ width, height, view, onZoom, transport, live, acti
       </div>
       <footer className="bottombar">
         <p>{layers.length ? 'Click a layer to draw its notes. Drag its name to reorder.' : ''}</p>
-        <p className="quiet">No sound yet, playback is visual</p>
         <div className="zoom"><ZoomControl zoom={view.zoom} setZoom={setZoom} /></div>
       </footer>
       <span className="sr-only" role="status">{said}</span>
