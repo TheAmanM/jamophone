@@ -10,7 +10,7 @@ Start a new project. Choose Add instrument, select the instrument card and confi
 
 ## Driving it with Playwright
 
-Run `npm test -- -g 'draw two notes|reorder layers'`. The two notes move one step right and one semitone up. Each undo reverses one gesture. Four adjacent kicks stay separate after moving the drum layer up, removing it and undoing removal.
+Run `npm test -- -g 'draw two notes|reorder layers'`. The two notes move one step right and one semitone up. Each undo reverses one gesture. Duplicate the pair and transpose the new notes. Undo both edits and reload. Check the original pitches, starts and four-step lengths survived. Four adjacent kicks stay separate after moving the drum layer up, removing it and undoing removal.
 
 ## Gotchas
 

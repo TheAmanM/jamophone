@@ -1,5 +1,5 @@
 import { expect } from '@playwright/test'
-import { addLayer, button, createSong, draw, expectNotes, grid, ruler, setNumber, test } from './editor'
+import { addLayer, button, createSong, draw, expectNotes, grid, ruler, saved, setNumber, test } from './editor'
 
 test('create, rename, find and reopen a composition', async ({ page }) => {
   await createSong(page)
@@ -15,7 +15,11 @@ test('create, rename, find and reopen a composition', async ({ page }) => {
   await name.fill('Morning song')
   await name.press('Enter')
   await expect(button(page, 'Morning song, project options')).toBeVisible()
-  await button(page, 'All projects').click()
+  await saved(page)
+  await page.goto('/')
+  await expect(page.getByRole('heading', { name: 'Projects', exact: true })).toBeVisible()
+  await expect(page.getByRole('listitem').getByRole('heading')).toHaveText(['Morning song'])
+  await expect(button(page, 'Continue “Morning song”')).toBeVisible()
   const search = page.getByRole('searchbox', { name: 'Find a project' })
   const tile = button(page, 'Open Morning song')
   await expect(tile).toBeVisible()
@@ -46,6 +50,21 @@ test('draw two notes, move them and undo each gesture', async ({ page }) => {
   await expectNotes(page, '60:0')
   await button(page, 'Redo').click()
   await expectNotes(page, '60:0', '72:0')
+  // Duplicate touches the original notes. Moving just the copy must separate them again.
+  await page.keyboard.press('Control+a')
+  await page.keyboard.press('Control+d')
+  await page.keyboard.press('ArrowUp')
+  await expectNotes(page, '60:0', '72:0', '61:4', '73:4')
+  await page.keyboard.press('Control+z')
+  await expectNotes(page, '60:0', '72:0')
+  await page.keyboard.press('Control+z')
+  await saved(page)
+  await page.reload()
+  await expectNotes(page, '60:0', '72:0')
+  const width = (await grid(page).boundingBox())!.width
+  for (const note of await grid(page).locator('.own').all()) {
+    expect(Math.round((await note.boundingBox())!.width * 64 / width)).toBe(4)
+  }
   await button(page, 'Back to the arrangement').click()
   await expect(button(page, 'Edit Piano, 2 notes in this loop')).toBeVisible()
 })
@@ -71,7 +90,10 @@ test('reorder layers and recover a removed beat', async ({ page }) => {
 })
 
 test('navigate the example with reduced motion, focus and browser history', async ({ page }) => {
-  await button(page, /^Play with an example/).click()
+  await button(page, 'See all projects').click()
+  await expect(page.getByRole('heading', { name: 'No projects yet' })).toBeVisible()
+  await button(page, 'Play with an example').click()
+  await expect(button(page, 'Sunday loop, project options')).toBeVisible()
   const piano = button(page, /^Edit Piano, [1-9]/)
   // Observe insertion, before a full-motion transition could finish and disappear.
   const motion = await page.evaluateHandle(() => {

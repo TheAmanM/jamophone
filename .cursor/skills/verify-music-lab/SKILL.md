@@ -5,7 +5,7 @@ description: Drive Music Lab's production UI in isolated Chromium when changing 
 
 ## Launch
 
-From the repo root, use Node 24. In a fresh checkout run `npm ci` and `npx playwright install chromium --only-shell`. Use existing dependencies in a shared checkout. Run **`npm test -- -c playwright.acceptance.config.ts`** for all eight song journeys. This includes playback, focus restoration and reload, which require tickets 02–05 in the build. During integration, `npm test` runs the default specs including five editor journeys. A green default run alone does not establish song acceptance. No sign-in, seed files or running dev server required.
+From the repo root, use Node 24. In a fresh checkout run `npm ci` and `npx playwright install chromium --only-shell`. Use existing dependencies in a shared checkout. Run **`npm test -- -c playwright.acceptance.config.ts`** for all nine song journeys, including live stereo measurements and an editable project round trip. During integration, `npm test` runs the default specs including five editor journeys. A green default run alone does not establish song acceptance. No sign-in, seed files or running dev server required.
 
 The Playwright setup runs `npm run build` with an isolated temporary output directory, starts Vite preview on an OS-assigned loopback port, and prints the URL and evidence directory. Each test gets a new browser context. Leave PLAYWRIGHT_PORT unset for concurrent runs. An explicitly selected port must be free.
 
@@ -19,7 +19,7 @@ Use the [feature map](features/README.md) to select a journey. Run `npm test -- 
 
 ## Evidence
 
-Playwright saves each journey's trace and final screenshot under the printed `test-results/<run-id>/`. The trace contains the actions and intermediate DOM snapshots. Open a saved trace with `npx playwright show-trace path/to/trace.zip`. Report the exact command, run directory, test counts and unverified work. UI state alone cannot prove persistence or sound.
+Playwright saves each journey's trace and final screenshot under the printed `test-results/<run-id>/`. The trace contains the actions and intermediate DOM snapshots. Audio journeys retain per-channel measurements in `signal.json`. The restore journey keeps the actual `Untitled.musiclab.json` download. Open a saved trace with `npx playwright show-trace path/to/trace.zip`. Report the exact command, run directory, test counts and unverified work. UI state alone cannot prove persistence or sound.
 
 ## Cleanup
 
@@ -27,8 +27,8 @@ The runner closes its browser contexts and preview and removes its temporary bui
 
 ## Coverage and maintenance
 
-The song journeys cover Chromium editing, navigation, reload, 16 bars and the first audible loop. Storage denial, portable backups, interrupted audio, mix isolation and WAV delivery remain outside this initial suite. Firefox and Safari remain unverified. Playwright WebKit alone cannot certify Safari. No physical speaker or subjective listening checks have been performed.
+The song journeys cover Chromium editing, navigation, reload, 16 bars, editable backup and restore, and the stereo mix. Storage denial and audio interruption have separate ticket specs. WAV acceptance still needs the recording feature. Firefox and Safari remain unverified. Playwright WebKit alone cannot certify Safari. No physical speaker or subjective listening checks have been performed.
 
-The [playback journey](features/playback.md) measures output before and after an edit. Extend it with mute, solo and channel levels once mixing lands. Decode the downloaded WAV at its native rate. Check both channels, note placement, rests and duration within one sample frame. Four bars at 120 BPM played twice should span 16 seconds.
+The [playback journeys](features/playback.md) use real Web Audio output. For recording acceptance, decode the downloaded WAV at its native rate. Check both channels, note placement, rests and duration within one sample frame. Four bars at 120 BPM played twice should span 16 seconds.
 
 Use `/maintain-verification-skill` when available. Review the map against the UI source and run each mapped feature, even when labels look unchanged. Keep failures visible, distinguish product regressions from obsolete selectors and rerun every correction against a fresh build.

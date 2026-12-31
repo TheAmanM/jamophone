@@ -6,7 +6,7 @@ Enter a layer by keyboard, open shortcuts, switch instruments and use browser hi
 
 ## How to get to it (user POV)
 
-Choose Play with an example. Press Enter on Piano, then ? to see shortcuts. Press Escape and choose Switch to Bass. Use browser Back and Forward.
+Choose See all projects, verify the empty library and choose Play with an example. Press Enter on Piano, then ? to see shortcuts. Press Escape and choose Switch to Bass. Use browser Back and Forward.
 
 ## Driving it with Playwright
 
