@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AppContext, defaultSettings, useRoute, type AppState } from './app-state'
-import { EXAMPLE_ID, blankProject, sampleProjects } from './sample'
+import { EXAMPLE, blankProject } from './sample'
 import { uid, type Layer, type Project } from './model'
 import { Welcome } from './Welcome'
 import { Projects } from './Projects'
@@ -19,21 +19,23 @@ const restore = (saved: Layer[], now: Layer[]) => saved.map((s) => {
 
 export function App() {
   const { route, go, leaveTo } = useRoute()
-  const [projects, setProjects] = useState<Project[]>(sampleProjects)
-  const [currentId, setCurrentId] = useState(EXAMPLE_ID)
+  const [projects, setProjects] = useState<Project[]>([EXAMPLE])
+  const [currentId, setCurrentId] = useState(EXAMPLE.id)
   const [history, setHistory] = useState<History>(NO_HISTORY)
   const [settings, set] = useState(defaultSettings)
   const [note, setNote] = useState<Toast | null>(null)
-  const file = useRef<HTMLInputElement>(null)
   const made = useRef(0)
 
   /* A layer's address also says which project it lives in. */
-  const project = projects.find((p) => p.layers.some((l) => l.id === route.layer)) ?? projects.find((p) => p.id === currentId) ?? projects[0]
+  const project = projects.find((p) => p.layers.some((l) => l.id === route.layer)) ?? projects.find((p) => p.id === currentId) ?? projects[0] ?? EXAMPLE
   if (project.id !== currentId) { setCurrentId(project.id); setHistory(NO_HISTORY) }
+  const screen = route.screen === 'editor' && !projects.length ? 'projects' : route.screen
+  useEffect(() => { if (screen !== route.screen) go(screen, true) }, [screen, route.screen, go])
+
   const patchProject = useCallback((id: string, patch: Partial<Project>) =>
-    setProjects((ps) => ps.map((p) => (p.id === id ? { ...p, ...patch, edited: 'Edited just now' } : p))), [])
+    setProjects((ps) => ps.map((p) => (p.id === id ? { ...p, ...patch, editedAt: Date.now() } : p))), [])
   const setLayers = useCallback((fn: (l: Layer[]) => Layer[]) =>
-    setProjects((ps) => ps.map((p) => (p.id === project.id ? { ...p, layers: fn(p.layers) } : p))), [project.id])
+    setProjects((ps) => ps.map((p) => (p.id === project.id ? { ...p, layers: fn(p.layers), editedAt: Date.now() } : p))), [project.id])
   const toast = useCallback((text: string, action?: Toast['action']) => setNote({ text, action }), [])
 
   useEffect(() => {
@@ -48,6 +50,10 @@ export function App() {
     route, go, leaveTo, closeDialog: () => leaveTo(route.base),
     openDialog: (name, arg) => go([route.base, name, arg].filter(Boolean).join('/'), !!route.dialog),
     projects, project, patchProject, openProject, setLayers, toast, settings,
+    openExample: () => {
+      if (!projects.some((p) => p.id === EXAMPLE.id)) setProjects((ps) => [...ps, EXAMPLE])
+      openProject(EXAMPLE.id)
+    },
     newProject: () => {
       const p = blankProject(++made.current)
       setProjects((ps) => [p, ...ps])
@@ -55,17 +61,15 @@ export function App() {
     },
     duplicateProject: (id) => {
       const from = projects.find((p) => p.id === id)!
-      const copy = { ...from, id: uid(), name: `${from.name} copy`, edited: 'Edited just now', layers: from.layers.map((l) => ({ ...l, id: `${l.instrument}-${uid()}` })) }
+      const copy = { ...from, id: uid(), name: `${from.name} copy`, editedAt: Date.now(), layers: from.layers.map((l) => ({ ...l, id: `${l.instrument}-${uid()}` })) }
       setProjects((ps) => ps.flatMap((p) => (p.id === id ? [p, copy] : [p])))
       toast(`Duplicated “${from.name}”`)
     },
     deleteProject: (id) => {
       const at = projects.findIndex((p) => p.id === id), gone = projects[at]
-      const rest = projects.filter((p) => p.id !== id)
-      setProjects(rest.length ? rest : [blankProject(++made.current)])
+      setProjects(projects.filter((p) => p.id !== id))
       toast(`Deleted “${gone.name}”`, { label: 'Undo', run: () => setProjects((ps) => [...ps.slice(0, at), gone, ...ps.slice(at)]) })
     },
-    openFile: () => file.current?.click(),
     patchLayer: (id, patch) => setLayers((ls) => ls.map((l) => (l.id === id ? { ...l, ...patch } : l))),
     checkpoint: () => setHistory((h) => ({ past: [...h.past.slice(-49), project.layers], future: [] })),
     undo: () => {
@@ -86,20 +90,15 @@ export function App() {
   }
 
   const layerName = project.layers.find((l) => l.id === route.layer)?.name
-  const title = useMemo(() => ({ welcome: 'Music Lab', projects: 'Projects, Music Lab', editor: `${layerName ? `${layerName}, ` : ''}${project.name}, Music Lab` })[route.screen], [route.screen, project.name, layerName])
+  const title = useMemo(() => ({ welcome: 'Music Lab', projects: 'Projects, Music Lab', editor: `${layerName ? `${layerName}, ` : ''}${project.name}, Music Lab` })[screen], [screen, project.name, layerName])
   useEffect(() => { document.title = title }, [title])
 
   return (
     <AppContext.Provider value={state}>
-      {route.screen === 'welcome' && <Welcome />}
-      {route.screen === 'projects' && <Projects />}
-      {route.screen === 'editor' && <Editor key={project.id} />}
+      {screen === 'welcome' && <Welcome />}
+      {screen === 'projects' && <Projects />}
+      {screen === 'editor' && <Editor key={project.id} />}
       <Dialogs />
-      <input ref={file} type="file" hidden accept=".musiclab,.mid,.midi" onChange={(e) => {
-        const f = e.target.files?.[0]
-        if (f) toast(`This prototype can’t read files yet, so “${f.name}” wasn’t opened.`)
-        e.target.value = ''
-      }} />
       <div className="toast-area" role="status">
         {note && <div className="toast">{note.text}{note.action && <button type="button" onClick={() => { note.action!.run(); setNote(null) }}>{note.action.label}</button>}</div>}
       </div>

@@ -1,6 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { Minus, Plus, X, type LucideIcon } from 'lucide-react'
+import { FolderOpen, Minus, Plus, X, type LucideIcon } from 'lucide-react'
 import { toRuns, instrumentOf, STEPS_PER_BAR, type Layer } from './model'
 
 export const vars = (v: Record<string, string | number>) => v as CSSProperties
@@ -18,6 +18,9 @@ export function IconButton({ icon: Icon, label, keys, pressed, onClick, disabled
     </button>
   )
 }
+
+/** Holds its place until files can be read. */
+export const OpenFileButton = () => <button type="button" className="btn unready" disabled><FolderOpen size={17} aria-hidden />Open a file<small>Not yet</small></button>
 
 export function Stepper({ label, unit, value, min, max, onChange }: {
   label: string; unit: string; value: number; min: number; max: number; onChange: (n: number) => void
@@ -79,7 +82,7 @@ export function Switch({ label, hint, checked, onChange }: { label: string; hint
 
 /* ---------- Menu ---------- */
 
-export type MenuItem = { label: string; icon?: LucideIcon; onSelect: () => void; danger?: boolean; disabled?: boolean; keys?: string; current?: boolean } | { heading: string } | 'line'
+export type MenuItem = { label: string; icon?: LucideIcon; onSelect: () => void; danger?: boolean; disabled?: boolean } | 'line'
 
 export function Menu({ label, className = 'icon-btn', items, children, tip }: { label: string; className?: string; items: MenuItem[]; children: ReactNode; tip?: boolean }) {
   const [open, setOpen] = useState(false)
@@ -123,9 +126,9 @@ export function Menu({ label, className = 'icon-btn', items, children, tip }: { 
           else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); move(e.key === 'ArrowDown' ? 1 : -1) }
           else if (e.key === 'Home' || e.key === 'End') { e.preventDefault(); move(0, e.key === 'Home' ? 'start' : 'end') }
         }}>
-          {items.map((it, i) => it === 'line' ? <hr key={i} /> : 'heading' in it ? <div key={i} className="menu-heading" role="presentation">{it.heading}</div> : (
-            <button key={i} type="button" role="menuitem" tabIndex={-1} disabled={it.disabled} aria-current={it.current || undefined} className={it.danger ? 'danger' : undefined} onClick={() => { close(); it.onSelect() }}>
-              {it.icon && <it.icon size={16} aria-hidden />}<span>{it.label}</span>{it.keys && <kbd>{it.keys}</kbd>}
+          {items.map((it, i) => it === 'line' ? <hr key={i} /> : (
+            <button key={i} type="button" role="menuitem" tabIndex={-1} disabled={it.disabled} className={it.danger ? 'danger' : undefined} onClick={() => { close(); it.onSelect() }}>
+              {it.icon && <it.icon size={16} aria-hidden />}<span>{it.label}</span>
             </button>
           ))}
         </div>, document.body)}

@@ -5,7 +5,6 @@ import { HIGHEST, STEPS_PER_BAR, cell, instrumentOf, isBlackKey, isDrum, noteNam
 import { DrumPiece, Illustration } from './Illustration'
 import { Grid, type Tool } from './Grid'
 import { IconButton, Segmented, vars } from './ui'
-import { ScreensMenu } from './ScreensMenu'
 import { ZoomControl } from './ZoomControl'
 import { EDGE, Playhead, RULER, Ruler, calm, hop, pulse, useKeys, useTimeline, type Transport, type ViewState } from './timeline'
 
@@ -131,7 +130,6 @@ export function LayerView({ layer, width, height, view, onZoom, transport, live,
         </div>
         <div className="zoom">
           <button type="button" className="ghost-btn" aria-pressed={ghosts && !drum} disabled={drum} data-tip={drum ? 'Drums have no pitches to compare' : 'Show other layers in gray  G'} onClick={() => setDesk({ ghosts: !ghosts })}><Ghost size={16} aria-hidden /><span>Ghost notes</span></button>
-          <ScreensMenu />
           <ZoomControl zoom={view.zoom} setZoom={setZoom} />
         </div>
       </div>

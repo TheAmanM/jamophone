@@ -1,11 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { FolderOpen, Plus } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { useApp } from './app-state'
 import { COLORS, type InstrumentId } from './model'
-import { EXAMPLE_ID } from './sample'
+import { EXAMPLE } from './sample'
 import { Illustration } from './Illustration'
-import { Mark, Pattern } from './ui'
-import { ScreensMenu } from './ScreensMenu'
+import { Mark, OpenFileButton, Pattern } from './ui'
 
 const SIZE = 60
 /* The opening picture. Each row is one layer. Letters are instruments standing on the note below them. */
@@ -33,11 +32,11 @@ const color = (row: number) => COLORS[[0, 3, 0, 2, 5, 1, 4, 0, 5, 2, 1, 4, 3, 4,
 const COLS = ART[0].length
 
 export function Welcome() {
-  const { projects, openProject, newProject, openFile, go } = useApp()
+  const { projects, openExample, newProject, go } = useApp()
   const [cells, setCells] = useState(() => new Set(ART.flatMap((line, r) => [...line].flatMap((ch, c) => (ch === '#' ? [r * 100 + c] : [])))))
   const stroke = useRef<boolean | null>(null)
   const grid = useRef<HTMLDivElement>(null)
-  const example = projects.find((p) => p.id === EXAMPLE_ID)
+  const example = projects.find((p) => p.id === EXAMPLE.id) ?? EXAMPLE
 
   const runs = useMemo(() => {
     const out: { r: number; c: number; len: number }[] = []
@@ -85,19 +84,17 @@ export function Welcome() {
       <div className="welcome-center">
         <h1><Mark size={92} />Music Lab</h1>
         <p>Draw notes on a grid, stack up instruments, and loop it.</p>
-        {example && (
-          <button type="button" className="example" onClick={() => openProject(example.id)}>
+          <button type="button" className="example" onClick={openExample}>
             <span className="example-pattern"><Pattern layers={example.layers.filter((l) => l.instrument !== 'strings' && l.instrument !== 'drums')} bars={2} maxRow={9} /></span>
-            <span className="example-go"><strong>Play with an example</strong><small>Five instruments, four bars</small></span>
+            <span className="example-go"><strong>Play with an example</strong><small>A finished four-bar loop to pull apart</small></span>
           </button>
-        )}
         <div className="welcome-actions">
           <button type="button" className="btn" onClick={newProject}><Plus size={18} aria-hidden />New project</button>
-          <button type="button" className="btn" onClick={openFile}><FolderOpen size={18} aria-hidden />Open a file</button>
+          <OpenFileButton />
         </div>
         <button type="button" className="text-btn" onClick={() => go('projects')}>See all projects</button>
+        <small>An early version. There’s no sound yet, and projects last until you close or refresh this page.</small>
       </div>
-      <div className="corner"><ScreensMenu /></div>
     </main>
   )
 }

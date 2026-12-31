@@ -3,22 +3,27 @@ import { Check, FileMusic, Music, Package, Volume2 } from 'lucide-react'
 import { useApp } from './app-state'
 import { COLORS, INSTRUMENTS, instrumentOf, makeLayer, nextColor, type Family, type InstrumentId, type Layer, type Project, type Sound } from './model'
 import { Illustration } from './Illustration'
-import { Dialog, Pattern, Range, Segmented, Switch, vars } from './ui'
+import { Dialog, Range, Segmented, Switch, vars } from './ui'
 
 export function Dialogs() {
-  const { route, projects, project, closeDialog } = useApp()
-  const target = projects.find((p) => p.id === route.arg) ?? project
-  const layer = project.layers.find((l) => l.id === (route.arg ?? route.layer)) ?? project.layers[0]
-  switch (route.dialog) {
-    case 'add-instrument': return <AddInstrument onClose={closeDialog} />
-    case 'sound': return layer ? <SoundSettings layer={layer} onClose={closeDialog} /> : <AddInstrument onClose={closeDialog} />
-    case 'export': return <Export p={target} onClose={closeDialog} />
-    case 'settings': return <AppSettings onClose={closeDialog} />
-    case 'shortcuts': return <Shortcuts onClose={closeDialog} />
-    case 'rename': return <Rename key={target.id} p={target} onClose={closeDialog} />
-    case 'delete': return <Delete p={target} onClose={closeDialog} />
-    default: return null
-  }
+  const { route, go, projects, project, closeDialog } = useApp()
+  const open = route.dialog, inEditor = route.screen === 'editor' && projects.length > 0
+  const target = projects.find((p) => p.id === route.arg)
+  const layer = inEditor ? project.layers.find((l) => l.id === route.arg) : undefined
+  const dialog =
+    open === 'settings' ? <AppSettings onClose={closeDialog} />
+    : open === 'shortcuts' ? <Shortcuts onClose={closeDialog} />
+    : open === 'add-instrument' && inEditor ? <AddInstrument onClose={closeDialog} />
+    : open === 'sound' && layer ? <SoundSettings layer={layer} onClose={closeDialog} />
+    : open === 'export' && target ? <Export p={target} onClose={closeDialog} />
+    : open === 'rename' && target ? <Rename key={target.id} p={target} onClose={closeDialog} />
+    : open === 'delete' && target ? <Delete p={target} onClose={closeDialog} />
+    : null
+
+  /* An address can name something that is gone, such as after a refresh. */
+  const stale = !!open && !dialog
+  useEffect(() => { if (stale) go(route.base, true) }, [stale, route.base, go])
+  return dialog
 }
 
 type Close = { onClose: () => void }
@@ -90,6 +95,7 @@ function SoundSettings({ layer, onClose }: Close & { layer: Layer }) {
             {layer.color === c.hex && <Check size={18} aria-hidden />}</label>
         })}
       </fieldset>
+      <p className="unready-note">You’ll hear these once Music Lab can play sound. Your choices stay with the layer.</p>
       <div className="knobs">
         <div><span>Volume</span><Range label="Volume" value={layer.volume} onChange={(volume) => patchLayer(layer.id, { volume })} /><output>{layer.volume}%</output></div>
         {KNOBS.map((k) => {
@@ -108,43 +114,17 @@ const FORMATS = [
   { id: 'Project', about: 'Open it again in Music Lab', icon: Package },
 ]
 
+/** Shows what export will offer. Nothing can be exported yet, so nothing here can be pressed. */
 function Export({ p, onClose }: Close & { p: Project }) {
-  const [format, setFormat] = useState('WAV')
-  const [repeats, setRepeats] = useState(2)
-  const [stems, setStems] = useState(false)
-  const [progress, setProgress] = useState<number | null>(null)
-  const busy = progress !== null && progress < 100, done = progress === 100
-  const audio = format === 'WAV' || format === 'MP3'
-  const seconds = Math.round((p.bars * 4 * 60 / p.bpm) * (audio ? repeats : 1))
-
-  useEffect(() => {
-    if (!busy) return
-    const t = setTimeout(() => setProgress((n) => Math.min(100, (n ?? 0) + 5)), 70)
-    return () => clearTimeout(t)
-  }, [progress, busy])
-
-  if (progress !== null) return (
-    <Dialog title={done ? 'Export finished' : `Exporting ${p.name}`} onClose={onClose}
-      footer={done ? <button type="button" className="btn primary" onClick={onClose}>Done</button> : <button type="button" className="btn" onClick={() => setProgress(null)}>Cancel export</button>}>
-      <div className="export-run">
-        <div className="export-pattern" style={vars({ '--p': `${progress}%` })}><Pattern layers={p.layers} bars={p.bars} /></div>
-        <progress max={100} value={progress} aria-label="Export progress" />
-        <p role="status">{done ? 'This is a preview of the export flow. No file was saved.' : `${progress}% mixed`}</p>
-      </div>
-    </Dialog>
-  )
-
   return (
     <Dialog title={`Export ${p.name}`} onClose={onClose}
-      footer={<><p>{seconds} seconds{stems && audio ? `, ${p.layers.length} files` : ''}</p><button type="button" className="btn primary" disabled={!p.layers.length} onClick={() => setProgress(0)}>Export {format === 'Project' ? 'project file' : format}</button></>}>
-      <fieldset className="formats"><legend className="sr-only">File type</legend>
-        {FORMATS.map((f) => <label key={f.id}><input type="radio" name="format" checked={format === f.id} onChange={() => setFormat(f.id)} /><f.icon size={20} aria-hidden /><span><strong>{f.id}</strong><small>{f.about}</small></span></label>)}
+      footer={<button type="button" className="btn primary" disabled>Export</button>}>
+      <p className="unready-note">Export isn’t available yet. This is what it will offer.</p>
+      <fieldset disabled className="unready-set"><legend className="sr-only">Export options, not available yet</legend>
+        <div className="formats">{FORMATS.map((f) => <label key={f.id}><input type="radio" name="format" /><f.icon size={20} aria-hidden /><span><strong>{f.id}</strong><small>{f.about}</small></span></label>)}</div>
+        <div className="setting"><span>Play the loop</span><Segmented label="Play the loop" value={1} onChange={() => {}} options={[1, 2, 4, 8].map((n) => ({ value: n, label: n === 1 ? 'Once' : `${n} times` }))} /></div>
+        <Switch label="One file per layer" hint="For mixing in another app" checked={false} onChange={() => {}} />
       </fieldset>
-      {audio && <>
-        <div className="setting"><span>Play the loop</span><Segmented label="Play the loop" value={repeats} onChange={setRepeats} options={[1, 2, 4, 8].map((n) => ({ value: n, label: n === 1 ? 'Once' : `${n} times` }))} /></div>
-        <Switch label="One file per layer" hint="For mixing in another app" checked={stems} onChange={setStems} />
-      </>}
-      {!p.layers.length && <p className="notice">Add an instrument before exporting.</p>}
     </Dialog>
   )
 }
@@ -153,16 +133,17 @@ function AppSettings({ onClose }: Close) {
   const { settings: s, setSettings: set, openDialog } = useApp()
   return (
     <Dialog title="Settings" onClose={onClose} footer={<><button type="button" className="text-btn" onClick={() => openDialog('shortcuts')}>Keyboard shortcuts</button><button type="button" className="btn primary" onClick={onClose}>Done</button></>}>
-      <section className="settings"><h3>Sound</h3>
-        <label className="setting"><span>Play through</span><select value={s.output} onChange={(e) => set({ output: e.target.value })}><option>System default</option><option>Headphones</option><option>Built-in speakers</option></select></label>
-        <Switch label="Hear notes as I draw" checked={s.previewNotes} onChange={(previewNotes) => set({ previewNotes })} />
-        <Switch label="Metronome" checked={s.metronome} onChange={(metronome) => set({ metronome })} />
-        <Switch label="Count in for one bar" checked={s.countIn} onChange={(countIn) => set({ countIn })} />
-      </section>
       <section className="settings"><h3>Editor</h3>
         <Switch label="Follow the playhead" hint="Scrolls along when zoomed in" checked={s.follow} onChange={(follow) => set({ follow })} />
         <Switch label="Name every key" hint="Otherwise only the Cs are named" checked={s.allNoteNames} onChange={(allNoteNames) => set({ allNoteNames })} />
         <Switch label="Instruments hop as they play" checked={s.hop} onChange={(hop) => set({ hop })} />
+      </section>
+      <section className="settings"><h3>Sound</h3>
+        <p className="unready-note">Music Lab can’t play sound yet, so these are switched off.</p>
+        <fieldset disabled className="unready-set"><legend className="sr-only">Sound settings, not available yet</legend>
+          <label className="setting"><span>Play through</span><select><option>System default</option></select></label>
+          {['Hear notes as I draw', 'Metronome', 'Count in for one bar'].map((label) => <Switch key={label} label={label} checked={false} onChange={() => {}} />)}
+        </fieldset>
       </section>
     </Dialog>
   )

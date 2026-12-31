@@ -22,7 +22,7 @@ const here = () => location.hash.replace(/^#\/?/, '')
 /** Every screen, layer and dialog has its own address, e.g. #/editor/layer/piano-1/sound */
 const parse = (): Route => {
   const parts = here().split('/')
-  const screen = SCREENS.includes(parts[0] as Screen) ? (parts[0] as Screen) : 'editor'
+  const screen = SCREENS.includes(parts[0] as Screen) ? (parts[0] as Screen) : 'welcome'
   const layer = screen === 'editor' && parts[1] === 'layer' && parts[2] ? decodeURIComponent(parts[2]) : undefined
   const [dialog, arg] = parts.slice(layer ? 3 : 1)
   return {
@@ -47,7 +47,7 @@ export function useRoute() {
   const go = useCallback((path: string, replace = false) => {
     if (path === here()) return
     if (replace) history.replaceState(history.state, '', `#/${path}`)
-    else history.pushState({ from: here() || 'editor' }, '', `#/${path}`)
+    else history.pushState({ from: here() || 'welcome' }, '', `#/${path}`)
     setRoute(parse())
   }, [])
   const leaveTo = useCallback((path: string) => {
@@ -58,17 +58,12 @@ export function useRoute() {
 }
 
 export interface Settings {
-  output: string
-  metronome: boolean
-  countIn: boolean
-  previewNotes: boolean
   follow: boolean
   allNoteNames: boolean
   hop: boolean
 }
 
 export const defaultSettings: Settings = {
-  output: 'System default', metronome: false, countIn: false, previewNotes: true,
   follow: true, allNoteNames: false, hop: true,
 }
 
@@ -82,13 +77,15 @@ export interface AppState {
   openDialog: (name: DialogName, arg?: string) => void
   closeDialog: () => void
   projects: Project[]
+  /** The open project. The editor and its dialogs only show when there is one. */
   project: Project
   patchProject: (id: string, patch: Partial<Project>) => void
   openProject: (id: string) => void
+  /** Open the example, bringing it back first if it was deleted. */
+  openExample: () => void
   newProject: () => void
   duplicateProject: (id: string) => void
   deleteProject: (id: string) => void
-  openFile: () => void
   setLayers: (fn: (layers: Layer[]) => Layer[]) => void
   patchLayer: (id: string, patch: Partial<Layer>) => void
   /** Remember the current notes and layers so the next change can be undone. */

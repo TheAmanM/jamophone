@@ -79,7 +79,8 @@ export interface Project {
   bpm: number
   bars: number
   layers: Layer[]
-  edited: string
+  /** When it was made or last changed. Missing for the untouched example. */
+  editedAt?: number
 }
 
 export const cell = (pitch: number, step: number) => pitch * 1000 + step

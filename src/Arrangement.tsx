@@ -4,7 +4,6 @@ import { useApp } from './app-state'
 import { STEPS_PER_BAR, nextColor, toRuns, type InstrumentId, type Layer } from './model'
 import { Illustration } from './Illustration'
 import { IconButton, Menu, Pattern, Range, vars } from './ui'
-import { ScreensMenu } from './ScreensMenu'
 import { ZoomControl } from './ZoomControl'
 import { EDGE, Playhead, RULER, Ruler, calm, hop, pulse, useKeys, useTimeline, type Transport, type ViewState } from './timeline'
 
@@ -156,7 +155,8 @@ export function Arrangement({ width, height, view, onZoom, transport, live, acti
       </div>
       <footer className="bottombar">
         <p>{layers.length ? 'Click a layer to draw its notes. Drag its name to reorder.' : ''}</p>
-        <div className="zoom"><ScreensMenu /><ZoomControl zoom={view.zoom} setZoom={setZoom} /></div>
+        <p className="quiet">No sound yet, playback is visual</p>
+        <div className="zoom"><ZoomControl zoom={view.zoom} setZoom={setZoom} /></div>
       </footer>
       <span className="sr-only" role="status">{said}</span>
     </>

@@ -1,6 +1,6 @@
 import { COLORS, STEPS_PER_BAR, cell, makeLayer, type Cells, type InstrumentId, type Layer, type Project } from './model'
 
-const [blue, orange, green, purple, red, yellow, pink, aqua] = COLORS.map((c) => c.hex)
+const [blue, orange, green, purple, red] = COLORS.map((c) => c.hex)
 
 /** [pitch, start step, length] */
 type N = [number, number, number]
@@ -10,9 +10,6 @@ const bars = (list: N[][]): N[] => list.flatMap((b, i) => b.map(([p, s, l]): N =
 /** Play every pitch of a bar's chord on the same rhythm. */
 const comp = (chords: number[][], rhythm: [number, number][]) =>
   bars(chords.map((ch) => ch.flatMap((p) => rhythm.map(([s, l]): N => [p, s, l]))))
-/** Walk up and down a chord, one pitch per hit. */
-const arp = (chords: number[][], every: number, len: number, order = [0, 1, 2, 1]) =>
-  bars(chords.map((ch) => Array.from({ length: 16 / every }, (_, i): N => [ch[order[i % order.length] % ch.length], i * every, len])))
 const hits = (row: number, steps: number[], n: number): N[] =>
   bars(Array.from({ length: n }, () => steps.map((s): N => [row, s, 1])))
 
@@ -21,10 +18,9 @@ const layer = (i: InstrumentId, color: string, notes: N[], over: Partial<Layer> 
 
 const B = [59, 63, 66], G = [59, 62, 67], C = [60, 64, 67], Cm = [60, 63, 67]
 
-export const EXAMPLE_ID = 'example'
-
-export const exampleProject = (): Project => ({
-  id: EXAMPLE_ID, name: 'Sunday loop', bpm: 92, bars: 4, edited: 'Edited just now',
+/** The song every visit starts with. */
+export const EXAMPLE: Project = {
+  id: 'example', name: 'Sunday loop', bpm: 92, bars: 4,
   layers: [
     layer('piano', blue, comp([B, G, C, Cm], [[0, 5], [6, 3], [10, 5]]), { volume: 78 }),
     layer('marimba', orange, bars([
@@ -45,48 +41,8 @@ export const exampleProject = (): Project => ({
       ...hits(5, [14], 4), [6, 0, 1], [2, 60, 1], [3, 61, 1], [3, 63, 1],
     ], { volume: 82 }),
   ],
-})
-
-export const sampleProjects = (): Project[] => [
-  exampleProject(),
-  {
-    id: 'paper-boats', name: 'Paper boats', bpm: 74, bars: 4, edited: 'Edited yesterday',
-    layers: [
-      layer('guitar', green, arp([[52, 59, 64, 67], [50, 57, 62, 66], [48, 55, 60, 64], [50, 57, 62, 69]], 2, 1, [0, 1, 2, 3, 2, 1])),
-      layer('flute', pink, bars([[[76, 0, 6], [79, 8, 3], [78, 12, 3]], [[74, 0, 10]], [[72, 0, 4], [74, 5, 2], [76, 8, 7]], [[74, 0, 12]]])),
-      layer('maracas', orange, hits(0, [2, 6, 10, 14], 4)),
-    ],
-  },
-  {
-    id: 'night-bus', name: 'Night bus', bpm: 118, bars: 2, edited: 'Edited Monday',
-    layers: [
-      layer('synth', purple, comp([[57, 60, 64, 67], [53, 57, 60, 64]], [[2, 1], [5, 2], [10, 1], [13, 2]])),
-      layer('bass', blue, bars([[[33, 0, 1], [33, 2, 1], [45, 4, 1], [33, 6, 2], [33, 10, 1], [40, 12, 2]], [[29, 0, 1], [29, 2, 1], [41, 4, 1], [29, 6, 2], [36, 12, 3]]])),
-      layer('drums', yellow, [...hits(0, [0, 4, 8, 12], 2), ...hits(2, [4, 12], 2), ...hits(4, [2, 6, 10, 14], 2)]),
-    ],
-  },
-  {
-    id: 'staircase', name: 'Staircase', bpm: 104, bars: 2, edited: '14 December',
-    layers: [
-      layer('bells', yellow, Array.from({ length: 16 }, (_, i): N => [72 + [0, 2, 4, 5, 7, 9, 11, 12, 14, 12, 11, 9, 7, 5, 4, 2][i], i * 2, 2])),
-      layer('trumpet', red, [[60, 0, 7], [64, 8, 7], [67, 16, 7], [64, 24, 7]]),
-      layer('bongos', green, [...hits(0, [0, 6, 8], 2), ...hits(2, [3, 11, 14], 2)]),
-    ],
-  },
-  {
-    id: 'kitchen-radio', name: 'Kitchen radio', bpm: 88, bars: 4, edited: '9 December',
-    layers: [
-      layer('piano', aqua, comp([[60, 64, 67], [57, 60, 64], [53, 57, 60], [55, 59, 62]], [[0, 3], [6, 2], [12, 2]])),
-      layer('trumpet', orange, bars([[[72, 4, 2], [74, 7, 1], [76, 9, 5]], [[76, 4, 2], [72, 8, 6]], [[69, 4, 3], [72, 8, 2], [74, 11, 4]], [[71, 2, 8]]])),
-      layer('drums', green, [...hits(0, [0, 9], 4), ...hits(1, [4, 12], 4)]),
-    ],
-  },
-  {
-    id: 'first-try', name: 'First try', bpm: 120, bars: 1, edited: '2 December',
-    layers: [layer('marimba', aqua, [[72, 0, 2], [76, 3, 2], [79, 6, 2], [76, 9, 2], [84, 12, 3]])],
-  },
-]
+}
 
 export const blankProject = (n: number): Project => ({
-  id: `new-${n}`, name: n > 1 ? `Untitled ${n}` : 'Untitled', bpm: 100, bars: 4, layers: [], edited: 'Edited just now',
+  id: `new-${n}`, name: n > 1 ? `Untitled ${n}` : 'Untitled', bpm: 100, bars: 4, layers: [], editedAt: Date.now(),
 })
