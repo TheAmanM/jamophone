@@ -25,7 +25,7 @@ export function App() {
 }
 
 function Workspace({ initial }: { initial: Library | null }) {
-  const { route, go, leaveTo } = useRoute(initial?.projects.length ? 'projects' : 'welcome')
+  const { route, go, leaveTo } = useRoute('welcome')
   const [history, setHistory] = useState<History>(NO_HISTORY)
   const preferences = usePreferences()
   const { settings, set } = preferences
@@ -33,7 +33,7 @@ function Workspace({ initial }: { initial: Library | null }) {
   const made = useRef(0)
 
   const toast = useCallback((text: string, action?: Toast['action']) => setNote({ text, action }), [])
-  const library = useLibrary(initial, route.screen === 'projects' && !route.dialog, (id, copy) => {
+  const library = useLibrary(initial, route.screen !== 'editor' && !route.dialog, (id, copy) => {
     if (copy && route.projectId === id) {
       setHistory(NO_HISTORY)
       go(editorPath(copy), true)

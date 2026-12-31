@@ -17,6 +17,7 @@ test('create, rename, find and reopen a composition', async ({ page }) => {
   await expect(button(page, 'Morning song, project options')).toBeVisible()
   await saved(page)
   await page.goto('/')
+  await button(page, 'View projects').click()
   await expect(page.getByRole('heading', { name: 'Projects', exact: true })).toBeVisible()
   await expect(page.getByRole('listitem').getByRole('heading')).toHaveText(['Morning song'])
   await expect(button(page, 'Continue “Morning song”')).toBeVisible()

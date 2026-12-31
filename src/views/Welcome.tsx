@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { ExternalLink, Plus } from 'lucide-react'
+import { ArrowRight, ExternalLink, Plus } from 'lucide-react'
 import { useApp } from '../app-state'
 import { EXAMPLE } from '../sample'
 import { Illustration } from '../components/Illustration'
@@ -9,7 +9,7 @@ import { compose, keyOf, rowColor, stageFor, toRuns, type Layout } from './welco
 const SWEEP = 2300
 
 export function Welcome() {
-  const { projects, openExample, newProject } = useApp()
+  const { projects, openExample, newProject, go } = useApp()
   const [layout, setLayout] = useState<Layout | null>(null)
   /* Cells the visitor filled or cleared, on top of the opening picture. */
   const [drawn, setDrawn] = useState(() => new Map<number, boolean>())
@@ -77,9 +77,14 @@ export function Welcome() {
       </div>
 
       <div ref={words} className="welcome-center">
-        <h1><Mark size={78} />Jamophone</h1>
+        <hgroup>
+          <h1><Mark size={78} />Jamophone</h1>
+          <p>Make beats and melodies in your browser.</p>
+        </hgroup>
         <div className="welcome-actions">
-          <button type="button" className="btn primary" onClick={newProject}><Plus size={18} aria-hidden />New project</button>
+          {projects.length > 0
+            ? <button type="button" className="btn primary" onClick={() => go('projects')}><ArrowRight size={18} aria-hidden />View projects</button>
+            : <button type="button" className="btn primary" onClick={newProject}><Plus size={18} aria-hidden />New project</button>}
           <OpenFileButton />
         </div>
       </div>

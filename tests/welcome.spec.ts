@@ -6,7 +6,7 @@ test('welcome actions stack on phones and leave room for the example', async ({ 
     await page.setViewportSize({ width, height })
     await page.evaluate(() => document.fonts.ready.then(() => true))
     const create = await button(page, 'New project').boundingBox()
-    const open = await button(page, 'Open a file').boundingBox()
+    const open = await button(page, 'Import from file').boundingBox()
     const example = await button(page, 'Sunday loop Open sample project').boundingBox()
     if (!create || !open || !example) throw new Error('Missing welcome action')
     if (width <= 700) {
@@ -21,4 +21,20 @@ test('welcome actions stack on phones and leave room for the example', async ({ 
     expect(example.x).toBeGreaterThan(0)
     expect(example.x + example.width).toBeLessThan(width)
   }
+})
+
+test('welcome follows the saved library across tabs', async ({ page, context }) => {
+  await expect(page.getByText('Make beats and melodies in your browser.')).toBeVisible()
+  const other = await context.newPage()
+  await other.goto('/')
+  await button(other, 'New project').click()
+  await expect(button(page, 'View projects')).toBeVisible()
+  await expect(button(page, 'New project')).toHaveCount(0)
+  await expect(button(page, 'Import from file')).toBeEnabled()
+  await button(other, 'All projects').click()
+  await button(other, 'Options for Untitled').click()
+  await other.getByRole('menuitem', { name: 'Delete' }).click()
+  await button(other, 'Delete').click()
+  await expect(button(page, 'New project')).toBeVisible()
+  await expect(button(page, 'View projects')).toHaveCount(0)
 })

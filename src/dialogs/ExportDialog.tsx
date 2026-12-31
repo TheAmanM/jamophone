@@ -76,7 +76,7 @@ export function ExportDialog({ project, onClose }: { project: Project; onClose: 
           <span>Loops</span>
           <Segmented label="Loops" options={LOOPS} value={loops} onChange={setLoops} />
         </fieldset>
-      ) : <p className="notice">Choose “Open a file” in Jamophone to edit a separate copy of this project.</p>}
+      ) : <p className="notice">Choose “Import from file” in Jamophone to edit a separate copy of this project.</p>}
       {error && <p role="alert">{error}</p>}
     </Dialog>
   )

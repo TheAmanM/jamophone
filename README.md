@@ -13,7 +13,7 @@ Jamophone is a browser-based music sequencer. Draw notes on a grid, tap out a rh
 3. Open the marimba layer and draw a new melody in the last bar. Listen for how it leads back into the first.
 4. Choose **Export** and select **WAV** to share the audio or **Project** to save an editable `.jamophone.json` file.
 
-Jamophone saves your work in this browser. Before clearing site data or switching browsers, download a project file. Choose **Open a file** to continue editing it later.
+Jamophone saves your work in this browser. Before clearing site data or switching browsers, download a project file. Choose **Import from file** to continue editing it later.
 
 ## Run locally
 

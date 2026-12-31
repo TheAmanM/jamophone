@@ -44,7 +44,7 @@ export function OpenFileButton() {
 
   return <>
     <button type="button" className="btn open-file" disabled={reading} onClick={() => input.current?.click()}>
-      <FolderOpen size={17} aria-hidden /><span>{reading ? 'Opening…' : 'Open a file'}</span>
+      <FolderOpen size={17} aria-hidden /><span>{reading ? 'Opening…' : 'Import from file'}</span>
     </button>
     <input hidden type="file" accept=".json,application/json" ref={input} onChange={(e) => void open(e.currentTarget)} />
   </>

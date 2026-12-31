@@ -160,7 +160,7 @@ test('reload a shortened song, back it up and edit an independent restored copy'
 
   await button(page, 'All projects').click()
   const picker = page.waitForEvent('filechooser')
-  await button(page, 'Open a file').click()
+  await button(page, 'Import from file').click()
   await (await picker).setFiles(path)
   await expect(button(page, 'Untitled copy, project options')).toBeVisible()
   await button(page, 'Edit Piano, 1 note in this loop').click()
@@ -171,6 +171,7 @@ test('reload a shortened song, back it up and edit an independent restored copy'
   await expectNotes(page, '60:4', '60:255', '72:2')
   await saved(page)
   await page.goto('/')
+  await button(page, 'View projects').click()
   await expect(page.getByRole('listitem').getByRole('heading')).toHaveText(['Untitled copy', 'Untitled'])
   await button(page, 'Continue “Untitled copy”').click()
   await button(page, 'Edit Piano, 3 notes in this loop').click()

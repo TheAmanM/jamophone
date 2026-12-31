@@ -23,7 +23,7 @@ async function download(page: Page, tile?: string) {
 
 async function openFile(page: Page, buffer: Buffer) {
   const pending = page.waitForEvent('filechooser')
-  await button(page, 'Open a file').press('Enter')
+  await button(page, 'Import from file').press('Enter')
   await (await pending).setFiles({ name: 'song.jamophone.json', mimeType: 'application/json', buffer })
 }
 
