@@ -93,16 +93,15 @@ function AddInstrument({ onClose }: Close) {
     <Dialog
       title="Add instrument"
       onClose={onClose}
-      data-ui="wide"
+      size="wide"
       footer={
         <>
-          <p>
+          <p className="m-0 min-w-0">
             {pick.sounds.length} sounds: {pick.sounds.join(', ').toLowerCase()}
           </p>
           <button
             type="button"
-            data-ui="btn primary"
-            className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 py-0 font-medium whitespace-nowrap text-primary-foreground hover:enabled:bg-primary/90"
+            className="inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-lg border-0 bg-primary px-4 py-0 font-medium whitespace-nowrap text-primary-foreground select-none hover:enabled:bg-primary/90 disabled:cursor-default disabled:opacity-40"
             onClick={add}
           >
             Add {pick.name.toLowerCase()}
@@ -123,17 +122,28 @@ function AddInstrument({ onClose }: Close) {
           color: v === 'All' ? undefined : familyColors[v],
         }))}
       />
-      <fieldset data-ui="picker" className="mt-3.5 grid content-start gap-1.5">
+      <fieldset
+        data-ui="picker"
+        className="m-0 mt-3.5 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 min-h-96 min-w-0 list-none content-start gap-1.5 border-0 p-0"
+      >
         <legend className="sr-only">Instrument</legend>
         {shown.map((i) => (
           <label
             className="group relative grid h-40 cursor-pointer content-end justify-items-center rounded-xl px-2 py-3 text-center hover:bg-accent has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring has-focus-visible:outline-solid"
             key={i.id}
-            style={vars({ '--c': familyColors[i.family] })}
+            style={vars({
+              '--c': familyColors[i.family],
+              ...(i.id === picked
+                ? {
+                    background: 'color-mix(in srgb, var(--c) 15%, var(--color-background))',
+                    boxShadow: 'inset 0 0 0 2px var(--c)',
+                  }
+                : {}),
+            })}
             onDoubleClick={add}
           >
             <input
-              className="absolute top-0 right-0 bottom-0 left-0 m-0 size-full cursor-pointer opacity-0"
+              className="absolute top-0 right-0 bottom-0 left-0 m-0 size-full cursor-pointer opacity-0 select-text"
               type="radio"
               name="instrument"
               checked={i.id === picked}
@@ -145,7 +155,7 @@ function AddInstrument({ onClose }: Close) {
               size={68}
             />
             <strong className="text-sm font-medium">{i.name}</strong>
-            <small>{i.about}</small>
+            <small className="text-muted-foreground">{i.about}</small>
           </label>
         ))}
       </fieldset>
@@ -190,26 +200,22 @@ function SoundSettings({ layer, onClose }: Close & { layer: Layer }) {
       className="my-4 mr-4 ml-auto w-96"
       title={`${layer.name} sound`}
       onClose={onClose}
-      data-ui="side"
+      size="side"
       style={vars({ '--c': layer.color })}
       footer={
         <button
           type="button"
-          data-ui="btn primary"
-          className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 py-0 font-medium whitespace-nowrap text-primary-foreground hover:enabled:bg-primary/90"
+          className="inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-lg border-0 bg-primary px-4 py-0 font-medium whitespace-nowrap text-primary-foreground select-none hover:enabled:bg-primary/90 disabled:cursor-default disabled:opacity-40"
           onClick={onClose}
         >
           Done
         </button>
       }
     >
-      <div
-        data-ui="sound-stage"
-        className="mb-5 flex items-center gap-5 border-0 border-b border-solid border-border px-0 pt-1.5 pb-4"
-      >
+      <div className="mb-5 flex items-center gap-5 border-0 border-b border-solid border-border px-0 pt-1.5 pb-4">
         <Illustration id={layer.instrument} size={104} />
         <svg
-          className="first:flex-none"
+          className="min-w-0 flex-1 h-20"
           viewBox="0 0 300 74"
           role="img"
           aria-label="How a note fades in and out"
@@ -224,12 +230,12 @@ function SoundSettings({ layer, onClose }: Close & { layer: Layer }) {
           />
         </svg>
       </div>
-      <fieldset className="flex flex-wrap gap-2">
+      <fieldset className="m-0 flex min-w-0 list-none flex-wrap gap-2 border-0 p-0">
         <legend className="float-left mb-2 w-full p-0 font-medium">Sound</legend>
         {inst.sounds.map((s) => (
           <label className="group relative cursor-pointer" key={s}>
             <input
-              className="peer absolute top-0 right-0 bottom-0 left-0 m-0 size-full cursor-pointer opacity-0"
+              className="peer absolute top-0 right-0 bottom-0 left-0 m-0 size-full cursor-pointer opacity-0 select-text"
               type="radio"
               name="preset"
               checked={layer.sound.preset === s}
@@ -241,7 +247,7 @@ function SoundSettings({ layer, onClose }: Close & { layer: Layer }) {
           </label>
         ))}
       </fieldset>
-      <fieldset className="mx-0 mt-5 mb-3.5 flex flex-wrap gap-2">
+      <fieldset className="m-0 mx-0 mt-5 mb-3.5 flex min-w-0 list-none flex-wrap gap-2 border-0 p-0">
         <legend className="float-left mb-2 w-full p-0 font-medium">Layer color</legend>
         {COLORS.map((c) => {
           const user = project.layers.find((l) => l.color === c.hex && l.id !== layer.id)
@@ -253,7 +259,7 @@ function SoundSettings({ layer, onClose }: Close & { layer: Layer }) {
               data-tip={user ? `${c.name}, used by ${user.name}` : c.name}
             >
               <input
-                className="absolute top-0 right-0 bottom-0 left-0 m-0 size-full cursor-pointer opacity-0"
+                className="absolute top-0 right-0 bottom-0 left-0 m-0 size-full cursor-pointer opacity-0 select-text"
                 type="radio"
                 name="color"
                 aria-label={c.name}
@@ -266,15 +272,15 @@ function SoundSettings({ layer, onClose }: Close & { layer: Layer }) {
           )
         })}
       </fieldset>
-      <div data-ui="knobs">
-        <div className="grid h-10 items-center gap-3">
-          <span>Volume</span>
+      <div>
+        <div className="flex h-10 items-center gap-3">
+          <span className="w-20 flex-none">Volume</span>
           <Range
             label="Volume"
             value={layer.volume}
             onChange={(volume) => patchLayer(layer.id, { volume })}
           />
-          <output className="text-right text-xs whitespace-nowrap text-muted-foreground">
+          <output className="w-20 flex-none text-right text-xs whitespace-nowrap text-muted-foreground">
             {layer.volume}%
           </output>
         </div>
@@ -282,8 +288,8 @@ function SoundSettings({ layer, onClose }: Close & { layer: Layer }) {
           const v = layer.sound[k.key],
             text = k.text(v, layer)
           return (
-            <div className="grid h-10 items-center gap-3" key={k.key}>
-              <span>{k.label}</span>
+            <div className="flex h-10 items-center gap-3" key={k.key}>
+              <span className="w-20 flex-none">{k.label}</span>
               <Range
                 label={k.label}
                 min={k.min}
@@ -291,7 +297,9 @@ function SoundSettings({ layer, onClose }: Close & { layer: Layer }) {
                 text={text}
                 onChange={(n) => set({ [k.key]: n })}
               />
-              <output className="text-right text-xs whitespace-nowrap text-muted-foreground">{text}</output>
+              <output className="w-20 flex-none text-right text-xs whitespace-nowrap text-muted-foreground">
+                {text}
+              </output>
             </div>
           )
         })}
@@ -310,16 +318,14 @@ function AppSettings({ onClose, outputs }: Close & { outputs: MediaDeviceInfo[] 
         <>
           <button
             type="button"
-            data-ui="text-btn"
-            className="rounded-md px-2 py-1.5 font-medium text-muted-foreground hover:enabled:bg-accent hover:enabled:text-accent-foreground"
+            className="cursor-pointer rounded-md border-0 bg-background/0 px-2 py-1.5 font-medium text-muted-foreground select-none hover:enabled:bg-accent hover:enabled:text-accent-foreground disabled:cursor-default disabled:opacity-40"
             onClick={() => openDialog('shortcuts')}
           >
             Keyboard shortcuts
           </button>
           <button
             type="button"
-            data-ui="btn primary"
-            className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 py-0 font-medium whitespace-nowrap text-primary-foreground hover:enabled:bg-primary/90"
+            className="inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-lg border-0 bg-primary px-4 py-0 font-medium whitespace-nowrap text-primary-foreground select-none hover:enabled:bg-primary/90 disabled:cursor-default disabled:opacity-40"
             onClick={onClose}
           >
             Done
@@ -328,7 +334,7 @@ function AppSettings({ onClose, outputs }: Close & { outputs: MediaDeviceInfo[] 
       }
     >
       <section className="not-first:mt-5 not-first:border-0 not-first:border-t not-first:border-solid not-first:border-border not-first:pt-5">
-        <h3 className="font-sans text-base leading-snug font-semibold">Editor</h3>
+        <h3 className="m-0 min-w-0 font-sans text-base leading-snug font-semibold">Editor</h3>
         <Switch
           label="Follow the playhead"
           hint="Scrolls along when zoomed in"
@@ -349,7 +355,7 @@ function AppSettings({ onClose, outputs }: Close & { outputs: MediaDeviceInfo[] 
         />
       </section>
       <section className="not-first:mt-5 not-first:border-0 not-first:border-t not-first:border-solid not-first:border-border not-first:pt-5">
-        <h3 className="font-sans text-base leading-snug font-semibold">Sound</h3>
+        <h3 className="m-0 min-w-0 font-sans text-base leading-snug font-semibold">Sound</h3>
         <div className="flex min-h-12 items-center justify-between gap-5">
           <span>Master volume</span>
           <div data-zoom="" className="flex items-center justify-end gap-1">
@@ -488,16 +494,16 @@ function Shortcuts({ layer, onClose }: Close & { layer?: Layer }) {
     ...new Set(typeof keys === 'string' ? keycaps(keys) : keys.flatMap((id) => keycaps(keysFor(id, open)))),
   ]
   return (
-    <Dialog title="Keyboard shortcuts" onClose={onClose} data-ui="wide">
-      <div data-ui="shortcuts" className="grid gap-x-12 gap-y-5">
+    <Dialog title="Keyboard shortcuts" onClose={onClose} size="wide">
+      <div data-ui="shortcuts" className="grid md:grid-cols-2 gap-x-12 gap-y-5">
         {HELP.map(({ title, arrangement, rows }) => (
           <section key={title}>
-            <h3 className="font-sans text-base leading-snug font-semibold">{title}</h3>
-            <dl>
+            <h3 className="m-0 min-w-0 font-sans text-base leading-snug font-semibold">{title}</h3>
+            <dl className="m-0 min-w-0">
               {rows.map(([what, keys]) => (
                 <div className="flex min-h-8 items-center justify-between" key={what}>
                   <dt>{what}</dt>
-                  <dd className="flex gap-1">
+                  <dd className="m-0 flex min-w-0 gap-1">
                     {caps(keys, arrangement ? undefined : layer).map((k) => (
                       <Keycap key={k}>{k}</Keycap>
                     ))}
@@ -508,11 +514,11 @@ function Shortcuts({ layer, onClose }: Close & { layer?: Layer }) {
           </section>
         ))}
       </div>
-      <p className="mt-5 text-muted-foreground">
+      <p className="m-0 mt-5 min-w-0 text-muted-foreground">
         In a layer, letters play even with the keyboard hidden. Hold Shift for any shortcut whose letter plays
         a note. Shift+D draws.
       </p>
-      <p className="mt-5 text-muted-foreground">
+      <p className="m-0 mt-5 min-w-0 text-muted-foreground">
         Use the arrows to move the cursor. Press Enter to draw, select or erase with the active tool. Drag
         either edge of a pitched note to resize it. In Draw mode, Shift-click or press Shift+Enter inside a
         note to split it. Repeat to join it. In Select mode, click an empty step to place the paste cursor.
@@ -533,8 +539,7 @@ function Rename({ p, onClose }: Close & { p: Project }) {
         <>
           <button
             type="button"
-            data-ui="btn"
-            className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-background px-4 py-0 font-medium whitespace-nowrap inset-ring inset-ring-input hover:enabled:bg-accent"
+            className="inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-lg border-0 bg-background px-4 py-0 font-medium whitespace-nowrap text-foreground inset-ring inset-ring-input select-none hover:enabled:bg-accent disabled:cursor-default disabled:opacity-40"
             onClick={onClose}
           >
             Cancel
@@ -542,8 +547,7 @@ function Rename({ p, onClose }: Close & { p: Project }) {
           <button
             type="submit"
             form="rename"
-            data-ui="btn primary"
-            className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 py-0 font-medium whitespace-nowrap text-primary-foreground hover:enabled:bg-primary/90"
+            className="inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-lg border-0 bg-primary px-4 py-0 font-medium whitespace-nowrap text-primary-foreground select-none hover:enabled:bg-primary/90 disabled:cursor-default disabled:opacity-40"
             disabled={!name.trim()}
           >
             Rename
@@ -563,7 +567,7 @@ function Rename({ p, onClose }: Close & { p: Project }) {
         <label className="grid gap-2">
           <span>Project name</span>
           <input
-            className="h-11 rounded-lg border border-solid border-input px-3 py-0 text-base"
+            className="h-11 rounded-lg border border-solid border-input px-3 py-0 text-base select-text"
             autoFocus
             value={name}
             maxLength={40}
@@ -587,16 +591,14 @@ function Delete({ p, onClose }: Close & { p: Project }) {
         <>
           <button
             type="button"
-            data-ui="btn"
-            className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-background px-4 py-0 font-medium whitespace-nowrap inset-ring inset-ring-input hover:enabled:bg-accent"
+            className="inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-lg border-0 bg-background px-4 py-0 font-medium whitespace-nowrap text-foreground inset-ring inset-ring-input select-none hover:enabled:bg-accent disabled:cursor-default disabled:opacity-40"
             onClick={onClose}
           >
             Keep it
           </button>
           <button
             type="button"
-            data-ui="btn danger"
-            className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-destructive px-4 py-0 font-medium whitespace-nowrap text-destructive-foreground hover:bg-destructive/90 hover:enabled:bg-accent"
+            className="inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-lg border-0 bg-destructive px-4 py-0 font-medium whitespace-nowrap text-destructive-foreground select-none hover:bg-destructive/90 hover:enabled:bg-accent disabled:cursor-default disabled:opacity-40"
             onClick={() => {
               deleteProject(p.id)
               leaveTo('projects')
@@ -607,7 +609,7 @@ function Delete({ p, onClose }: Close & { p: Project }) {
         </>
       }
     >
-      <p>
+      <p className="m-0 min-w-0">
         Its {p.layers.length} {p.layers.length === 1 ? 'layer' : 'layers'} and all the notes go with it.
       </p>
     </Dialog>

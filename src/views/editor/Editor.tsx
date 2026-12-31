@@ -302,7 +302,6 @@ export function Editor() {
 
   return (
     <div
-      data-ui="editor"
       className="flex h-full flex-col select-none"
       onDragStart={(e) => e.preventDefault()}
       onMouseDown={(e) => {
@@ -317,16 +316,15 @@ export function Editor() {
     >
       <header
         data-ui="topbar"
-        className="relative z-2 grid h-16 flex-none items-center gap-4 border-0 border-b border-solid border-border bg-background/0 py-0 pr-4 pl-3 max-lg:h-auto max-lg:py-2"
+        className="relative z-2 flex h-16 flex-none items-center gap-4 border-0 border-b border-solid border-border bg-background/0 py-0 pr-4 pl-3 max-lg:grid max-lg:grid-cols-2 max-lg:h-auto max-lg:py-2"
       >
         {current ? (
           <div
-            className="flex min-w-0 items-center gap-1.5"
+            className="flex min-w-0 items-center gap-1.5 lg:flex-1"
             key="layer"
             style={vars({ '--c': current.color })}
           >
             <TipButton
-              data-ui="back-btn"
               className="mr-2 flex h-10 items-center gap-2 rounded-lg py-0 pr-3.5 pl-2.5 font-medium inset-ring inset-ring-input hover:bg-accent max-md:mr-0.5"
               aria-label="Back to the arrangement"
               tip="Back to the arrangement"
@@ -339,17 +337,17 @@ export function Editor() {
             <span data-ui="hop" className="block flex-none origin-bottom max-md:hidden">
               <Illustration className="block" id={current.instrument} size={46} />
             </span>
-            <div data-ui="names" className="ml-1.5 min-w-0 leading-tight">
-              <h1 className="truncate text-xl">{current.name}</h1>
-              <small className="block truncate">{current.sound.preset}</small>
+            <div className="ml-1.5 min-w-0 leading-tight">
+              <h1 className="m-0 min-w-0 truncate text-xl font-semibold">{current.name}</h1>
+              <small className="block truncate text-muted-foreground">{current.sound.preset}</small>
             </div>
           </div>
         ) : (
-          <div className="flex min-w-0 items-center gap-1.5" key="project">
+          <div className="flex min-w-0 items-center gap-1.5 lg:flex-1" key="project">
             <button
               type="button"
               data-brand=""
-              className="flex items-center gap-2 rounded-lg p-1.5 font-sans text-xl leading-none font-semibold hover:bg-accent"
+              className="relative flex cursor-pointer items-center gap-2 rounded-lg border-0 bg-background/0 p-1.5 font-sans text-xl leading-none font-semibold text-foreground select-none hover:bg-accent disabled:cursor-default disabled:opacity-40"
               aria-label="All projects"
               data-tip="All projects"
               onClick={() => go('projects')}
@@ -380,7 +378,7 @@ export function Editor() {
           </div>
         )}
         <div
-          className="flex min-w-0 items-center gap-2.5 max-lg:order-3 max-lg:col-span-full max-lg:justify-center max-md:gap-1"
+          className="flex min-w-max justify-self-center items-center gap-2.5 max-lg:order-3 max-lg:col-span-full max-lg:justify-center max-md:gap-1"
           role="group"
           aria-label="Transport"
         >
@@ -417,7 +415,7 @@ export function Editor() {
           </TipButton>
           <span
             data-ui="readout"
-            className="w-16 text-center font-sans text-xl leading-none font-medium tabular-nums max-md:hidden"
+            className="relative w-16 text-center font-sans text-xl leading-none font-medium tabular-nums max-md:hidden"
             ref={readout}
             role="img"
             data-tip="Bar, beat, step"
@@ -448,10 +446,7 @@ export function Editor() {
             keys={current && { lower: keysFor('shorter', current), raise: keysFor('longer', current) }}
           />
         </div>
-        <div
-          data-ui="topbar-end"
-          className="-col-start-2 flex min-w-0 items-center justify-end gap-2 max-lg:col-auto max-md:gap-0.5"
-        >
+        <div className="flex lg:flex-1 justify-self-end items-center justify-end gap-2 max-md:gap-0.5">
           {current && (
             <>
               <IconButton
@@ -470,12 +465,14 @@ export function Editor() {
               />
             </>
           )}
-          <IconButton
-            icon={Keyboard}
-            label="Shortcuts"
-            keys={keysFor('help', current)}
-            onClick={() => openDialog('shortcuts')}
-          />
+          <span className="max-md:hidden">
+            <IconButton
+              icon={Keyboard}
+              label="Shortcuts"
+              keys={keysFor('help', current)}
+              onClick={() => openDialog('shortcuts')}
+            />
+          </span>
           <IconButton
             icon={Settings}
             label="Settings"
@@ -484,7 +481,6 @@ export function Editor() {
           />
           {current ? (
             <TipButton
-              data-ui="btn"
               className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-background px-4 py-0 font-medium whitespace-nowrap inset-ring inset-ring-input hover:enabled:bg-accent"
               tip="Instrument sound"
               keys={keysFor('sound', current)}
@@ -496,8 +492,7 @@ export function Editor() {
           ) : (
             <button
               type="button"
-              data-ui="btn primary"
-              className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 py-0 font-medium whitespace-nowrap text-primary-foreground hover:enabled:bg-primary/90"
+              className="inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-lg border-0 bg-primary px-4 py-0 font-medium whitespace-nowrap text-primary-foreground select-none hover:enabled:bg-primary/90 disabled:cursor-default disabled:opacity-40"
               onClick={() => openDialog('export', project.id)}
             >
               <Download size={17} aria-hidden />

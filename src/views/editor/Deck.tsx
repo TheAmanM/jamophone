@@ -7,7 +7,7 @@ import { clamp } from '../../note-edits'
 import { useJamState, type Jam, type Stroke } from '../../hooks/useJam'
 import { elsewhere, useShortcuts } from '../../hooks/useKeys'
 import { hop, type Transport } from './timeline'
-import { IconButton, Keycap, TipButton, vars } from '../../components/ui'
+import { IconButton, Keycap, TipButton } from '../../components/ui'
 
 const LAST = PIANO.length - 1
 const [LOWEST_C, HIGHEST_C] = [24, 84]
@@ -125,7 +125,6 @@ export function Deck({
       >
         <TipButton
           data-primary={on ? '' : undefined}
-          data-ui={`btn rec${on ? ' primary' : ''}`}
           className="group inline-flex h-9 flex-none items-center justify-center gap-2 rounded-lg bg-background py-0 pr-3.5 pl-3 font-medium whitespace-nowrap inset-ring inset-ring-input hover:enabled:bg-accent data-primary:bg-primary data-primary:text-primary-foreground data-primary:inset-ring-0 data-primary:hover:enabled:bg-primary/90 max-md:gap-1.5 max-md:px-2.5"
           aria-label={on ? 'Stop recording' : 'Record'}
           tip={on ? 'Stop recording and keep notes' : 'Record into the loop'}
@@ -133,7 +132,7 @@ export function Deck({
           onClick={record}
         >
           <i
-            className="grid size-3.5 place-items-center rounded-md bg-destructive font-sans text-base leading-none font-semibold group-hover:scale-115 group-data-primary:scale-85 group-data-primary:rounded-xs group-data-primary:bg-background"
+            className="not-empty:bg-background/0! not-empty:scale-100! not-italic grid size-3.5 place-items-center rounded-md bg-destructive font-sans text-base leading-none font-semibold group-hover:scale-115 group-data-primary:scale-85 group-data-primary:rounded-xs group-data-primary:bg-background"
             aria-hidden="true"
             key={phase === 'count' ? beat : phase}
           >
@@ -143,8 +142,7 @@ export function Deck({
         </TipButton>
         {on && (
           <TipButton
-            data-ui="btn rec danger"
-            className="group inline-flex h-9 flex-none items-center justify-center gap-2 rounded-lg bg-destructive py-0 pr-3.5 pl-3 font-medium whitespace-nowrap text-destructive-foreground hover:bg-destructive/90 hover:enabled:bg-accent max-md:gap-1.5 max-md:px-2.5"
+            className="group inline-flex h-9 flex-none items-center justify-center gap-2 rounded-lg bg-destructive py-0 pr-3.5 pl-3 font-medium whitespace-nowrap text-destructive-foreground hover:enabled:bg-destructive/90 max-md:gap-1.5 max-md:px-2.5"
             aria-label="Cancel recording"
             tip="Cancel recording and discard notes"
             keys={keysFor('back', layer)}
@@ -155,7 +153,7 @@ export function Deck({
           </TipButton>
         )}
         <Status layer={layer} jam={jam} />
-        <div data-ui="deck-end" className="ml-auto flex items-center gap-3.5 max-md:gap-0.5">
+        <div className="ml-auto flex items-center gap-3.5 max-md:gap-0.5">
           {open && !drum && (
             <div data-octave="" className="flex items-center" role="group" aria-label="Octave">
               <IconButton
@@ -183,7 +181,6 @@ export function Deck({
             </div>
           )}
           <TipButton
-            data-ui="deck-toggle"
             className="flex h-9 items-center gap-2 rounded-lg px-2.5 py-0 font-medium whitespace-nowrap hover:bg-accent hover:text-accent-foreground"
             aria-expanded={open}
             aria-label={toggle}
@@ -192,7 +189,7 @@ export function Deck({
             onClick={() => onToggle(!open)}
           >
             {!open && <Keyboard size={18} aria-hidden />}
-            <span className="max-md:group-data-open:hidden">{open ? 'Hide' : 'Play with your keyboard'}</span>
+            <span className="max-md:hidden">{open ? 'Hide' : 'Play with your keyboard'}</span>
             {open ? <ChevronDown size={16} aria-hidden /> : <ChevronUp size={16} aria-hidden />}
           </TipButton>
         </div>
@@ -209,19 +206,19 @@ function Status({ layer, jam }: { layer: Layer; jam: Jam }) {
     notes = useJamState(jam, (s) => s.take.length)
   if (phase === 'count')
     return (
-      <p className="truncate tabular-nums" role="status">
+      <p className="m-0 min-w-0 truncate tabular-nums" role="status">
         Get ready…
       </p>
     )
   if (phase === 'recording')
     return (
-      <p className="truncate tabular-nums" role="status">
+      <p className="m-0 min-w-0 truncate tabular-nums" role="status">
         {notes ? `${notes} ${notes === 1 ? 'note' : 'notes'} so far` : 'Recording, play something'}
       </p>
     )
   if (idea.length)
     return (
-      <div data-ui="idea" className="flex h-9 items-center rounded-lg">
+      <div className="flex h-9 items-center rounded-lg bg-muted">
         <Ribbon idea={idea} drum={isDrum(layer)} />
         <TipButton
           className="flex h-full items-center gap-2 rounded-lg bg-primary py-0 pr-3.5 pl-3 font-medium text-primary-foreground hover:bg-primary/90"
@@ -261,12 +258,13 @@ function Ribbon({ idea, drum }: { idea: readonly Stroke[]; drum: boolean }) {
   const pad = (range - (top - Math.min(...pitches))) / 2
   return (
     <div data-ui="ribbon" className="h-full w-44 px-2.5 py-1.5 max-md:w-14" aria-hidden="true">
-      <div className="relative">
+      <div className="relative h-full">
         {idea.map((s) => (
           <i
             className="absolute h-1 min-w-1 rounded-xs"
             key={s.id}
             style={{
+              background: 'var(--c)',
               left: `${((s.start - from) / span) * 100}%`,
               width: drum ? 5 : `${(((s.end ?? Math.max(now, s.start)) - s.start) / span) * 100}%`,
               top: `${((top - s.pitch + pad) / range) * 100}%`,
@@ -365,8 +363,13 @@ function Playing({
             {...key(i, PADS[i])}
             data-down={held.has(i) ? '' : undefined}
             data-ui={held.has(i) ? 'down' : undefined}
-            className="relative grid max-w-44 min-w-0 flex-1 content-center justify-items-center gap-1 rounded-xl font-medium data-down:scale-96 data-down:transition-none"
-            style={vars({ '--i': i })}
+            className="group hover:brightness-95 relative grid max-w-44 min-w-0 flex-1 cursor-pointer content-center justify-items-center gap-1 rounded-xl border-0 bg-background/0 p-0 font-medium text-foreground select-none disabled:cursor-default disabled:opacity-40 data-down:scale-96 data-down:transition-none"
+            style={{
+              background: held.has(i)
+                ? 'color-mix(in srgb, var(--c) 40%, var(--color-background))'
+                : 'color-mix(in srgb, var(--c) 15%, var(--color-background))',
+              boxShadow: held.has(i) ? 'inset 0 0 0 3px var(--c)' : undefined,
+            }}
           >
             <DrumPiece name={name} size={height < 100 || width < 700 ? 32 : 50} />
             <span className="max-md:hidden">{name}</span>
@@ -384,6 +387,7 @@ function Playing({
   let white = 0
   return (
     <div
+      data-keyboard=""
       data-ui="piano"
       className="relative touch-none overflow-hidden select-none"
       role="group"
@@ -404,15 +408,17 @@ function Playing({
             data-down={held.has(pitch) ? '' : undefined}
             data-typed={code ? '' : undefined}
             data-ui={`${black ? 'black' : 'white'}${code ? ' typed' : ''}${held.has(pitch) ? ' down' : ''}`}
-            className="group absolute top-0 flex flex-col items-center justify-end gap-1.5 transition-colors duration-180 data-black:z-1 data-black:-translate-x-1/2 data-black:rounded-b-md data-black:bg-muted-foreground/50 data-black:pb-2.5 data-black:data-typed:bg-foreground data-white:bottom-0 data-white:border-t data-white:border-r data-white:border-b-0 data-white:border-l-0 data-white:border-solid data-white:border-input data-white:bg-muted data-white:pb-3 data-white:data-typed:bg-background"
+            className="group absolute top-0 flex cursor-pointer flex-col items-center justify-end gap-1.5 border-0 bg-background/0 p-0 text-foreground transition-colors duration-180 select-none disabled:cursor-default disabled:opacity-40 hover:brightness-95 data-black:h-3/5 data-black:z-1 data-black:-translate-x-1/2 data-black:rounded-b-md data-black:bg-muted-foreground/50 data-black:pb-2.5 data-black:data-typed:bg-foreground data-white:bottom-0 data-white:border-t data-white:border-r data-white:border-b-0 data-white:border-l-0 data-white:border-solid data-white:border-input data-white:bg-muted data-white:pb-3 data-white:data-typed:bg-background"
             style={{
               left: `${left * 100}%`,
               width: `${((black ? 0.6 : 1) * 100) / whites}%`,
-              ...vars({ '--i': at }),
+              background: held.has(pitch) ? layer.color : undefined,
             }}
           >
             {pitch % 12 === 0 && (
-              <small className="text-xs group-data-down:text-foreground">{noteName(pitch)}</small>
+              <small className="text-xs text-muted-foreground group-data-down:text-foreground">
+                {noteName(pitch)}
+              </small>
             )}
             {code && <Keycap>{letter(code)}</Keycap>}
           </button>
@@ -458,10 +464,9 @@ export function LiveNotes({
   return (
     <div
       data-drum={drum ? '' : undefined}
-      data-ui={`live-notes${drum ? ' drum' : ''}`}
       className="group pointer-events-none absolute top-0 z-2 h-full overflow-hidden"
       ref={box}
-      style={{ width: gridW }}
+      style={{ width: gridW, left: 'var(--side)' }}
       aria-hidden="true"
     >
       {[...held].map((p) => (
@@ -469,7 +474,7 @@ export function LiveNotes({
           key={p}
           data-ui="held-row"
           className="absolute right-0 left-0 opacity-20"
-          style={{ top: (high - p) * rowH, height: rowH }}
+          style={{ background: layer.color, top: (high - p) * rowH, height: rowH }}
         />
       ))}
       {take.map((s) => (
@@ -479,6 +484,7 @@ export function LiveNotes({
           className="absolute rounded-sm group-data-drum:rounded-md"
           data-from={!drum && s.end === null ? s.start : undefined}
           style={{
+            background: layer.color,
             left: s.start * stepW,
             top: (high - s.pitch) * rowH + 1 + air,
             height: rowH - 1 - air * 2,

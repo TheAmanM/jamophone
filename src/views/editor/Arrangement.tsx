@@ -64,14 +64,15 @@ function AddInstrument({ width, empty, roomy }: { width: number; empty: boolean;
       <Band size={empty ? 120 : roomy ? 132 : 82} />
       {empty && (
         <>
-          <h2 className="group-data-blank:text-3xl">Choose your first instrument</h2>
-          <p className="group-data-blank:mb-3 group-data-blank:text-muted-foreground">
+          <h2 className="m-0 min-w-0 font-semibold group-data-blank:text-3xl">
+            Choose your first instrument
+          </h2>
+          <p className="m-0 min-w-0 group-data-blank:mb-3 group-data-blank:text-muted-foreground">
             Then open its layer to draw notes on the grid.
           </p>
         </>
       )}
       <TipButton
-        data-ui="btn primary"
         className="inline-flex h-12 items-center justify-center gap-2 rounded-lg bg-primary px-5 py-0 text-sm font-medium whitespace-nowrap text-primary-foreground hover:enabled:bg-primary/90"
         tip="Choose an instrument"
         keys={keysFor('addInstrument')}
@@ -270,17 +271,21 @@ export function Arrangement({
         className="group min-h-0 flex-1 scrollbar-thin overflow-auto overscroll-none"
         ref={scroller}
         onScroll={onScroll}
-        style={vars({ '--side': `${side}px`, '--row': `${rowH}px` })}
+        style={vars({
+          '--side': `${side}px`,
+          '--tracks': side < 200 ? '1.25rem 1fr' : '1.25rem auto minmax(0,1fr) auto',
+          scrollPadding: '2.75rem 1.5rem 1.5rem var(--side)',
+        })}
         data-narrow={side < 200 || undefined}
         onWheel={onWheel}
       >
         <div className="relative flex min-h-full flex-col" style={{ width: side + gridW + EDGE - 1 }}>
           <div className="sticky top-0 z-20 flex h-11 flex-none border-0 border-b border-solid border-input bg-background">
             <div
-              data-ui="corner-cell"
+              style={{ width: side }}
               className="sticky left-0 z-3 flex flex-none items-center gap-3 bg-background py-0 pr-2 pl-5 text-muted-foreground"
             >
-              <span className="mr-auto">Layers</span>
+              <span className="mr-auto group-data-narrow:hidden">Layers</span>
               <IconButton
                 icon={Undo2}
                 label="Undo"
@@ -335,10 +340,10 @@ export function Arrangement({
         </div>
       </div>
       <footer
-        data-ui="bottombar"
+        data-footer=""
         className="flex h-12 flex-none items-center justify-between gap-4 border-0 border-t border-solid border-border py-0 pr-3 pl-5 text-muted-foreground max-md:justify-end"
       >
-        <p className="truncate max-md:hidden">
+        <p className="m-0 min-w-0 truncate max-md:hidden">
           {layers.length ? 'Click a layer to draw its notes. Drag its name to reorder.' : ''}
         </p>
         <div data-zoom="" className="flex items-center justify-end gap-1">
@@ -427,16 +432,21 @@ function Row({
       data-silent={silent ? '' : undefined}
       data-active={active ? '' : undefined}
       data-ui={`row${active ? ' active' : ''}${silent ? ' silent' : ''}${dragging ? ' dragging' : ''}`}
-      className="group relative box-content flex border-0 border-b border-solid border-input bg-background in-data-sorting:cursor-grabbing data-dragging:z-12 data-dragging:shadow-lg"
+      className="group relative box-content! motion-safe:in-data-sorting:not-data-dragging:transition-transform flex border-0 border-b border-solid border-input bg-background in-data-sorting:cursor-grabbing data-dragging:z-12 data-dragging:shadow-lg"
       data-layer={layer.id}
       aria-label={layer.name}
-      style={vars({ '--c': layer.color, translate: shift ? `0 ${shift}px` : undefined! })}
+      style={vars({ height: rowH, '--c': layer.color, translate: shift ? `0 ${shift}px` : undefined! })}
       onPointerDown={onActivate}
       onFocus={onActivate}
     >
       <div
         data-ui="plate"
-        className="sticky left-0 z-8 grid h-full flex-none cursor-pointer content-center items-center gap-x-2 gap-y-0.5 border-0 border-r border-solid border-input bg-background py-0 pr-2.5 pl-1.5 select-none group-data-narrow:gap-x-1 group-data-narrow:pr-1.5 before:absolute before:top-0 before:right-auto before:bottom-0 before:left-0 before:w-1 before:opacity-0 group-data-active:before:opacity-100 in-data-sorting:cursor-grabbing"
+        style={{
+          width: 'var(--side)',
+          gridTemplateColumns: 'var(--tracks)',
+          boxShadow: active ? 'inset 4px 0 var(--c)' : undefined,
+        }}
+        className="sticky left-0 z-8 grid h-full flex-none cursor-pointer content-center items-center gap-x-2 gap-y-0.5 border-0 border-r border-solid border-input bg-background py-0 pr-2.5 pl-1.5 select-none group-data-narrow:gap-x-1 group-data-narrow:pr-1.5 in-data-sorting:cursor-grabbing"
         {...drag}
         onClick={(e) => {
           if (!wasDragged() && !(e.target as HTMLElement).closest('button, input, [data-ui~="vol"]')) onOpen()
@@ -445,7 +455,7 @@ function Row({
         <button
           type="button"
           data-ui="grip"
-          className="row-start-1 row-end-3 grid h-12 w-6 cursor-grab touch-none place-items-center rounded-md text-muted-foreground/60 hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:text-accent-foreground in-data-sorting:cursor-grabbing"
+          className="row-start-1 row-end-3 grid h-12 w-6 cursor-grab touch-none place-items-center rounded-md border-0 bg-background/0 p-0 text-muted-foreground/60 select-none hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:text-accent-foreground disabled:cursor-default disabled:opacity-40 in-data-sorting:cursor-grabbing"
           aria-label={`Move ${layer.name}, layer ${index + 1} of ${count}. Use the up and down arrow keys.`}
           onKeyDown={(e) => {
             if (!e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
@@ -467,9 +477,9 @@ function Row({
             size={rowH > 84 ? 60 : 46}
           />
         </span>
-        <div data-ui="names" className="min-w-0 leading-tight">
+        <div className="group-data-narrow:hidden min-w-0 leading-tight">
           <strong className="block truncate text-sm font-medium">{layer.name}</strong>
-          <small className="block truncate">{layer.sound.preset}</small>
+          <small className="block truncate text-muted-foreground">{layer.sound.preset}</small>
         </div>
         <div
           data-row-tools=""
@@ -507,7 +517,7 @@ function Row({
           </Menu>
         </div>
         <div
-          data-ui="mix"
+          data-mix=""
           className="col-start-3 col-end-5 -ml-1.5 flex items-center gap-1 group-data-narrow:col-start-2 group-data-narrow:col-end-auto group-data-narrow:m-0 group-data-narrow:justify-center group-data-narrow:gap-0"
         >
           <TipButton
@@ -533,7 +543,7 @@ function Row({
           <div
             data-ui="vol"
             data-vol=""
-            className="min-w-0 flex-1 px-1.5 py-0"
+            className="relative min-w-0 flex-1 px-1.5 py-0"
             data-tip={`Volume ${layer.volume}%`}
           >
             <Range
@@ -545,7 +555,7 @@ function Row({
           </div>
           <button
             type="button"
-            className="grid size-7 flex-none place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-accent-foreground aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+            className="relative grid size-7 flex-none cursor-pointer place-items-center rounded-md border-0 bg-background/0 p-0 text-muted-foreground select-none hover:bg-accent hover:text-accent-foreground disabled:cursor-default disabled:opacity-40 aria-pressed:bg-primary aria-pressed:text-primary-foreground"
             aria-label={`${layer.name} sound settings`}
             data-tip="Sound settings"
             onClick={() => openDialog('sound', layer.id)}
@@ -559,7 +569,7 @@ function Row({
         type="button"
         data-ui="strip"
         data-strip=""
-        className="relative h-full flex-none cursor-pointer text-left focus-visible:z-3 focus-visible:-outline-offset-3"
+        className="hover:bg-muted/50 relative h-full flex-none cursor-pointer border-0 bg-background/0 p-0 text-left text-foreground select-none focus-visible:z-3 focus-visible:-outline-offset-3 disabled:cursor-default disabled:opacity-40"
         style={{ width: gridW + 1 }}
         aria-label={`Edit ${layer.name}, ${n} ${n === 1 ? 'note' : 'notes'} in this loop`}
         onClick={onOpen}
@@ -573,7 +583,7 @@ function Row({
             <Pattern layers={[layer]} bars={bars} maxRow={10} />
           </span>
         ) : (
-          <em className="absolute top-1/2 left-5 -translate-y-1/2 rounded-md bg-background px-2 py-0.5">
+          <em className="absolute top-1/2 left-5 -translate-y-1/2 rounded-md bg-background px-2 py-0.5 text-muted-foreground not-italic">
             No notes yet. Open this layer to draw some.
           </em>
         )}

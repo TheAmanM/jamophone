@@ -31,7 +31,6 @@ export function ZoomControl({ zoom, setZoom }: { zoom: number; setZoom: (z: numb
         onClick={() => setZoom(zoom + 0.5)}
       />
       <TipButton
-        data-ui="text-btn"
         className="rounded-md px-2 py-1.5 font-medium text-muted-foreground hover:enabled:bg-accent hover:enabled:text-accent-foreground"
         tip="Fit the loop"
         keys={keysFor('zoomFit')}

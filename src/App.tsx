@@ -197,18 +197,15 @@ function Workspace({ initial }: { initial: Library | null }) {
       {screen === 'projects' && <Projects />}
       {screen === 'editor' && <Editor key={project.id} />}
       {screen === route.screen && <Dialogs />}
-      <div data-ui="toast-area" className="fixed bottom-16 left-1/2 z-90 -translate-x-1/2" role="status">
+      <div className="fixed bottom-16 group-has-data-open:bottom-52 group-has-data-open:max-md:bottom-40 left-1/2 z-90 -translate-x-1/2" role="status">
         {screen === 'editor' && <span className="sr-only">{state.saveStatus}</span>}
         {library.failed && (
-          <div
-            data-ui="toast"
-            className="flex items-center gap-3.5 rounded-lg bg-primary px-4 py-3 text-primary-foreground shadow-lg"
-          >
+          <div className="flex items-center gap-3.5 rounded-lg bg-primary px-4 py-3 text-primary-foreground shadow-lg">
             {library.unavailable
               ? 'Can’t open saved projects. Changes will stay in this tab.'
               : 'Changes haven’t been saved. Keep this tab open.'}
             <button
-              className="font-semibold underline underline-offset-3 focus-visible:outline-background"
+              className="cursor-pointer border-0 bg-background/0 p-0 font-semibold text-primary-foreground underline underline-offset-3 select-none focus-visible:outline-background disabled:cursor-default disabled:opacity-40"
               type="button"
               onClick={() => void library.retry()}
             >
@@ -217,13 +214,10 @@ function Workspace({ initial }: { initial: Library | null }) {
           </div>
         )}
         {preferences.failed && (
-          <div
-            data-ui="toast"
-            className="flex items-center gap-3.5 rounded-lg bg-primary px-4 py-3 text-primary-foreground shadow-lg"
-          >
+          <div className="flex items-center gap-3.5 rounded-lg bg-primary px-4 py-3 text-primary-foreground shadow-lg">
             Settings haven’t been saved.
             <button
-              className="font-semibold underline underline-offset-3 focus-visible:outline-background"
+              className="cursor-pointer border-0 bg-background/0 p-0 font-semibold text-primary-foreground underline underline-offset-3 select-none focus-visible:outline-background disabled:cursor-default disabled:opacity-40"
               type="button"
               onClick={preferences.retry}
             >
@@ -232,14 +226,11 @@ function Workspace({ initial }: { initial: Library | null }) {
           </div>
         )}
         {note && (
-          <div
-            data-ui="toast"
-            className="flex items-center gap-3.5 rounded-lg bg-primary px-4 py-3 text-primary-foreground shadow-lg"
-          >
+          <div className="flex items-center gap-3.5 rounded-lg bg-primary px-4 py-3 text-primary-foreground shadow-lg">
             {note.text}
             {note.action && (
               <button
-                className="font-semibold underline underline-offset-3 focus-visible:outline-background"
+                className="cursor-pointer border-0 bg-background/0 p-0 font-semibold text-primary-foreground underline underline-offset-3 select-none focus-visible:outline-background disabled:cursor-default disabled:opacity-40"
                 type="button"
                 onClick={() => {
                   note.action!.run()

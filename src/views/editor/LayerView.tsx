@@ -222,7 +222,7 @@ export function LayerView({
         data-toolbar=""
         className="flex h-12 flex-none items-center gap-4 border-0 border-b border-solid border-border bg-background px-3 py-0 text-muted-foreground max-2xl:gap-3 max-lg:scrollbar-none max-lg:overflow-x-auto"
       >
-        <div data-ui="toolset" className="flex gap-0.5 max-lg:flex-none" role="group" aria-label="Tools">
+        <div className="flex gap-0.5 max-lg:flex-none" role="group" aria-label="Tools">
           {TOOLS.map((t) => (
             <IconButton
               key={t.id}
@@ -243,7 +243,7 @@ export function LayerView({
             options={SIZES.map((s) => ({ ...s, keys: keysFor(s.keys, layer) }))}
           />
         </div>
-        <div data-ui="toolset" className="flex gap-3 max-lg:flex-none">
+        <div className="flex gap-3 max-lg:flex-none">
           <IconButton
             icon={Undo2}
             label="Undo"
@@ -280,7 +280,7 @@ export function LayerView({
                   key={l.id}
                   type="button"
                   data-on={scope === 'all' && heard(l) ? '' : undefined}
-                  className="group relative rounded-md p-1 hover:bg-accent focus-visible:bg-accent"
+                  className="group relative cursor-pointer rounded-md border-0 bg-background/0 p-1 text-foreground select-none hover:bg-accent focus-visible:bg-accent disabled:cursor-default disabled:opacity-40"
                   aria-label={`Switch to ${l.name}`}
                   title={tipText(`Switch to ${l.name}`, keys)}
                   aria-keyshortcuts={keys && ariaKeys(keys)}
@@ -314,20 +314,21 @@ export function LayerView({
         </div>
       </div>
       <div
-        data-ui={`scroller${phase === 'recording' ? ' recording' : ''}`}
+        data-ui="scroller"
+        data-recording={phase === 'recording' ? '' : undefined}
         className="min-h-0 flex-1 scrollbar-thin overflow-auto overscroll-none"
         ref={scroller}
         onScroll={() => {
           onScroll()
           look()
         }}
-        style={vars({ '--side': `${side}px` })}
+        style={vars({ '--side': `${side}px`, scrollPadding: '2.75rem 1.5rem 1.5rem var(--side)' })}
         onWheel={onWheel}
       >
         <div className="relative" style={{ width: side + gridW + EDGE - 1 }}>
           <div className="sticky top-0 z-20 flex h-11 border-0 border-b border-solid border-input bg-background">
             <div
-              data-ui="corner-cell"
+              style={{ width: side }}
               className="sticky left-0 z-3 flex flex-none items-center gap-3 bg-background py-0 pr-2 pl-5 text-muted-foreground"
             />
             <Ruler transport={transport} bars={bars} gridW={gridW} stepW={stepW} />
@@ -367,7 +368,7 @@ export function LayerView({
       {above.length > 0 && (
         <button
           type="button"
-          className="absolute top-28 right-7 z-5 flex items-center gap-1 rounded-lg bg-background py-1.5 pr-3 pl-2 text-xs font-medium ring-1 ring-input hover:bg-accent"
+          className="absolute top-28 right-7 z-5 flex cursor-pointer items-center gap-1 rounded-lg border-0 bg-background py-1.5 pr-3 pl-2 text-xs font-medium text-foreground ring-1 ring-input select-none hover:bg-accent disabled:cursor-default disabled:opacity-40"
           onClick={() => reveal(Math.max(...above))}
         >
           <ArrowUp size={12} aria-hidden />
@@ -378,7 +379,7 @@ export function LayerView({
         <button
           type="button"
           data-ui="down"
-          className="absolute right-7 bottom-5 z-5 flex items-center gap-1 rounded-lg bg-background py-1.5 pr-3 pl-2 text-xs font-medium ring-1 ring-input hover:bg-accent"
+          className="absolute right-7 bottom-5 z-5 flex cursor-pointer items-center gap-1 rounded-lg border-0 bg-background py-1.5 pr-3 pl-2 text-xs font-medium text-foreground ring-1 ring-input select-none hover:bg-accent disabled:cursor-default disabled:opacity-40"
           style={{ bottom: deck + 20 }}
           onClick={() => reveal(Math.min(...below))}
         >
@@ -421,7 +422,8 @@ function Keys({
   return (
     <div
       data-drum={hits ? '' : undefined}
-      data-ui={`keys${hits ? ' drum' : ''}`}
+      data-ui="keys"
+      style={{ width: 'var(--side)' }}
       className="group sticky left-0 z-7 flex-none touch-pan-y bg-background"
       aria-hidden="true"
     >
@@ -434,8 +436,11 @@ function Keys({
               key={pitch}
               data-lit={lit ? '' : undefined}
               data-ui={lit ? 'lit' : undefined}
-              className="flex items-center justify-end pr-2 text-xs whitespace-nowrap text-muted-foreground group-data-drum:justify-start group-data-drum:gap-3 group-data-drum:py-0 group-data-drum:pr-1.5 group-data-drum:pl-3.5 group-data-drum:text-sm group-data-drum:font-medium group-data-drum:text-foreground data-lit:font-semibold data-lit:text-foreground max-md:group-data-drum:gap-1.5 max-md:group-data-drum:pl-1 max-md:group-data-drum:text-xs"
-              style={{ height: rowH }}
+              className="not-first:border-0 not-first:border-t not-first:border-solid not-first:border-border flex items-center justify-end pr-2 text-xs whitespace-nowrap text-muted-foreground group-data-drum:justify-start group-data-drum:gap-3 group-data-drum:py-0 group-data-drum:pr-1.5 group-data-drum:pl-3.5 group-data-drum:text-sm group-data-drum:font-medium group-data-drum:text-foreground data-lit:font-semibold data-lit:text-foreground max-md:group-data-drum:gap-1.5 max-md:group-data-drum:pl-1 max-md:group-data-drum:text-xs"
+              style={{
+                height: rowH,
+                background: lit ? 'color-mix(in srgb, var(--c) 15%, var(--color-background))' : undefined,
+              }}
             >
               <DrumPiece name={hits[pitch]} size={Math.min(46, rowH - 6)} />
               {hits[pitch]}
@@ -446,9 +451,11 @@ function Keys({
           <span
             key={pitch}
             data-lit={lit ? '' : undefined}
-            data-ui={`${kind}${lit ? ' lit' : ''}`}
-            className="flex items-center justify-end pr-2 text-xs whitespace-nowrap text-muted-foreground group-data-drum:justify-start group-data-drum:gap-3 group-data-drum:py-0 group-data-drum:pr-1.5 group-data-drum:pl-3.5 group-data-drum:text-sm group-data-drum:font-medium group-data-drum:text-foreground data-lit:font-semibold data-lit:text-foreground max-md:group-data-drum:gap-1.5 max-md:group-data-drum:pl-1 max-md:group-data-drum:text-xs"
-            style={{ height: rowH }}
+            data-ui={lit ? 'lit' : undefined}
+            data-black={kind === 'black' ? '' : undefined}
+            data-gap={kind === 'gap' ? '' : undefined}
+            className="data-black:w-3/5 data-black:rounded-r-sm data-black:bg-primary data-black:text-primary-foreground data-black:pr-1.5 data-gap:border-0 data-gap:border-b data-gap:border-solid data-gap:border-input flex items-center justify-end pr-2 text-xs whitespace-nowrap text-muted-foreground group-data-drum:justify-start group-data-drum:gap-3 group-data-drum:py-0 group-data-drum:pr-1.5 group-data-drum:pl-3.5 group-data-drum:text-sm group-data-drum:font-medium group-data-drum:text-foreground data-lit:font-semibold data-lit:text-foreground max-md:group-data-drum:gap-1.5 max-md:group-data-drum:pl-1 max-md:group-data-drum:text-xs"
+            style={{ height: rowH, background: lit ? 'var(--c)' : undefined }}
           >
             {pitch % 12 === 0 || allNames || lit ? noteName(pitch) : ''}
           </span>

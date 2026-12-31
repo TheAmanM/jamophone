@@ -67,12 +67,15 @@ export function ExportDialog({ project, onClose }: { project: Project; onClose: 
       }}
       footer={
         <>
-          {wav && <p role="status">{progress || `${seconds} s · Stereo`}</p>}
+          {wav && (
+            <p className="m-0 min-w-0" role="status">
+              {progress || `${seconds} s · Stereo`}
+            </p>
+          )}
           <button
             type="button"
             data-primary={!progress ? '' : undefined}
-            data-ui={progress ? 'btn' : 'btn primary'}
-            className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-background px-4 py-0 font-medium whitespace-nowrap inset-ring inset-ring-input hover:enabled:bg-accent data-primary:bg-primary data-primary:text-primary-foreground data-primary:inset-ring-0 data-primary:hover:enabled:bg-primary/90"
+            className="inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-lg border-0 bg-background px-4 py-0 font-medium whitespace-nowrap text-foreground inset-ring inset-ring-input select-none hover:enabled:bg-accent disabled:cursor-default disabled:opacity-40 data-primary:bg-primary data-primary:text-primary-foreground data-primary:inset-ring-0 data-primary:hover:enabled:bg-primary/90"
             onClick={progress ? cancel : download}
           >
             {progress ? 'Cancel' : wav ? 'Download WAV' : 'Download project'}
@@ -80,7 +83,10 @@ export function ExportDialog({ project, onClose }: { project: Project; onClose: 
         </>
       }
     >
-      <fieldset className="mb-3.5 grid grid-cols-2 gap-2 max-md:grid-cols-1" disabled={!!progress}>
+      <fieldset
+        className="m-0 mb-3.5 grid min-w-0 list-none grid-cols-2 gap-2 border-0 p-0 max-md:grid-cols-1"
+        disabled={!!progress}
+      >
         <legend className="sr-only">File format</legend>
         {FORMATS.map((f) => (
           <label
@@ -89,7 +95,7 @@ export function ExportDialog({ project, onClose }: { project: Project; onClose: 
             className="group relative flex cursor-pointer items-center gap-3 rounded-xl p-3.5 inset-ring inset-ring-input hover:bg-accent has-checked:inset-ring-3 has-checked:inset-ring-foreground has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring has-focus-visible:outline-solid data-unready-set:cursor-default! data-unready-set:opacity-50"
           >
             <input
-              className="absolute top-0 right-0 bottom-0 left-0 m-0 size-full cursor-pointer opacity-0 group-data-unready-set:cursor-default!"
+              className="absolute top-0 right-0 bottom-0 left-0 m-0 size-full cursor-pointer opacity-0 select-text group-data-unready-set:cursor-default!"
               type="radio"
               name="format"
               disabled={f.disabled}
@@ -102,22 +108,31 @@ export function ExportDialog({ project, onClose }: { project: Project; onClose: 
             <f.icon className="group-data-unready-set:cursor-default!" size={20} aria-hidden />
             <span className="group-data-unready-set:cursor-default!">
               <strong className="font-medium group-data-unready-set:cursor-default!">{f.id}</strong>
-              <small className="block group-data-unready-set:cursor-default!">{f.about}</small>
+              <small className="block text-muted-foreground group-data-unready-set:cursor-default!">
+                {f.about}
+              </small>
             </span>
           </label>
         ))}
       </fieldset>
       {wav ? (
-        <fieldset className="flex min-h-12 items-center justify-between gap-5" disabled={!!progress}>
+        <fieldset
+          className="m-0 flex min-h-12 min-w-0 list-none items-center justify-between gap-5 border-0 p-0"
+          disabled={!!progress}
+        >
           <span>Loops</span>
           <Segmented label="Loops" options={LOOPS} value={loops} onChange={setLoops} />
         </fieldset>
       ) : (
-        <p className="mt-5 text-muted-foreground">
+        <p className="m-0 mt-5 min-w-0 text-muted-foreground">
           Choose “Import from file” in Jamophone to edit a separate copy of this project.
         </p>
       )}
-      {error && <p role="alert">{error}</p>}
+      {error && (
+        <p className="m-0 min-w-0" role="alert">
+          {error}
+        </p>
+      )}
     </Dialog>
   )
 }

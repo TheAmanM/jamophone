@@ -28,7 +28,7 @@ export function Projects() {
       <header className="flex h-16 flex-none items-center gap-4 border-0 border-b border-solid border-border bg-background pr-4 pl-3 max-sm:h-auto max-sm:py-2">
         <button
           type="button"
-          className="flex items-center gap-2 rounded-lg p-1.5 font-sans text-xl leading-none font-semibold hover:bg-accent"
+          className="flex cursor-pointer items-center gap-2 rounded-lg border-0 bg-background/0 p-1.5 font-sans text-xl leading-none font-semibold text-foreground select-none hover:bg-accent disabled:cursor-default disabled:opacity-40"
           onClick={() => go('welcome')}
           aria-label="Jamophone, welcome screen"
         >
@@ -40,7 +40,7 @@ export function Projects() {
           <OpenFileButton />
           <button
             type="button"
-            className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 font-medium whitespace-nowrap text-primary-foreground hover:enabled:bg-primary/90 max-md:px-2.5"
+            className="inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-lg border-0 bg-primary p-0 px-4 font-medium whitespace-nowrap text-primary-foreground select-none hover:enabled:bg-primary/90 disabled:cursor-default disabled:opacity-40 max-md:px-2.5"
             onClick={newProject}
           >
             <Plus size={17} aria-hidden />
@@ -50,11 +50,11 @@ export function Projects() {
       </header>
       <main className="mx-auto w-full max-w-7xl flex-1 overflow-auto px-7 pt-8 pb-16">
         <div className="mb-6 flex items-center gap-3.5 max-md:flex-wrap">
-          <h1 className="mr-auto text-4xl max-md:w-full">Projects</h1>
+          <h1 className="m-0 mr-auto min-w-0 text-4xl font-semibold max-md:w-full">Projects</h1>
           <label className="flex h-9 w-56 items-center gap-2 rounded-lg px-3 text-muted-foreground inset-ring inset-ring-input focus-within:inset-ring-2 focus-within:inset-ring-ring">
             <Search size={16} aria-hidden />
             <input
-              className="w-full border-0 bg-background/0 text-foreground placeholder:text-muted-foreground"
+              className="w-full border-0 bg-background/0 text-foreground select-text placeholder:text-muted-foreground"
               type="search"
               placeholder="Find a project"
               aria-label="Find a project"
@@ -72,12 +72,12 @@ export function Projects() {
             ]}
           />
         </div>
-        <p className="-mt-3 mb-6 text-muted-foreground">
+        <p className="m-0 -mt-3 mb-6 min-w-0 text-muted-foreground">
           <span role="status">{saveStatus}</span>
           {!!projects.length && (
             <button
               type="button"
-              className="rounded-md px-2 py-1.5 font-medium text-muted-foreground hover:enabled:bg-accent hover:enabled:text-accent-foreground"
+              className="cursor-pointer rounded-md border-0 bg-background/0 px-2 py-1.5 font-medium text-muted-foreground select-none hover:enabled:bg-accent hover:enabled:text-accent-foreground disabled:cursor-default disabled:opacity-40"
               onClick={() => openProject(project.id)}
             >
               Continue “{project.name}”
@@ -87,11 +87,11 @@ export function Projects() {
         {!projects.length ? (
           <div className="grid justify-items-center gap-4 py-24 text-center">
             <Illustration id="marimba" size={96} color={COLORS[1].hex} />
-            <h2 className="text-3xl">No projects yet</h2>
+            <h2 className="m-0 min-w-0 text-3xl font-semibold">No projects yet</h2>
             <div className="flex flex-wrap justify-center gap-2.5">
               <button
                 type="button"
-                className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 font-medium whitespace-nowrap text-primary-foreground hover:enabled:bg-primary/90"
+                className="inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-lg border-0 bg-primary p-0 px-4 font-medium whitespace-nowrap text-primary-foreground select-none hover:enabled:bg-primary/90 disabled:cursor-default disabled:opacity-40"
                 onClick={newProject}
               >
                 <Plus size={17} aria-hidden />
@@ -99,7 +99,7 @@ export function Projects() {
               </button>
               <button
                 type="button"
-                className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-background px-4 font-medium whitespace-nowrap inset-ring inset-ring-input hover:enabled:bg-accent"
+                className="inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-lg border-0 bg-background p-0 px-4 font-medium whitespace-nowrap text-foreground inset-ring inset-ring-input select-none hover:enabled:bg-accent disabled:cursor-default disabled:opacity-40"
                 onClick={openExample}
               >
                 Explore a sample project
@@ -107,7 +107,7 @@ export function Projects() {
             </div>
           </div>
         ) : shown.length ? (
-          <ul className="grid grid-cols-1 gap-x-7 gap-y-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <ul className="m-0 grid min-w-0 list-none grid-cols-1 gap-x-7 gap-y-8 border-0 p-0 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {shown.map((p) => (
               <Tile key={p.id} p={p} open={() => openProject(p.id)} />
             ))}
@@ -115,10 +115,10 @@ export function Projects() {
         ) : (
           <div className="grid justify-items-center gap-4 py-24 text-center">
             <Illustration id="maracas" size={88} color={COLORS[5].hex} />
-            <h2 className="text-3xl">No projects called “{query}”</h2>
+            <h2 className="m-0 min-w-0 text-3xl font-semibold">No projects called “{query}”</h2>
             <button
               type="button"
-              className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-background px-4 font-medium whitespace-nowrap inset-ring inset-ring-input hover:enabled:bg-accent"
+              className="inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-lg border-0 bg-background p-0 px-4 font-medium whitespace-nowrap text-foreground inset-ring inset-ring-input select-none hover:enabled:bg-accent disabled:cursor-default disabled:opacity-40"
               onClick={() => setQuery('')}
             >
               Clear search
@@ -136,7 +136,7 @@ function Tile({ p, open }: { p: Project; open: () => void }) {
     <li>
       <button
         type="button"
-        className="group block w-full rounded-lg"
+        className="group block w-full cursor-pointer rounded-lg border-0 bg-background/0 p-0 text-foreground select-none disabled:cursor-default disabled:opacity-40"
         onClick={open}
         aria-label={`Open ${p.name}`}
       >
@@ -154,20 +154,20 @@ function Tile({ p, open }: { p: Project; open: () => void }) {
           {p.layers.length ? (
             <Pattern layers={p.layers} bars={p.bars} maxRow={11} />
           ) : (
-            <em className="bg-background px-2.5">Empty project</em>
+            <em className="bg-background px-2.5 text-muted-foreground not-italic">Empty project</em>
           )}
         </span>
       </button>
       <div className="flex items-center gap-2 pt-2.5 pl-0.5">
         <div className="min-w-0 flex-1">
-          <h2 className="truncate text-lg">{p.name}</h2>
-          <p className="text-xs text-muted-foreground">{edited(p.editedAt)}</p>
+          <h2 className="m-0 min-w-0 truncate text-lg font-semibold">{p.name}</h2>
+          <p className="m-0 min-w-0 text-xs text-muted-foreground">{edited(p.editedAt)}</p>
         </div>
         <span className="flex gap-1.5">
           {p.layers.slice(0, 5).map((l) => (
             <Illustration key={l.id} id={l.instrument} size={24} color={l.color} />
           ))}
-          {p.layers.length > 5 && <small>+{p.layers.length - 5}</small>}
+          {p.layers.length > 5 && <small className="text-muted-foreground">+{p.layers.length - 5}</small>}
         </span>
         <Menu
           label={`Options for ${p.name}`}

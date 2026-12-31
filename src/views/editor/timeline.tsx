@@ -11,13 +11,13 @@ export const barBeat = (s: number) => `Bar ${Math.floor(s / 16) + 1}, beat ${Mat
 export function Playhead({
   transport,
   stepW,
-  className = 'pointer-events-none absolute top-0 bottom-0 z-4 w-0.5 bg-foreground will-change-transform',
-  'data-ui': part = 'playhead',
+  className = 'pointer-events-none absolute top-0 bottom-0 z-4 w-0.5 bg-foreground in-data-recording:bg-destructive will-change-transform',
+  cap = false,
 }: {
   transport: Transport
   stepW: number
   className?: string
-  'data-ui'?: string
+  cap?: boolean
 }) {
   const ref = useRef<HTMLDivElement>(null)
   useLayoutEffect(
@@ -27,7 +27,13 @@ export function Playhead({
       }),
     [transport, stepW],
   )
-  return <div data-ui={part} className={className} ref={ref} />
+  return (
+    <div
+      style={cap ? { clipPath: 'polygon(0 0,100% 0,100% 40%,0 100%)' } : { left: 'var(--side)' }}
+      className={className}
+      ref={ref}
+    />
+  )
 }
 
 export function Ruler({
@@ -126,7 +132,12 @@ export function Ruler({
             className="@container pointer-events-none absolute top-0 right-auto bottom-0 left-0 flex items-center border-0 border-l border-solid border-input"
             style={{ left, width: Math.round((b + 1) * 16 * stepW) - left }}
           >
-            <span className="ml-5 font-sans text-base leading-none font-semibold text-muted-foreground">
+            <span
+              style={
+                stepW * 16 < 40 ? { marginInline: 'auto', fontSize: 'clamp(10px,78cqi,16px)' } : undefined
+              }
+              className="ml-5 font-sans text-base leading-none font-semibold text-muted-foreground"
+            >
               {b + 1}
             </span>
             {[1, 2, 3].map((n) => (
@@ -138,8 +149,8 @@ export function Ruler({
       <Playhead
         transport={transport}
         stepW={stepW}
-        data-ui="cap"
-        className="absolute bottom-0 h-4 w-3.5 bg-foreground will-change-transform"
+        cap
+        className="absolute bottom-0 h-4 w-3.5 bg-foreground in-data-recording:bg-destructive will-change-transform"
       />
     </div>
   )

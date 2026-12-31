@@ -21,7 +21,7 @@ export const vars = (v: Record<string, string | number>) => v as CSSProperties
 
 export const Mark = ({ size = 26 }: { size?: number }) => (
   <img
-    className="in-data-brand:block"
+    className="in-data-brand:block in-data-welcome:max-md:size-12"
     src="/favicon.svg"
     width={size}
     height={size}
@@ -40,7 +40,7 @@ export function Keycap({ children, hint = false }: { children: string; hint?: bo
     <kbd
       data-key-hint={hint ? '' : undefined}
       data-ui={hint ? 'key-hint' : undefined}
-      className="inline-block min-w-6 rounded-sm bg-background px-2 py-0.5 text-center font-sans text-xs leading-snug font-medium text-foreground in-data-pads:absolute in-data-pads:top-2.5 in-data-pads:left-2.5 data-key-hint:pointer-events-none data-key-hint:absolute data-key-hint:-right-1.5 data-key-hint:-bottom-1.5 data-key-hint:z-1 data-key-hint:origin-bottom-right data-key-hint:scale-72 data-key-hint:whitespace-nowrap max-md:in-data-pads:static"
+      className="inset-ring inset-ring-input data-key-hint:pointer-coarse:hidden in-data-pads:pointer-coarse:hidden in-data-keyboard:pointer-coarse:hidden group-data-black:bg-foreground group-data-black:text-background group-data-down:translate-y-0.5 inline-block min-w-6 rounded-sm bg-background px-2 py-0.5 text-center font-sans text-xs leading-snug font-medium text-foreground in-data-pads:absolute in-data-pads:top-2.5 in-data-pads:left-2.5 data-key-hint:pointer-events-none data-key-hint:absolute data-key-hint:-right-1.5 data-key-hint:-bottom-1.5 data-key-hint:z-1 data-key-hint:origin-bottom-right data-key-hint:scale-72 data-key-hint:whitespace-nowrap max-md:in-data-pads:static"
       aria-hidden={hint || undefined}
     >
       {children}
@@ -59,10 +59,17 @@ export function TipButton({
   tip,
   keys,
   children,
+  className = '',
   ...props
 }: Omit<ComponentProps<'button'>, 'type'> & { tip: string; keys?: string }) {
   return (
-    <button type="button" {...props} data-tip={tipText(tip, keys)} aria-keyshortcuts={keys && ariaKeys(keys)}>
+    <button
+      className={`relative cursor-pointer border-0 bg-background/0 p-0 select-none disabled:cursor-default disabled:opacity-40 aria-pressed:hover:inset-ring-2 aria-pressed:hover:inset-ring-input in-data-mix:group-data-narrow:last:hidden ${className}`}
+      type="button"
+      {...props}
+      data-tip={tipText(tip, keys)}
+      aria-keyshortcuts={keys && ariaKeys(keys)}
+    >
       {children}
       <KeyHint keys={keys} />
     </button>
@@ -88,8 +95,7 @@ export function IconButton({
 }) {
   return (
     <TipButton
-      data-ui="icon-btn"
-      className="inline-grid size-9 flex-none place-items-center rounded-lg text-muted-foreground hover:enabled:not-aria-pressed:bg-accent hover:enabled:not-aria-pressed:text-accent-foreground in-data-octave:size-8 in-data-row-tools:size-8 aria-expanded:bg-accent aria-expanded:text-accent-foreground aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+      className="in-data-row-tools:group-data-narrow:first:hidden inline-grid size-9 flex-none place-items-center rounded-lg text-muted-foreground hover:enabled:not-aria-pressed:bg-accent hover:enabled:not-aria-pressed:text-accent-foreground in-data-octave:size-8 in-data-row-tools:size-8 aria-expanded:bg-accent aria-expanded:text-accent-foreground aria-pressed:bg-primary aria-pressed:text-primary-foreground"
       tip={label}
       keys={keys}
       aria-label={label}
@@ -126,8 +132,7 @@ export function OpenFileButton() {
     <>
       <button
         type="button"
-        data-ui="btn open-file"
-        className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-background px-4 py-0 font-medium whitespace-nowrap inset-ring inset-ring-input hover:enabled:bg-accent"
+        className="in-data-welcome:h-11 in-data-welcome:inset-ring-foreground inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-lg border-0 bg-background px-4 py-0 font-medium whitespace-nowrap text-foreground inset-ring inset-ring-input select-none hover:enabled:bg-accent disabled:cursor-default disabled:opacity-40"
         disabled={reading}
         onClick={() => input.current?.click()}
       >
@@ -135,6 +140,7 @@ export function OpenFileButton() {
         <span>{reading ? 'Opening…' : 'Import from file'}</span>
       </button>
       <input
+        className="select-text"
         hidden
         type="file"
         accept=".json,application/json"
@@ -173,10 +179,7 @@ export function Stepper({
     setDraft(null)
   }
   return (
-    <div
-      data-ui="stepper"
-      className="flex h-11 items-center rounded-lg px-1 py-0 inset-ring inset-ring-input transition-shadow duration-120 focus-within:inset-ring-2 focus-within:inset-ring-ring max-md:px-0.5 max-md:py-0"
-    >
+    <div className="flex h-11 items-center rounded-lg px-1 py-0 inset-ring inset-ring-input transition-shadow duration-120 focus-within:inset-ring-2 focus-within:inset-ring-ring max-md:px-0.5 max-md:py-0">
       <TipButton
         className="grid h-9 w-7 place-items-center rounded-md text-muted-foreground hover:enabled:bg-accent hover:enabled:text-accent-foreground max-md:w-6"
         tip={`Lower ${name}`}
@@ -188,20 +191,20 @@ export function Stepper({
         <Minus size={14} aria-hidden />
       </TipButton>
       <label
-        className="grid h-full min-w-16 cursor-text content-center justify-items-center gap-px leading-tight max-md:min-w-16"
+        className="relative grid h-full min-w-16 cursor-text content-center justify-items-center gap-px leading-tight max-md:min-w-16"
         htmlFor={id}
         data-tip={keys?.edit && tipText(`Type a ${name}`, keys.edit)}
       >
         <span className="first:text-xs first:text-muted-foreground">{label}</span>
         <span className="flex items-baseline gap-1 text-xs whitespace-nowrap text-muted-foreground first:text-xs first:text-muted-foreground max-md:gap-1">
           <input
-            className="border-0 bg-background/0 p-0 text-center text-base leading-tight font-semibold text-foreground tabular-nums caret-ring outline-none selection:bg-ring/20 selection:text-foreground"
+            className="border-0 bg-background/0 p-0 text-center text-base leading-tight font-semibold text-foreground tabular-nums caret-ring outline-none select-text selection:bg-ring/20 selection:text-foreground"
             id={id}
             ref={ref}
             aria-keyshortcuts={keys?.edit && ariaKeys(keys.edit)}
             inputMode="numeric"
             value={draft ?? value}
-            style={vars({ '--digits': Math.max(1, String(draft ?? value).length) })}
+            style={{ width: Math.max(1, String(draft ?? value).length) + 'ch' }}
             onChange={(e) => setDraft(e.target.value.replace(/\D/g, ''))}
             onFocus={(e) => e.target.select()}
             onBlur={commit}
@@ -258,15 +261,14 @@ export function Range({
   return (
     <input
       type="range"
-      data-ui="range"
-      className="m-0 h-5 w-full cursor-pointer appearance-none bg-background/0 in-data-vol:block in-data-zoom:w-24 max-xl:in-data-toolbar:in-data-zoom:hidden"
+      className="m-0 min-w-0 h-5 w-full cursor-pointer select-text in-data-footer:max-md:hidden in-data-vol:block in-data-zoom:w-24 max-xl:in-data-toolbar:in-data-zoom:hidden"
       aria-label={label}
       aria-valuetext={text}
       min={min}
       max={max}
       step={step}
       value={value}
-      style={vars({ '--v': `${((value - min) / (max - min)) * 100}%` })}
+      style={{ accentColor: 'var(--c, var(--color-foreground))' }}
       onChange={(e) => onChange(Number(e.target.value))}
     />
   )
@@ -292,7 +294,7 @@ export function Segmented<T extends string | number>({
   return (
     <fieldset
       data-ui="segmented"
-      className="inline-flex rounded-lg bg-muted p-1"
+      className="relative m-0 inline-flex min-w-0 list-none rounded-lg border-0 bg-muted p-0 p-1"
       data-tip={tip && tipText(tip, keys)}
       aria-keyshortcuts={keys && ariaKeys(keys)}
     >
@@ -304,7 +306,7 @@ export function Segmented<T extends string | number>({
           data-tip={o.tip && tipText(o.tip, o.keys)}
         >
           <input
-            className="peer absolute top-0 right-0 bottom-0 left-0 m-0 size-full cursor-pointer opacity-0"
+            className="peer absolute top-0 right-0 bottom-0 left-0 m-0 size-full cursor-pointer opacity-0 select-text"
             type="radio"
             name={name}
             aria-keyshortcuts={o.keys && ariaKeys(o.keys)}
@@ -340,10 +342,10 @@ export function Switch({
     <label className="flex min-h-12 cursor-pointer items-center justify-between gap-5">
       <span>
         {label}
-        {hint && <small className="block">{hint}</small>}
+        {hint && <small className="block text-muted-foreground">{hint}</small>}
       </span>
       <input
-        className="relative m-0 h-6 w-10 flex-none cursor-pointer appearance-none rounded-md bg-input transition-colors duration-150 before:absolute before:top-1 before:right-auto before:bottom-1 before:left-1 before:w-5 before:rounded-sm before:bg-background before:transition-transform before:duration-150 checked:bg-foreground checked:before:translate-x-4"
+        className="relative m-0 h-6 w-10 flex-none cursor-pointer appearance-none rounded-md bg-input transition-colors duration-150 select-text before:absolute before:top-1 before:right-auto before:bottom-1 before:left-1 before:w-5 before:rounded-sm before:bg-background before:transition-transform before:duration-150 checked:bg-foreground checked:before:translate-x-4"
         type="checkbox"
         role="switch"
         checked={checked}
@@ -361,14 +363,12 @@ export type MenuItem =
 export function Menu({
   label,
   className = 'inline-grid size-9 flex-none place-items-center rounded-lg text-muted-foreground hover:enabled:not-aria-pressed:bg-accent hover:enabled:not-aria-pressed:text-accent-foreground aria-expanded:bg-accent aria-expanded:text-accent-foreground aria-pressed:bg-primary aria-pressed:text-primary-foreground',
-  'data-ui': part = 'icon-btn',
   items,
   children,
   tip,
 }: {
   label: string
   className?: string
-  'data-ui'?: string
   items: MenuItem[]
   children: ReactNode
   tip?: boolean
@@ -419,8 +419,7 @@ export function Menu({
       <button
         ref={button}
         type="button"
-        data-ui={part}
-        className={className}
+        className={`relative cursor-pointer border-0 bg-background/0 p-0 select-none disabled:cursor-default disabled:opacity-40 ${className}`}
         aria-label={label}
         aria-haspopup="menu"
         aria-expanded={open}
@@ -438,8 +437,8 @@ export function Menu({
             ref={list}
             role="menu"
             aria-label={label}
-            data-ui="menu"
-            className="fixed z-100 min-w-52 overflow-auto rounded-xl bg-background p-1.5 shadow-lg ring-1 ring-border"
+            style={{ maxHeight: 'calc(100dvh - 1rem)' }}
+            className="fixed z-100 max-h-screen min-w-52 text-sm text-foreground **:box-border overflow-auto rounded-xl bg-background p-1.5 shadow-lg ring-1 ring-border"
             onKeyDown={(e) => {
               e.stopPropagation()
               if (e.key === 'Escape') {
@@ -466,8 +465,7 @@ export function Menu({
                   tabIndex={-1}
                   disabled={it.disabled}
                   data-danger={it.danger ? '' : undefined}
-                  data-ui={it.danger ? 'danger' : undefined}
-                  className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left focus-visible:bg-accent focus-visible:outline-none hover:enabled:bg-accent hover:enabled:outline-none data-danger:text-destructive"
+                  className="flex w-full cursor-pointer items-center gap-2.5 rounded-md border-0 bg-background/0 px-2.5 py-2 text-left text-foreground select-none focus-visible:bg-accent focus-visible:outline-none hover:enabled:bg-accent hover:enabled:outline-none disabled:cursor-default disabled:opacity-40 data-danger:text-destructive"
                   onClick={() => {
                     close()
                     it.onSelect()
@@ -493,7 +491,7 @@ export function Dialog({
   children,
   footer,
   className = '',
-  'data-ui': part = '',
+  size: part,
   style,
 }: {
   title: string
@@ -501,7 +499,7 @@ export function Dialog({
   children: ReactNode
   footer?: ReactNode
   className?: string
-  'data-ui'?: string
+  size?: 'wide' | 'side'
   style?: CSSProperties
 }) {
   const ref = useRef<HTMLDialogElement>(null)
@@ -517,8 +515,10 @@ export function Dialog({
   return (
     <dialog
       ref={ref}
-      data-ui={`dialog ${part}`}
-      className={`overflow-hidden rounded-2xl border-0 bg-background p-0 shadow-lg backdrop:bg-overlay/30 open:flex ${className}`}
+      data-wide={part === 'wide' ? '' : undefined}
+      data-side={part === 'side' ? '' : undefined}
+      data-default={!className && part !== 'wide' ? '' : undefined}
+      className={`data-default:w-lg data-wide:w-3xl data-side:h-11/12 data-side:backdrop:bg-overlay/10 text-foreground max-h-11/12 max-w-11/12 overflow-hidden rounded-2xl border-0 bg-background p-0 shadow-lg backdrop:bg-overlay/30 open:flex ${className}`}
       style={style}
       aria-labelledby={id}
       onCancel={(e) => {
@@ -529,9 +529,14 @@ export function Dialog({
         if (e.target === ref.current) onClose()
       }}
     >
-      <div data-ui="dialog-box" className="flex min-h-0 w-full flex-col">
+      <div className="flex min-h-0 w-full flex-col">
         <header className="flex items-center justify-between pt-5 pr-4 pb-2.5 pl-6">
-          <h2 className="text-2xl focus:outline-none" id={id} ref={heading} tabIndex={-1}>
+          <h2
+            className="m-0 min-w-0 text-2xl font-semibold focus:outline-none"
+            id={id}
+            ref={heading}
+            tabIndex={-1}
+          >
             {title}
           </h2>
           <IconButton icon={X} label="Close" onClick={onClose} />
@@ -569,7 +574,6 @@ export function Pattern({ layers, bars, maxRow = 7 }: { layers: Layer[]; bars: n
   const total = Math.max(1, notes.length + gap + drums.length)
   return (
     <div
-      data-ui="pattern"
       className="pointer-events-none relative flex size-full items-center in-data-silent:in-data-strip:opacity-25 in-data-silent:in-data-strip:saturate-60"
       aria-hidden="true"
     >

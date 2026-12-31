@@ -428,14 +428,14 @@ export function Grid({
         <div
           data-ui="hover-row"
           className="pointer-events-none absolute right-0 left-0 opacity-5"
-          style={{ top: (top - hover[0]) * rowH, height: rowH }}
+          style={{ background: layer.color, top: (top - hover[0]) * rowH, height: rowH }}
         />
       )}
       {hover && tool === 'draw' && !live && !layer.cells.has(cell(...hover)) && (
         <i
           data-ui="note"
           className="pointer-events-none absolute rounded-sm opacity-30 group-data-drum:rounded-md"
-          style={place(hover[0], snapped(hover[1]), drum ? 1 : snap)}
+          style={{ ...place(hover[0], snapped(hover[1]), drum ? 1 : snap), background: layer.color }}
         />
       )}
       {shadows.flatMap((l) =>
@@ -458,7 +458,7 @@ export function Grid({
           data-n={`${r.pitch}:${r.start}`}
           data-ui="note own"
           className="absolute rounded-sm group-data-drum:rounded-md group-data-tool-select:cursor-grab hover:group-data-tool-erase:opacity-50"
-          style={place(r.pitch, r.start, r.len)}
+          style={{ ...place(r.pitch, r.start, r.len), background: layer.color }}
         >
           {!drum &&
             tool !== 'erase' &&

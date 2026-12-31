@@ -26,23 +26,11 @@
     "Aqua": "#16bccb"
   },
   "mixes": [
-    "color-mix(in srgb, currentColor 15%, transparent)",
     "color-mix(in srgb, var(--c) 15%, var(--color-background))",
-    "color-mix(in srgb, var(--c) 20%, var(--color-background))",
     "color-mix(in srgb, var(--c) 40%, transparent)",
     "color-mix(in srgb, var(--c) 40%, var(--color-background))",
-    "color-mix(in srgb, var(--c) 5%, var(--color-background))",
-    "color-mix(in srgb, var(--c) 60%, var(--color-foreground))",
     "color-mix(in srgb, var(--c) 75%, var(--color-foreground))",
-    "color-mix(in srgb, var(--color-foreground) 80%, transparent)",
-    "color-mix(in srgb, var(--color-muted-foreground) 50%, transparent)",
-    "color-mix(in srgb, var(--color-overlay) 10%, transparent)",
-    "color-mix(in srgb, var(--color-overlay) 20%, transparent)",
-    "color-mix(in srgb, var(--color-overlay) 25%, transparent)",
-    "color-mix(in srgb, var(--color-overlay) 5%, transparent)",
-    "color-mix(in srgb, var(--color-overlay) 50%, transparent)",
-    "color-mix(in srgb, var(--color-overlay) 60%, transparent)",
-    "color-mix(in srgb, var(--color-overlay) 90%, transparent)"
+    "color-mix(in srgb, var(--color-muted-foreground) 50%, transparent)"
   ],
   "colors": {
     "#1373d6": {
@@ -162,7 +150,7 @@
       "scripts/tailwind/migrate.test.mjs": 1
     },
     "transparent": {
-      "src/styles.css": 20,
+      "src/views/Welcome.tsx": 3,
       "src/views/editor/Grid.tsx": 1,
       "src/views/editor/LayerView.tsx": 1,
       "src/views/editor/timeline.tsx": 1
