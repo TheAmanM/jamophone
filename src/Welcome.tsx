@@ -88,7 +88,7 @@ export function Welcome() {
         {example && (
           <button type="button" className="example" onClick={() => openProject(example.id)}>
             <span className="example-pattern"><Pattern layers={example.layers.filter((l) => l.instrument !== 'strings' && l.instrument !== 'drums')} bars={2} maxRow={9} /></span>
-            <span className="example-go"><strong>Play with an example</strong><small>Five instruments, four chords: B, G, C, Cm</small></span>
+            <span className="example-go"><strong>Play with an example</strong><small>Five instruments, four bars</small></span>
           </button>
         )}
         <div className="welcome-actions">

@@ -140,7 +140,7 @@ export function LayerView({ layer, width, height, view, onZoom, transport, live,
         <div className="canvas" style={{ width: side + gridW + EDGE - 1 }}>
           <div className="timeline">
             <div className="corner-cell" />
-            <Ruler transport={transport} bars={bars} gridW={gridW} stepW={stepW} chords={settings.chordNames ? project.chords : []} />
+            <Ruler transport={transport} bars={bars} gridW={gridW} stepW={stepW} />
           </div>
           <div className="sheet">
             <div className={`keys${drum ? ' drum' : ''}`} aria-hidden="true">

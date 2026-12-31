@@ -78,7 +78,6 @@ export interface Project {
   name: string
   bpm: number
   bars: number
-  chords: string[]
   layers: Layer[]
   edited: string
 }

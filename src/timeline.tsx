@@ -14,13 +14,15 @@ export interface Transport {
   playing: boolean
   toggle: () => void
   pos: RefObject<number>
+  /** Set while the playhead is being dragged, so playback waits for it. */
+  held: RefObject<boolean>
   seek: (step: number) => void
   subscribe: (fn: Listener) => () => void
 }
 
 export function useTransport(bpm: number, steps: number): Transport {
   const [playing, setPlaying] = useState(false)
-  const pos = useRef(0)
+  const pos = useRef(0), held = useRef(false)
   const listeners = useRef(new Set<Listener>())
   const emit = useCallback((struck: number | null) => listeners.current.forEach((fn) => fn(pos.current, struck)), [])
   const seek = useCallback((s: number) => { pos.current = Math.max(0, Math.min(steps - 0.01, s)); emit(null) }, [steps, emit])
@@ -33,6 +35,7 @@ export function useTransport(bpm: number, steps: number): Transport {
     let frame = 0, last = performance.now()
     if (Number.isInteger(pos.current)) emit(pos.current)
     const tick = (now: number) => {
+      if (held.current) { last = now; frame = requestAnimationFrame(tick); return }
       const before = Math.floor(pos.current)
       pos.current = (pos.current + (Math.max(0, now - last) / 1000) * (bpm / 60) * 4) % steps
       last = now
@@ -44,7 +47,7 @@ export function useTransport(bpm: number, steps: number): Transport {
     return () => cancelAnimationFrame(frame)
   }, [playing, bpm, steps, emit])
 
-  return useMemo(() => ({ playing, toggle, pos, seek, subscribe }), [playing, toggle, seek, subscribe])
+  return useMemo(() => ({ playing, toggle, pos, held, seek, subscribe }), [playing, toggle, seek, subscribe])
 }
 
 export const barBeat = (s: number) => `Bar ${Math.floor(s / 16) + 1}, beat ${Math.floor((s % 16) / 4) + 1}`
@@ -87,6 +90,7 @@ export function useTimeline({ view, onZoom, width, side, steps, rowH, transport,
   useEffect(() => {
     if (!live || !follow || !transport.playing) return
     return transport.subscribe((pos) => {
+      if (transport.held.current) return
       const el = scroller.current!
       if (el.scrollWidth <= el.clientWidth) return
       const x = pos * stepW
@@ -103,7 +107,7 @@ export function Playhead({ transport, stepW, className = 'playhead' }: { transpo
   return <div className={className} ref={ref} />
 }
 
-export function Ruler({ transport, bars, gridW, stepW, chords }: { transport: Transport; bars: number; gridW: number; stepW: number; chords: string[] }) {
+export function Ruler({ transport, bars, gridW, stepW }: { transport: Transport; bars: number; gridW: number; stepW: number }) {
   const ref = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => transport.subscribe((pos) => {
     const s = String(Math.floor(pos))
@@ -111,11 +115,34 @@ export function Ruler({ transport, bars, gridW, stepW, chords }: { transport: Tr
     ref.current!.setAttribute('aria-valuenow', s)
     ref.current!.setAttribute('aria-valuetext', barBeat(Number(s)))
   }), [transport])
-  const scrub = (e: React.PointerEvent) => transport.seek((e.clientX - ref.current!.getBoundingClientRect().left) / stepW)
+  /*
+   * Scrubbing follows the captured pointer wherever it goes. Held past either end of a
+   * zoomed-in view, it scrolls on, faster the further out the pointer is.
+   */
+  const latest = useRef(stepW)
+  latest.current = stepW
+  const x = useRef(0), frame = useRef(0)
+  const scrub = () => {
+    const el = ref.current!, view = el.closest('.scroller')!, box = view.getBoundingClientRect()
+    const left = box.left + el.offsetLeft, right = box.left + view.clientWidth
+    const past = x.current < left ? x.current - left : Math.max(0, x.current - right)
+    if (past) view.scrollLeft += Math.sign(past) * Math.min(40, 2 + Math.abs(past) / 5)
+    transport.seek((Math.max(left, Math.min(right, x.current)) - el.getBoundingClientRect().left) / latest.current)
+    frame.current = requestAnimationFrame(scrub)
+  }
+  const release = () => { cancelAnimationFrame(frame.current); transport.held.current = false }
+  useEffect(() => release, [])
   return (
     <div className="ruler" ref={ref} style={{ width: gridW }} role="slider" tabIndex={0} aria-label="Playhead" aria-valuemin={0} aria-valuemax={bars * STEPS_PER_BAR - 1} aria-valuenow={0}
-      onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); scrub(e) }}
-      onPointerMove={(e) => { if (e.buttons) scrub(e) }}
+      onPointerDown={(e) => {
+        if (e.button || !e.isPrimary) return
+        e.currentTarget.setPointerCapture(e.pointerId)
+        release()
+        transport.held.current = true
+        x.current = e.clientX
+        scrub()
+      }}
+      onPointerMove={(e) => { if (e.buttons) x.current = e.clientX; else release() /* let go where we couldn’t see it */ }} onPointerUp={release} onPointerCancel={release} onLostPointerCapture={release}
       onKeyDown={(e) => {
         const by = { ArrowLeft: -1, ArrowRight: 1, PageUp: 16, PageDown: -16 }[e.key]
         if (by) { e.preventDefault(); e.stopPropagation(); transport.seek(Math.floor(transport.pos.current) + by) }
@@ -123,7 +150,7 @@ export function Ruler({ transport, bars, gridW, stepW, chords }: { transport: Tr
       {Array.from({ length: bars }, (_, b) => {
         const left = Math.round(b * 16 * stepW)
         return <div key={b} className="bar" style={{ left, width: Math.round((b + 1) * 16 * stepW) - left }}>
-          <span>{b + 1}</span>{chords[b] && <strong>{chords[b]}</strong>}
+          <span>{b + 1}</span>
           {[1, 2, 3].map((n) => <i key={n} style={{ left: `${n * 25}%` }} />)}
         </div>
       })}

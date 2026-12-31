@@ -1,14 +1,16 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { ArrowDown, ArrowUp, Ellipsis, Eraser, GripVertical, Headphones, PencilLine, Plus, Redo2, SlidersHorizontal, Trash2, Undo2, Volume2, VolumeX } from 'lucide-react'
 import { useApp } from './app-state'
-import { STEPS_PER_BAR, toRuns, type Layer } from './model'
+import { STEPS_PER_BAR, nextColor, toRuns, type InstrumentId, type Layer } from './model'
 import { Illustration } from './Illustration'
 import { IconButton, Menu, Pattern, Range, vars } from './ui'
 import { ScreensMenu } from './ScreensMenu'
 import { ZoomControl } from './ZoomControl'
 import { EDGE, Playhead, RULER, Ruler, calm, hop, pulse, useKeys, useTimeline, type Transport, type ViewState } from './timeline'
 
-const ADD_ROW = 60
+/** The add section fills what is left under the layers, but never gets smaller than this. */
+const ADD_MIN = 164
+const BAND: InstrumentId[] = ['synth', 'trumpet', 'guitar', 'bongos', 'flute', 'bells', 'maracas']
 
 export function Arrangement({ width, height, view, onZoom, transport, live, activeId, setActiveId, openLayer, moving }: {
   width: number; height: number; view: ViewState; onZoom: () => void; transport: Transport; live: boolean
@@ -18,7 +20,8 @@ export function Arrangement({ width, height, view, onZoom, transport, live, acti
   const { layers, bars } = project
   const steps = bars * STEPS_PER_BAR
   const side = width < 860 ? 148 : 304
-  const rowH = Math.max(66, Math.min(112, Math.floor((height - RULER - ADD_ROW) / Math.max(1, layers.length)) - 1))
+  const rowH = Math.max(66, Math.min(112, Math.floor((height - RULER - ADD_MIN) / Math.max(1, layers.length)) - 1))
+  const roomy = height - RULER - layers.length * (rowH + 1) > 280
   const { scroller, gridW, stepW, setZoom, onScroll } = useTimeline({ view, onZoom, width, side, steps, rowH: rowH + 1, transport, follow: settings.follow, live })
   const anySolo = layers.some((l) => l.solo)
   const [said, setSaid] = useState('')
@@ -99,6 +102,7 @@ export function Arrangement({ width, height, view, onZoom, transport, live, acti
     scroller.current!.querySelector<HTMLElement>(`[data-layer="${l.id}"] .strip`)?.focus()
   }
   useKeys(live, (k, _, t) => {
+    if (k === 'mod+a') return () => {}
     const slider = t.matches('input, [role=slider]')
     if (k === 'escape' && drag) return () => dragUp(true)
     if (k === 'arrowup' || k === 'arrowdown') return slider ? undefined : () => choose(at + (k === 'arrowup' ? -1 : 1))
@@ -116,14 +120,14 @@ export function Arrangement({ width, height, view, onZoom, transport, live, acti
     <>
       <div className="scroller" ref={scroller} onScroll={onScroll} style={vars({ '--side': `${side}px`, '--row': `${rowH}px` })} data-narrow={side < 200 || undefined}
         onWheel={(e) => { if (e.ctrlKey) setZoom(view.zoom + (e.deltaY < 0 ? 0.25 : -0.25)) }}>
-        <div className="canvas" style={{ width: side + gridW + EDGE - 1 }}>
+        <div className="canvas filled" style={{ width: side + gridW + EDGE - 1 }}>
           <div className="timeline">
             <div className="corner-cell">
               <span>Layers</span>
               <IconButton icon={Undo2} label="Undo" keys="Ctrl+Z" disabled={!canUndo} onClick={undo} />
               <IconButton icon={Redo2} label="Redo" keys="Ctrl+Shift+Z" disabled={!canRedo} onClick={redo} />
             </div>
-            <Ruler transport={transport} bars={bars} gridW={gridW} stepW={stepW} chords={settings.chordNames ? project.chords : []} />
+            <Ruler transport={transport} bars={bars} gridW={gridW} stepW={stepW} />
           </div>
           <div className={`stack${drag ? ' sorting' : ''}`}>
             {layers.map((l, i) => (
@@ -135,7 +139,12 @@ export function Arrangement({ width, height, view, onZoom, transport, live, acti
             {layers.length > 0 && <Playhead transport={transport} stepW={stepW} />}
           </div>
           {layers.length ? (
-            <div className="add-row" style={{ height: ADD_ROW }}><button type="button" className="add-btn" onClick={() => openDialog('add-instrument')}><Plus size={18} aria-hidden /><span>Add instrument</span></button></div>
+            <div className={`add-section${roomy ? ' roomy' : ''}`} style={vars({ width, minHeight: ADD_MIN, '--c': nextColor(layers) })}>
+              <button type="button" onClick={() => openDialog('add-instrument')}>
+                <span className="add-band" aria-hidden="true">{BAND.map((id) => <span key={id}><Illustration id={id} size={roomy ? 100 : 64} /></span>)}</span>
+                <span className="add-label"><i><Plus size={20} strokeWidth={2.500} aria-hidden /></i>Add instrument</span>
+              </button>
+            </div>
           ) : (
             <div className="blank" style={{ width, minHeight: height - RULER }}>
               <div className="blank-band"><Illustration id="bongos" size={84} color="#ff5261" /><Illustration id="piano" size={108} color="#2999ff" /><Illustration id="guitar" size={100} color="#ff9322" /></div>

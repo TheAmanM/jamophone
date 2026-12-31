@@ -162,7 +162,6 @@ function AppSettings({ onClose }: Close) {
       <section className="settings"><h3>Editor</h3>
         <Switch label="Follow the playhead" hint="Scrolls along when zoomed in" checked={s.follow} onChange={(follow) => set({ follow })} />
         <Switch label="Name every key" hint="Otherwise only the Cs are named" checked={s.allNoteNames} onChange={(allNoteNames) => set({ allNoteNames })} />
-        <Switch label="Chord names in the timeline" checked={s.chordNames} onChange={(chordNames) => set({ chordNames })} />
         <Switch label="Instruments hop as they play" checked={s.hop} onChange={(hop) => set({ hop })} />
       </section>
     </Dialog>

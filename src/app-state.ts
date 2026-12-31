@@ -64,13 +64,12 @@ export interface Settings {
   previewNotes: boolean
   follow: boolean
   allNoteNames: boolean
-  chordNames: boolean
   hop: boolean
 }
 
 export const defaultSettings: Settings = {
   output: 'System default', metronome: false, countIn: false, previewNotes: true,
-  follow: true, allNoteNames: false, chordNames: true, hop: true,
+  follow: true, allNoteNames: false, hop: true,
 }
 
 export interface AppState {

@@ -137,7 +137,9 @@ export function Editor() {
 
   const live = !route.dialog
   return (
-    <div className="editor" onMouseDown={(e) => {
+    <div className="editor" onDragStart={(e) => e.preventDefault()} onMouseDown={(e) => {
+      /* A leftover text selection would otherwise be picked up and dragged like a picture. */
+      if (!(e.target as HTMLElement).closest('input, select')) getSelection()?.removeAllRanges()
       /* Mouse clicks leave focus alone, so Space keeps meaning play. Keyboard focus is untouched. */
       if ((e.target as HTMLElement).closest('button')) { e.preventDefault(); (document.activeElement as HTMLElement | null)?.blur() }
     }}>
