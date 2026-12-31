@@ -7,10 +7,10 @@ import { workspaceClasses } from './validate-workspace.mjs'
 import { prune } from './prune.mjs'
 
 const [command, ...args] = process.argv.slice(2)
-if (command === 'workspace') {
-  if (args.some((a) => a !== '--dry-run')) throw Error('workspace accepts only --dry-run')
-  const { workspace } = await import('./workspace.mjs')
-  await workspace(args.includes('--dry-run'))
+if (command === 'workspace' || command === 'refine') {
+  if (args.some((a) => a !== '--dry-run')) throw Error(command + ' accepts only --dry-run')
+  const { [command]: run } = await import(`./${command}.mjs`)
+  await run(args.includes('--dry-run'))
   process.exit(0)
 }
 const flags = args.filter((a) => a.startsWith('--'))

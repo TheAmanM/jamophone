@@ -345,3 +345,41 @@ test('validate defaults, forwarded component props and state utilities', async (
     assert.throws(() => workspaceClasses(code.replace('bg-accent', value)))
   assert.throws(() => workspaceClasses('<div className={getClasses()}/>'))
 })
+
+test('refine moves scoped declarations while retaining runtime hooks and geometry', async () => {
+  const { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync } = await import('node:fs')
+  const { tmpdir } = await import('node:os')
+  const { join } = await import('node:path')
+  const { fileURLToPath } = await import('node:url')
+  const { execFileSync } = await import('node:child_process')
+  const cwd = mkdtempSync(join(tmpdir(), 'tailwind-refine-'))
+  const run = (...flags) =>
+    execFileSync(
+      process.execPath,
+      [fileURLToPath(new URL('./cli.mjs', import.meta.url)), 'refine', ...flags],
+      { cwd, encoding: 'utf8' },
+    )
+  try {
+    mkdirSync(join(cwd, 'src'))
+    const css = join(cwd, 'src/styles.css'),
+      view = join(cwd, 'src/View.tsx')
+    const original =
+      '@layer states { [data-ui~="panel"] {width: var(--side); display:flex} [data-ui~="live"] span {opacity:.5} [data-ui~="child"] {font-weight:500} }'
+    writeFileSync(css, original)
+    writeFileSync(
+      view,
+      'const item = <div data-ui={`panel${playing ? " live" : ""}`}><span data-ui="child">Item</span></div>; document.querySelector(\'[data-ui~="child"]\')',
+    )
+    run('--dry-run')
+    assert.equal(readFileSync(css, 'utf8'), original)
+    run()
+    const output = readFileSync(view, 'utf8')
+    assert.match(output, /group-data-live:opacity-50/)
+    assert.match(output, /data-ui="child"/)
+    assert.match(output, /font-medium/)
+    assert.match(readFileSync(css, 'utf8'), /width: var\(--side\)/)
+    assert.equal(run('--dry-run'), '')
+  } finally {
+    rmSync(cwd, { recursive: true, force: true })
+  }
+})

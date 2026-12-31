@@ -35,3 +35,9 @@ The theme exposes 14 semantic UI roles. Only their definitions reference Tailwin
 Run `npm run colors:check` to verify the checked-in inventory. It covers CSS variables, layer colors, mixes, literal counts per file, test fixtures, migration inputs and PNG pixel counts and hashes. Imported project data and runtime user values are outside this static check.
 
 For intentional changes, compare `node scripts/color-inventory.mjs --json` with the lock before replacing it. The build never rewrites the lock. Use `node scripts/color-inventory.mjs --pixels` to inspect PNG colors and frequencies.
+
+## Refining scoped styles
+
+Run `npm run migrate:tailwind -- refine --dry-run` after the workspace pass to list proposed changes. Run `npm run migrate:tailwind -- refine` on a clean working tree to apply them. This pass uses the current TSX and CSS files, without a local replay snapshot.
+
+The pass follows static component roots, converts supported declarations and state variants, and keeps selectors used by application code and tests. Inspect the diff for cascade changes, particularly at component boundaries. Browser-specific controls, content-dependent geometry, animation and instrument paint can still require scoped rules. Review the color inventory diff if a conversion retires an explicit mix. Repeat the dry run to check that no further edits are proposed.
