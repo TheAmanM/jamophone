@@ -1,10 +1,11 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ComponentProps, type CSSProperties, type ReactNode, type Ref } from 'react'
 import { createPortal } from 'react-dom'
 import { FolderOpen, Minus, Plus, X, type LucideIcon } from 'lucide-react'
 import { instrumentOf, STEPS_PER_BAR, type Layer } from '../model'
 import { musicalEvents } from '../notes'
 import { useApp } from '../app-state'
 import { readProjectFile } from '../project-file'
+import { ariaKeys, compact, readable } from '../shortcuts'
 
 export const vars = (v: Record<string, string | number>) => v as CSSProperties
 
@@ -12,13 +13,35 @@ export const Mark = ({ size = 26 }: { size?: number }) => <img src="/favicon.svg
 
 /* ---------- Buttons ---------- */
 
+/** A tooltip that ends with the shortcut, if there is one. */
+export const tipText = (tip: string, keys?: string) => (keys ? `${tip}  ${readable(keys)}` : tip)
+
+export function Keycap({ children, hint = false }: { children: string; hint?: boolean }) {
+  return <kbd className={hint ? 'key-hint' : undefined} aria-hidden={hint || undefined}>{children}</kbd>
+}
+
+/** A tiny keycap over the corner of a control. Its parent needs a position. */
+export function KeyHint({ keys }: { keys?: string }) {
+  const { settings } = useApp()
+  return keys && settings.shortcutHints ? <Keycap hint>{compact(keys)}</Keycap> : null
+}
+
+/** A button with a tooltip. Given shortcut keys, it teaches them in the tooltip and a keycap. */
+export function TipButton({ tip, keys, children, ...props }: Omit<ComponentProps<'button'>, 'type'> & { tip: string; keys?: string }) {
+  return (
+    <button type="button" {...props} data-tip={tipText(tip, keys)} aria-keyshortcuts={keys && ariaKeys(keys)}>
+      {children}<KeyHint keys={keys} />
+    </button>
+  )
+}
+
 export function IconButton({ icon: Icon, label, keys, pressed, onClick, disabled, size = 18 }: {
   icon: LucideIcon; label: string; keys?: string; pressed?: boolean; onClick: () => void; disabled?: boolean; size?: number
 }) {
   return (
-    <button type="button" className="icon-btn" aria-label={label} aria-pressed={pressed} disabled={disabled} onClick={onClick} data-tip={keys ? `${label}  ${keys}` : label}>
+    <TipButton className="icon-btn" tip={label} keys={keys} aria-label={label} aria-pressed={pressed} disabled={disabled} onClick={onClick}>
       <Icon size={size} aria-hidden />
-    </button>
+    </TipButton>
   )
 }
 
@@ -50,28 +73,30 @@ export function OpenFileButton() {
   </>
 }
 
-export function Stepper({ label, unit, value, min, max, onChange }: {
+export function Stepper({ label, unit, value, min, max, onChange, keys, ref }: {
   label: string; unit: string; value: number; min: number; max: number; onChange: (n: number) => void
+  keys?: { lower: string; raise: string; edit?: string }; ref?: Ref<HTMLInputElement>
 }) {
   const [draft, setDraft] = useState<string | null>(null)
-  const id = useId()
+  const id = useId(), name = label.toLowerCase()
   const set = (n: number) => onChange(Math.min(max, Math.max(min, Math.round(n) || min)))
   const commit = () => { if (draft !== null) set(Number(draft)); setDraft(null) }
   return (
     <div className="stepper">
-      <button type="button" aria-label={`Lower ${label.toLowerCase()}`} disabled={value <= min} onClick={() => set(value - 1)}><Minus size={14} aria-hidden /></button>
-      <label htmlFor={id}>
+      <TipButton tip={`Lower ${name}`} keys={keys?.lower} aria-label={`Lower ${name}`} disabled={value <= min} onClick={() => set(value - 1)}><Minus size={14} aria-hidden /></TipButton>
+      <label htmlFor={id} data-tip={keys?.edit && tipText(`Type a ${name}`, keys.edit)}>
         <span>{label}</span>
         <span className="stepper-value">
-          <input id={id} inputMode="numeric" value={draft ?? value} style={vars({ '--digits': Math.max(1, String(draft ?? value).length) })} onChange={(e) => setDraft(e.target.value.replace(/\D/g, ''))} onFocus={(e) => e.target.select()} onBlur={commit}
+          <input id={id} ref={ref} aria-keyshortcuts={keys?.edit && ariaKeys(keys.edit)} inputMode="numeric" value={draft ?? value} style={vars({ '--digits': Math.max(1, String(draft ?? value).length) })} onChange={(e) => setDraft(e.target.value.replace(/\D/g, ''))} onFocus={(e) => e.target.select()} onBlur={commit}
             onKeyDown={(e) => {
               if (e.key === 'Enter') e.currentTarget.blur()
               if (e.key === 'Escape') { e.stopPropagation(); e.currentTarget.value = String(value); setDraft(null); requestAnimationFrame(() => (document.activeElement as HTMLElement | null)?.blur()) }
               if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); setDraft(null); set(value + (e.key === 'ArrowUp' ? 1 : -1)) }
             }} /><span>{unit}</span>
         </span>
+        <KeyHint keys={keys?.edit} />
       </label>
-      <button type="button" aria-label={`Raise ${label.toLowerCase()}`} disabled={value >= max} onClick={() => set(value + 1)}><Plus size={14} aria-hidden /></button>
+      <TipButton tip={`Raise ${name}`} keys={keys?.raise} aria-label={`Raise ${name}`} disabled={value >= max} onClick={() => set(value + 1)}><Plus size={14} aria-hidden /></TipButton>
     </div>
   )
 }
@@ -85,16 +110,19 @@ export function Range({ label, value, min = 0, max = 100, step = 1, onChange, te
   )
 }
 
-export function Segmented<T extends string | number>({ label, options, value, onChange }: {
-  label: string; options: { value: T; label: string; color?: string }[]; value: T; onChange: (v: T) => void
+export function Segmented<T extends string | number>({ label, options, value, onChange, tip, keys }: {
+  label: string; options: { value: T; label: string; color?: string; tip?: string; keys?: string }[]; value: T; onChange: (v: T) => void
+  /** Keys that switch between the options. An option can have its own keys instead. */
+  tip?: string; keys?: string
 }) {
   const name = useId()
   return (
-    <fieldset className="segmented">
+    <fieldset className="segmented" data-tip={tip && tipText(tip, keys)} aria-keyshortcuts={keys && ariaKeys(keys)}>
       <legend className="sr-only">{label}</legend>
       {options.map((o) => (
-        <label key={o.value}><input type="radio" name={name} checked={o.value === value} onChange={() => onChange(o.value)} /><span>{o.color && <i className="family-dot" style={{ background: o.color }} />}{o.label}</span></label>
+        <label key={o.value} data-tip={o.tip && tipText(o.tip, o.keys)}><input type="radio" name={name} aria-keyshortcuts={o.keys && ariaKeys(o.keys)} checked={o.value === value} onChange={() => onChange(o.value)} /><span>{o.color && <i className="family-dot" style={{ background: o.color }} />}{o.label}</span><KeyHint keys={o.keys} /></label>
       ))}
+      <KeyHint keys={keys} />
     </fieldset>
   )
 }

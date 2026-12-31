@@ -58,10 +58,7 @@ export function useTimeline({ view, onZoom, width, side, steps, rowH, transport,
     })
   }, [live, follow, transport, stepW, side])
 
-  const zoomKeys = {
-    '+': () => setZoom(zoom + 0.5), '=': () => setZoom(zoom + 0.5),
-    '-': () => setZoom(zoom - 0.5), '0': () => setZoom(1),
-  }
+  const zoomKeys = { zoomIn: () => setZoom(zoom + 0.5), zoomOut: () => setZoom(zoom - 0.5), zoomFit: () => setZoom(1) }
   const onWheel = (event: React.WheelEvent) => {
     if (event.ctrlKey) setZoom(zoom + (event.deltaY < 0 ? 0.25 : -0.25))
   }

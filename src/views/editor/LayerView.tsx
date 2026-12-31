@@ -4,21 +4,27 @@ import { useApp } from '../../app-state'
 import { HIGHEST, STEPS_PER_BAR, instrumentOf, isBlackKey, isDrum, noteName, pitchOf, pitchRange, type Layer } from '../../model'
 import type { Phrase } from '../../note-edits'
 import { toRuns } from '../../notes'
+import { ariaKeys, keysFor, type ShortcutId } from '../../shortcuts'
 import { useJamState, type Jam } from '../../hooks/useJam'
-import { Deck, LiveNotes, deckHeight, homeOctave, plays, shortcut, zoneMiddle } from './Deck'
+import { Deck, LiveNotes, deckHeight, homeOctave, zoneMiddle } from './Deck'
 import { DrumPiece, Illustration } from '../../components/Illustration'
 import { Grid, type Tool } from './Grid'
-import { IconButton, Segmented, vars } from '../../components/ui'
+import { IconButton, KeyHint, Segmented, TipButton, tipText, vars } from '../../components/ui'
 import { ZoomControl } from '../../components/ZoomControl'
-import { useKeys } from '../../hooks/useKeys'
+import { useShortcuts } from '../../hooks/useKeys'
 import { EDGE, useTimeline, ViewState } from '../../hooks/useTimeline'
 import { Playhead, RULER, Ruler, calm, hop, pulse, type Transport } from './timeline'
 
 const TOOLBAR = 48
 const TOOLS = [
-  { id: 'draw' as Tool, label: 'Draw', keys: 'D', icon: Pencil },
-  { id: 'select' as Tool, label: 'Select', keys: 'V', icon: BoxSelect },
-  { id: 'erase' as Tool, label: 'Erase', keys: 'E', icon: Eraser },
+  { id: 'draw', label: 'Draw', icon: Pencil },
+  { id: 'select', label: 'Select', icon: BoxSelect },
+  { id: 'erase', label: 'Erase', icon: Eraser },
+] as const
+const SIZES: { value: number; label: string; tip: string; keys: ShortcutId }[] = [
+  { value: 4, label: '1/4', tip: 'Quarter notes', keys: 'quarter' },
+  { value: 2, label: '1/8', tip: 'Eighth notes', keys: 'eighth' },
+  { value: 1, label: '1/16', tip: 'Sixteenth notes', keys: 'sixteenth' },
 ]
 export type Scope = 'layer' | 'all'
 
@@ -106,34 +112,36 @@ export function LayerView({ layer, width, height, view, onZoom, transport, jam, 
   }, [live, transport, scope, starts, layer.id, settings.hop, heard, moving, scroller])
 
   const choose = (tool: Tool) => setDesk({ tool })
-  useKeys(live, (k, e) => {
-    if (!e.shiftKey && plays(layer, e.code)) return
-    return ({
-      d: () => choose('draw'), v: () => choose('select'), e: () => choose('erase'),
-      g: () => setDesk({ ghosts: !ghosts }), l: () => setDesk({ scope: scope === 'all' ? 'layer' : 'all' }),
-      m: () => patchLayer(layer.id, { mute: !layer.mute }), s: () => patchLayer(layer.id, { solo: !layer.solo }),
-      ...zoomKeys,
-    } as Record<string, () => void>)[k]
-  })
+  const at = layers.indexOf(layer), previous = at > 0 ? layers[at - 1] : undefined, next = layers[at + 1] as Layer | undefined
+  const switchKeys = (l: Layer) => (l === previous ? keysFor('previousLayer', layer) : l === next ? keysFor('nextLayer', layer) : undefined)
+  useShortcuts(live, () => ({
+    draw: () => choose('draw'), select: () => choose('select'), erase: () => choose('erase'),
+    quarter: () => setDesk({ snap: 4 }), eighth: () => setDesk({ snap: 2 }), sixteenth: () => setDesk({ snap: 1 }),
+    ghosts: () => setDesk({ ghosts: !ghosts }), scope: () => setDesk({ scope: scope === 'all' ? 'layer' : 'all' }),
+    mute: () => patchLayer(layer.id, { mute: !layer.mute }), solo: () => patchLayer(layer.id, { solo: !layer.solo }),
+    previousLayer: previous && (() => onSwitch(previous.id)), nextLayer: next && (() => onSwitch(next.id)),
+    ...zoomKeys,
+  }), layer)
 
   return (
     <>
       <div className="toolbar">
-        <div className="toolset" role="group" aria-label="Tools">{TOOLS.map((t) => <IconButton key={t.id} icon={t.icon} label={t.label} keys={shortcut(layer, t.keys)} pressed={tool === t.id} onClick={() => choose(t.id)} />)}</div>
-        <div className="snap"><span>Note size</span><Segmented label="Note size" value={snap} onChange={(n) => setDesk({ snap: n })} options={[{ value: 4, label: '1/4' }, { value: 2, label: '1/8' }, { value: 1, label: '1/16' }]} /></div>
-        <div className="toolset">
-          <IconButton icon={Undo2} label="Undo" keys="Ctrl+Z" disabled={!canUndo} onClick={undo} />
-          <IconButton icon={Redo2} label="Redo" keys="Ctrl+Shift+Z" disabled={!canRedo} onClick={redo} />
+        <div className="toolset" role="group" aria-label="Tools">{TOOLS.map((t) => <IconButton key={t.id} icon={t.icon} label={t.label} keys={keysFor(t.id, layer)} pressed={tool === t.id} onClick={() => choose(t.id)} />)}</div>
+        <div className="snap"><span>Note size</span><Segmented label="Note size" value={snap} onChange={(n) => setDesk({ snap: n })} options={SIZES.map((s) => ({ ...s, keys: keysFor(s.keys, layer) }))} /></div>
+        <div className="toolset history">
+          <IconButton icon={Undo2} label="Undo" keys={keysFor('undo', layer)} disabled={!canUndo} onClick={undo} />
+          <IconButton icon={Redo2} label="Redo" keys={keysFor('redo', layer)} disabled={!canRedo} onClick={redo} />
         </div>
         <div className="scope">
           <span>Play</span>
-          <Segmented label="What plays" value={scope} onChange={(v) => setDesk({ scope: v })} options={[{ value: 'layer', label: 'Layer' }, { value: 'all', label: 'All' }]} />
-          <div className="band" ref={band}>{others.map((l) => (
-            <button key={l.id} type="button" className={scope === 'all' && heard(l) ? 'on' : undefined} aria-label={`Switch to ${l.name}`} title={`Switch to ${l.name}`} onClick={() => onSwitch(l.id)}><span data-band={l.id}><Illustration id={l.instrument} size={26} color={l.color} /></span></button>
-          ))}</div>
+          <Segmented label="What plays" tip="Play this layer or all of them" keys={keysFor('scope', layer)} value={scope} onChange={(v) => setDesk({ scope: v })} options={[{ value: 'layer', label: 'Layer' }, { value: 'all', label: 'All' }]} />
+          <div className="band" ref={band}>{others.map((l) => {
+            const keys = switchKeys(l)
+            return <button key={l.id} type="button" className={scope === 'all' && heard(l) ? 'on' : undefined} aria-label={`Switch to ${l.name}`} title={tipText(`Switch to ${l.name}`, keys)} aria-keyshortcuts={keys && ariaKeys(keys)} onClick={() => onSwitch(l.id)}><span data-band={l.id}><Illustration id={l.instrument} size={26} color={l.color} /></span><KeyHint keys={keys} /></button>
+          })}</div>
         </div>
         <div className="zoom">
-          <button type="button" className="ghost-btn" aria-pressed={ghosts && !drum} disabled={drum} data-tip={drum ? 'Drums have no pitches to compare' : `Show other layers in gray  ${shortcut(layer, 'G')}`} onClick={() => setDesk({ ghosts: !ghosts })}><Ghost size={16} aria-hidden /><span>Ghost notes</span></button>
+          <TipButton className="ghost-btn" aria-pressed={ghosts && !drum} disabled={drum} tip={drum ? 'Drums have no pitches to compare' : 'Show other layers in gray'} keys={drum ? undefined : keysFor('ghosts', layer)} onClick={() => setDesk({ ghosts: !ghosts })}><Ghost size={16} aria-hidden /><span>Ghost notes</span></TipButton>
           <ZoomControl zoom={zoom} setZoom={setZoom} />
         </div>
       </div>

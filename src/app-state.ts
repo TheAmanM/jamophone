@@ -80,11 +80,13 @@ export interface Settings {
   output: string
   /** Show the playable keyboard or pads under an open layer. */
   deck: boolean
+  /** Show small keycaps on buttons that have a keyboard shortcut. */
+  shortcutHints: boolean
 }
 
 export const defaultSettings: Settings = {
   follow: true, allNoteNames: false, hop: true, master: 100, preview: false,
-  metronome: false, countIn: false, output: '', deck: true,
+  metronome: false, countIn: false, output: '', deck: true, shortcutHints: true,
 }
 
 export interface AppState {

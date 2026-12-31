@@ -182,37 +182,37 @@ export function Grid({ layer, bars, rowH, gridW, tool, snap, ghosts, onHover, on
     onSelectTool()
     commit(edit, edit.picked)
   }
-  useKeys(active, (k, e, t) => {
-    if (k === 'escape' && e.repeat) return
-    if (k === 'escape' && onCancelRecording) return () => {
+  useKeys(active, (is, e, t) => {
+    if (is('back') && e.repeat) return
+    if (is('back') && onCancelRecording) return () => {
       cancel()
       setSelection(null)
       onCancelRecording()
     }
-    if (drag.current) return k === 'escape' ? cancel : undefined
-    if (k === 'escape') return selection ? () => setSelection(null) : onBack
-    if (k === 'mod+a') return () => {
+    if (drag.current) return is('back') ? cancel : undefined
+    if (is('back')) return selection ? () => setSelection(null) : onBack
+    if (is('selectAll')) return () => {
       onSelectTool()
       const all = new Set([...layer.cells].filter(c => stepOf(c) < steps))
       setSelection(all.size ? all : null)
     }
-    if (k === 'mod+v' && clipboard) return () => paste(clipboard, cursor[1])
+    if (is('paste') && clipboard) return () => paste(clipboard, cursor[1])
     if (!selection) return
-    if (k === 'delete' || k === 'backspace') return () => commit(removeCells(layer, selection))
-    if (k === 'mod+c') return () => {
+    if (is('remove')) return () => commit(removeCells(layer, selection))
+    if (is('copy')) return () => {
       onCopy(copyPhrase(layer, selection))
       toast(`Copied notes. Paste at the grid cursor with ${e.metaKey ? '⌘' : 'Ctrl'}+V.`)
     }
-    if (k === 'mod+d') return () => {
+    if (is('duplicate')) return () => {
       if (e.repeat) return
       const phrase = copyPhrase(layer, selection)
       const start = Math.ceil(phrase.end / snap) * snap
       if (start + phrase.end - phrase.start > steps) { toast('No room to duplicate after these notes.'); return }
       paste(phrase, start)
     }
-    if (t.matches('input, [role=slider]')) return
-    const arrows: Record<string, [number, number]> = { arrowleft: [-snap, 0], arrowright: [snap, 0], arrowup: [0, 1], arrowdown: [0, -1] }
-    const by = arrows[k.replace(/^alt\+/, '')]
+    if (e.ctrlKey || e.metaKey || t.matches('input, [role=slider]')) return
+    const arrows: Record<string, [number, number]> = { ArrowLeft: [-snap, 0], ArrowRight: [snap, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }
+    const by = arrows[e.key]
     if (!by || (e.altKey && !e.shiftKey)) return
     return () => {
       if (e.shiftKey && by[0]) {

@@ -1,5 +1,5 @@
 import {
-  HIGHEST, INSTRUMENTS, LOWEST, MAX_BARS, STEPS_PER_BAR, pitchOf, stepOf,
+  HIGHEST, INSTRUMENTS, LOWEST, MAX_BARS, MAX_BPM, MIN_BPM, STEPS_PER_BAR, pitchOf, stepOf,
   type Layer, type Project, type Sound,
 } from './model'
 
@@ -90,7 +90,7 @@ export function decodeProject(document: unknown, options?: { checkLayers: (count
   const layers = project.layers.map((layer) => decodeLayer(layer, version))
   check(new Set(layers.map((layer) => layer.id)).size === layers.length)
   return {
-    id: id(project.id), name: name(project.name), bpm: integer(project.bpm, 40, 220),
+    id: id(project.id), name: name(project.name), bpm: integer(project.bpm, MIN_BPM, MAX_BPM),
     bars: integer(project.bars, 1, MAX_BARS), layers,
     editedAt: project.editedAt === undefined ? undefined : integer(project.editedAt, 0, Number.MAX_SAFE_INTEGER),
   }

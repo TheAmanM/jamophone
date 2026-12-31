@@ -41,4 +41,5 @@ The build runs `npm run lint` on the application and Vite config, then `npm run 
 - `src/views/` contains the welcome screen, project library, and editor. Editor-only UI stays in `views/editor/`.
 - `src/components/` holds shared controls and artwork. Modal flows live in `src/dialogs/`.
 - `src/hooks/` holds keyboard shortcuts, timeline behavior, recording sessions, and persistence.
+- `src/shortcuts.ts` defines every keyboard shortcut once, for the handlers, button hints, tooltips and help.
 - `src/audio/` contains playback, synthesis, mixing, device routing, and export.

@@ -3,10 +3,11 @@ import { ArrowDown, ArrowUp, Ellipsis, Eraser, GripVertical, Headphones, PencilL
 import { useApp } from '../../app-state'
 import { STEPS_PER_BAR, stepOf, type InstrumentId, type Layer } from '../../model'
 import { removeCells, toRuns } from '../../notes'
+import { keysFor, readable } from '../../shortcuts'
 import { Illustration } from '../../components/Illustration'
-import { IconButton, Menu, Pattern, Range, vars } from '../../components/ui'
+import { IconButton, Menu, Pattern, Range, TipButton, vars } from '../../components/ui'
 import { ZoomControl } from '../../components/ZoomControl'
-import { useKeys } from '../../hooks/useKeys'
+import { useKeys, useShortcuts } from '../../hooks/useKeys'
 import { EDGE, useTimeline, type ViewState } from '../../hooks/useTimeline'
 import { Playhead, RULER, Ruler, calm, hop, pulse, type Transport } from './timeline'
 
@@ -30,7 +31,7 @@ function AddInstrument({ width, empty, roomy }: { width: number; empty: boolean;
         <h2>Choose your first instrument</h2>
         <p>Then open its layer to draw notes on the grid.</p>
       </>}
-      <button type="button" className="btn primary big" onClick={() => openDialog('add-instrument')}><Plus size={18} aria-hidden />Add instrument</button>
+      <TipButton className="btn primary big" tip="Choose an instrument" keys={keysFor('addInstrument')} onClick={() => openDialog('add-instrument')}><Plus size={18} aria-hidden />Add instrument</TipButton>
     </div>
   )
 }
@@ -124,19 +125,19 @@ export function Arrangement({ width, height, view, onZoom, transport, live, acti
     setActiveId(l.id)
     scroller.current!.querySelector<HTMLElement>(`[data-layer="${l.id}"] .strip`)?.focus()
   }
-  useKeys(live, (k, _, t) => {
-    if (k === 'mod+a') return () => {}
+  useKeys(live, (is) => is('selectAll') ? () => {} : is('back') && drag ? () => dragUp(true) : undefined)
+  useShortcuts(live, (t) => {
     const slider = t.matches('input, [role=slider]')
-    if (k === 'escape' && drag) return () => dragUp(true)
-    if (k === 'arrowup' || k === 'arrowdown') return slider ? undefined : () => choose(at + (k === 'arrowup' ? -1 : 1))
-    if ((k === 'alt+arrowup' || k === 'alt+arrowdown') && active) return () => moveTo(active.id, at + (k === 'alt+arrowup' ? -1 : 1))
-    if (k === 'enter' && active && !t.matches('button, input')) return () => openLayer(active.id)
-    return ({
-      m: () => active && patchLayer(active.id, { mute: !active.mute }),
-      s: () => active && patchLayer(active.id, { solo: !active.solo }),
-      a: () => openDialog('add-instrument'),
+    return {
+      previousRow: slider ? undefined : () => choose(at - 1), nextRow: slider ? undefined : () => choose(at + 1),
+      addInstrument: () => openDialog('add-instrument'),
+      ...(active && {
+        moveUp: () => moveTo(active.id, at - 1), moveDown: () => moveTo(active.id, at + 1),
+        openLayer: t.matches('button, input') ? undefined : () => openLayer(active.id),
+        mute: () => patchLayer(active.id, { mute: !active.mute }), solo: () => patchLayer(active.id, { solo: !active.solo }),
+      }),
       ...zoomKeys,
-    } as Record<string, () => void>)[k]
+    }
   })
 
   return (
@@ -147,8 +148,8 @@ export function Arrangement({ width, height, view, onZoom, transport, live, acti
           <div className="timeline">
             <div className="corner-cell">
               <span>Layers</span>
-              <IconButton icon={Undo2} label="Undo" keys="Ctrl+Z" disabled={!canUndo} onClick={undo} />
-              <IconButton icon={Redo2} label="Redo" keys="Ctrl+Shift+Z" disabled={!canRedo} onClick={redo} />
+              <IconButton icon={Undo2} label="Undo" keys={keysFor('undo')} disabled={!canUndo} onClick={undo} />
+              <IconButton icon={Redo2} label="Redo" keys={keysFor('redo')} disabled={!canRedo} onClick={redo} />
             </div>
             <Ruler transport={transport} bars={bars} gridW={gridW} stepW={stepW} />
           </div>
@@ -156,7 +157,7 @@ export function Arrangement({ width, height, view, onZoom, transport, live, acti
             {layers.map((l, i) => (
               <Row key={l.id} layer={l} index={i} count={layers.length} bars={bars} gridW={gridW} rowH={rowH} active={l.id === activeId} silent={l.mute || (anySolo && !l.solo)}
                 dragging={drag?.id === l.id} shift={shift(i, l.id)} onActivate={() => setActiveId(l.id)} onOpen={() => openLayer(l.id)} onMove={(to) => moveTo(l.id, to)}
-                onRemove={() => { checkpoint(); setLayers((ls) => ls.filter((x) => x.id !== l.id)); toast(`Removed ${l.name}. Press Ctrl+Z to bring it back.`) }}
+                onRemove={() => { checkpoint(); setLayers((ls) => ls.filter((x) => x.id !== l.id)); toast(`Removed ${l.name}. Press ${readable(keysFor('undo'))} to bring it back.`) }}
                 wasDragged={() => dragged.current} drag={{ onPointerDown: (e) => dragDown(e, l.id, i), onPointerMove: dragMove, onPointerUp: () => dragUp(), onPointerCancel: () => dragUp(true) }} />
             ))}
             {layers.length > 0 && <Playhead transport={transport} stepW={stepW} />}
@@ -203,7 +204,7 @@ function Row({ layer, index, count, bars, gridW, rowH, active, silent, dragging,
         <span className="hop"><Illustration id={layer.instrument} size={rowH > 84 ? 60 : 46} /></span>
         <div className="names"><strong>{layer.name}</strong><small>{layer.sound.preset}</small></div>
         <div className="row-tools">
-          <IconButton icon={PencilLine} label="Edit notes" size={16} onClick={onOpen} />
+          <IconButton icon={PencilLine} label="Edit notes" keys={active ? keysFor('openLayer') : undefined} size={16} onClick={onOpen} />
           <Menu label={`${layer.name} options`} items={[
             { label: 'Edit notes', icon: PencilLine, onSelect: onOpen },
             { label: 'Sound settings', icon: SlidersHorizontal, onSelect: () => openDialog('sound', layer.id) },
@@ -215,8 +216,8 @@ function Row({ layer, index, count, bars, gridW, rowH, active, silent, dragging,
           ]}><Ellipsis size={16} aria-hidden /></Menu>
         </div>
         <div className="mix">
-          <button type="button" className="mix-btn" aria-pressed={layer.mute} aria-label={`Mute ${layer.name}`} data-tip="Mute  M" onClick={() => patch({ mute: !layer.mute })}>{layer.mute ? <VolumeX size={15} aria-hidden /> : <Volume2 size={15} aria-hidden />}</button>
-          <button type="button" className="mix-btn" aria-pressed={layer.solo} aria-label={`Solo ${layer.name}`} data-tip="Solo  S" onClick={() => patch({ solo: !layer.solo })}><Headphones size={15} aria-hidden /></button>
+          <TipButton className="mix-btn" aria-pressed={layer.mute} aria-label={`Mute ${layer.name}`} tip="Mute" keys={active ? keysFor('mute') : undefined} onClick={() => patch({ mute: !layer.mute })}>{layer.mute ? <VolumeX size={15} aria-hidden /> : <Volume2 size={15} aria-hidden />}</TipButton>
+          <TipButton className="mix-btn" aria-pressed={layer.solo} aria-label={`Solo ${layer.name}`} tip="Solo" keys={active ? keysFor('solo') : undefined} onClick={() => patch({ solo: !layer.solo })}><Headphones size={15} aria-hidden /></TipButton>
           <div className="vol" data-tip={`Volume ${layer.volume}%`}><Range label={`${layer.name} volume`} value={layer.volume} onChange={(volume) => patch({ volume })} text={`${layer.volume}%`} /></div>
           <button type="button" className="mix-btn" aria-label={`${layer.name} sound settings`} data-tip="Sound settings" onClick={() => openDialog('sound', layer.id)}><SlidersHorizontal size={15} aria-hidden /></button>
         </div>

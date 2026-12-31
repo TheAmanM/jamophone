@@ -2,15 +2,16 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { flushSync } from 'react-dom'
 import { ArrowLeft, ChevronDown, Copy, Download, FolderOpen, Headphones, Keyboard, Pause, Pencil, Play, Plus, Settings, SkipBack, SlidersHorizontal, Trash2, Volume2, VolumeX } from 'lucide-react'
 import { useApp } from '../../app-state'
-import { MAX_BARS } from '../../model'
+import { MAX_BARS, MAX_BPM, MIN_BPM } from '../../model'
+import { keysFor } from '../../shortcuts'
 import { Illustration } from '../../components/Illustration'
 import { Arrangement } from './Arrangement'
 import { LayerView, firstView, type Desk } from './LayerView'
-import { IconButton, Mark, Menu, Stepper, vars } from '../../components/ui'
-import { deckHeight, shortcut } from './Deck'
+import { IconButton, Mark, Menu, Stepper, TipButton, vars } from '../../components/ui'
+import { deckHeight } from './Deck'
 import { useTransport } from '../../audio/transport'
 import { useJam, useJamState } from '../../hooks/useJam'
-import { useKeys } from '../../hooks/useKeys'
+import { useShortcuts } from '../../hooks/useKeys'
 import { ViewState } from '../../hooks/useTimeline'
 import { barBeat, calm } from './timeline'
 
@@ -95,7 +96,12 @@ export function Editor() {
     opening.current = !!open
     const before = was.current
     was.current = open
-    if (before === open || (before && open)) return
+    if (before === open) return
+    if (before && open) {
+      /* Switching layers replaces the grid, so the new one takes over the arrow keys. */
+      if (document.activeElement === document.body) sheet.current?.querySelector<HTMLElement>('.grid')?.focus({ preventScroll: true })
+      return
+    }
     const id = (open ?? before)!
     const settle = () => {
       const m = moving.current
@@ -151,13 +157,27 @@ export function Editor() {
     if (readout.current!.textContent !== text) { readout.current!.textContent = text; readout.current!.ariaLabel = barBeat(s) }
   }), [transport])
 
-  useKeys(!route.dialog, (k, e, t) => ({
-    ' ': t.matches('button:not(.strip), input[type=checkbox], input[type=radio]') ? undefined : transport.toggle,
-    home: t.matches('input') ? undefined : () => transport.seek(0),
-    'mod+z': e.shiftKey ? redo : undo, 'mod+y': redo, '?': () => openDialog('shortcuts'),
-  } as Record<string, (() => void) | undefined>)[k])
+  const setTempo = (n: number) => patchProject(project.id, { bpm: n }), setBars = (n: number) => patchProject(project.id, { bars: n })
+  const tempoField = useRef<HTMLInputElement>(null)
+  const typeTempo = () => {
+    const from = document.activeElement as HTMLElement | null, field = tempoField.current!
+    field.focus()
+    /* Enter and Escape leave the field without choosing where to go next. */
+    field.addEventListener('blur', (e) => { if (!e.relatedTarget) from?.focus({ preventScroll: true }) }, { once: true })
+  }
 
   const live = !route.dialog
+  useShortcuts(live, (t) => ({
+    play: t.matches('button:not(.strip), input[type=checkbox], input[type=radio]') ? undefined : transport.toggle,
+    rewind: t.matches('input') ? undefined : () => transport.seek(0),
+    undo, redo, help: () => openDialog('shortcuts'),
+  }))
+  useShortcuts(live && !!current, () => ({
+    slower: bpm > MIN_BPM ? () => setTempo(bpm - 1) : undefined, faster: bpm < MAX_BPM ? () => setTempo(bpm + 1) : undefined, tempo: typeTempo,
+    shorter: bars > 1 ? () => setBars(bars - 1) : undefined, longer: bars < MAX_BARS ? () => setBars(bars + 1) : undefined,
+    sound: () => openDialog('sound', current!.id), settings: () => openDialog('settings'),
+  }), current)
+
   return (
     <div className="editor" onDragStart={(e) => e.preventDefault()} onMouseDown={(e) => {
       /* A leftover text selection would otherwise be picked up and dragged like a picture. */
@@ -168,7 +188,7 @@ export function Editor() {
       <header className="topbar">
         {current ? (
           <div className="topbar-start" key="layer" style={vars({ '--c': current.color })}>
-            <button type="button" className="back-btn" aria-label="Back to the arrangement" data-tip={taking ? 'Back to the arrangement' : 'Back to the arrangement  Esc'} aria-keyshortcuts={taking ? undefined : 'Escape'} onClick={back}><ArrowLeft size={18} aria-hidden />Back</button>
+            <TipButton className="back-btn" aria-label="Back to the arrangement" tip="Back to the arrangement" keys={taking ? undefined : keysFor('back', current)} onClick={back}><ArrowLeft size={18} aria-hidden />Back</TipButton>
             <span className="hop"><Illustration id={current.instrument} size={46} /></span>
             <div className="names"><h1>{current.name}</h1><small>{current.sound.preset}</small></div>
           </div>
@@ -187,23 +207,25 @@ export function Editor() {
           </div>
         )}
         <div className="transport" role="group" aria-label="Transport">
-          <IconButton icon={SkipBack} label="Back to start" keys="Home" onClick={() => transport.seek(0)} />
-          <button type="button" className="play" aria-label={transport.playing ? 'Pause' : 'Play'} data-tip={`${transport.playing ? 'Pause' : 'Play'}  Space`} onClick={transport.toggle}>
+          <IconButton icon={SkipBack} label="Back to start" keys={keysFor('rewind', current)} onClick={() => transport.seek(0)} />
+          <TipButton className="play" aria-label={transport.playing ? 'Pause' : 'Play'} tip={transport.playing ? 'Pause' : 'Play'} keys={keysFor('play', current)} onClick={transport.toggle}>
             {transport.playing ? <Pause size={22} fill="currentColor" strokeWidth={0} aria-hidden /> : <Play size={22} fill="currentColor" strokeWidth={0} aria-hidden />}
-          </button>
+          </TipButton>
           <span className="readout" ref={readout} role="img" data-tip="Bar, beat, step" />
-          <Stepper label="Tempo" unit="bpm" value={bpm} min={40} max={220} onChange={(n) => patchProject(project.id, { bpm: n })} />
-          <Stepper label="Loop" unit={bars === 1 ? 'bar' : 'bars'} value={bars} min={1} max={MAX_BARS} onChange={(n) => patchProject(project.id, { bars: n })} />
+          <Stepper label="Tempo" unit="bpm" value={bpm} min={MIN_BPM} max={MAX_BPM} onChange={setTempo} ref={tempoField}
+            keys={current && { lower: keysFor('slower', current), raise: keysFor('faster', current), edit: keysFor('tempo', current) }} />
+          <Stepper label="Loop" unit={bars === 1 ? 'bar' : 'bars'} value={bars} min={1} max={MAX_BARS} onChange={setBars}
+            keys={current && { lower: keysFor('shorter', current), raise: keysFor('longer', current) }} />
         </div>
         <div className="topbar-end">
           {current && <>
-            <IconButton icon={current.mute ? VolumeX : Volume2} label={`Mute ${current.name}`} keys="M" pressed={current.mute} onClick={() => patchLayer(current.id, { mute: !current.mute })} />
-            <IconButton icon={Headphones} label={`Solo ${current.name}`} keys={shortcut(current, 'S')} pressed={current.solo} onClick={() => patchLayer(current.id, { solo: !current.solo })} />
+            <IconButton icon={current.mute ? VolumeX : Volume2} label={`Mute ${current.name}`} keys={keysFor('mute', current)} pressed={current.mute} onClick={() => patchLayer(current.id, { mute: !current.mute })} />
+            <IconButton icon={Headphones} label={`Solo ${current.name}`} keys={keysFor('solo', current)} pressed={current.solo} onClick={() => patchLayer(current.id, { solo: !current.solo })} />
           </>}
-          <IconButton icon={Keyboard} label="Shortcuts" keys="?" onClick={() => openDialog('shortcuts')} />
-          <IconButton icon={Settings} label="Settings" onClick={() => openDialog('settings')} />
+          <IconButton icon={Keyboard} label="Shortcuts" keys={keysFor('help', current)} onClick={() => openDialog('shortcuts')} />
+          <IconButton icon={Settings} label="Settings" keys={current && keysFor('settings', current)} onClick={() => openDialog('settings')} />
           {current
-            ? <button type="button" className="btn" onClick={() => openDialog('sound', current.id)}><SlidersHorizontal size={16} aria-hidden /><span>Sound</span></button>
+            ? <TipButton className="btn" tip="Instrument sound" keys={keysFor('sound', current)} onClick={() => openDialog('sound', current.id)}><SlidersHorizontal size={16} aria-hidden /><span>Sound</span></TipButton>
             : <button type="button" className="btn primary" onClick={() => openDialog('export', project.id)}><Download size={17} aria-hidden /><span>Export</span></button>}
         </div>
       </header>

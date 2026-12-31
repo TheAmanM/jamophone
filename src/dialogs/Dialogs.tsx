@@ -4,9 +4,10 @@ import { useApp } from '../app-state'
 import { COLORS, INSTRUMENTS, instrumentOf, makeLayer, nextColor, type Family, type InstrumentId, type Layer, type Project, type Sound } from '../model'
 import { attackTime, releaseTime } from '../audio/envelope'
 import { pitchedPreset } from '../audio/pitched-presets'
+import { keycaps, keysFor, type ShortcutId } from '../shortcuts'
 import { useOutputs } from '../audio/output'
 import { Illustration } from '../components/Illustration'
-import { Dialog, Range, Segmented, Switch, vars } from '../components/ui'
+import { Dialog, Keycap, Range, Segmented, Switch, vars } from '../components/ui'
 import { ExportDialog } from './ExportDialog'
 
 export function Dialogs() {
@@ -22,7 +23,7 @@ export function Dialogs() {
   const layer = inEditor ? project.layers.find((l) => l.id === route.arg) : undefined
   const dialog =
     open === 'settings' ? <AppSettings onClose={closeDialog} outputs={outputs ?? []} />
-    : open === 'shortcuts' ? <Shortcuts onClose={closeDialog} />
+    : open === 'shortcuts' ? <Shortcuts layer={inEditor ? project.layers.find((l) => l.id === route.layer) : undefined} onClose={closeDialog} />
     : open === 'add-instrument' && inEditor ? <AddInstrument onClose={closeDialog} />
     : open === 'sound' && layer ? <SoundSettings layer={layer} onClose={closeDialog} />
     : open === 'export' && target ? <ExportDialog key={target.id} project={target} onClose={closeDialog} />
@@ -138,6 +139,7 @@ function AppSettings({ onClose, outputs }: Close & { outputs: MediaDeviceInfo[] 
         <Switch label="Follow the playhead" hint="Scrolls along when zoomed in" checked={s.follow} onChange={(follow) => set({ follow })} />
         <Switch label="Name every key" hint="Otherwise only the Cs are named" checked={s.allNoteNames} onChange={(allNoteNames) => set({ allNoteNames })} />
         <Switch label="Instruments hop as they play" checked={s.hop} onChange={(hop) => set({ hop })} />
+        <Switch label="Show keyboard shortcut hints" checked={s.shortcutHints} onChange={(shortcutHints) => set({ shortcutHints })} />
       </section>
       <section className="settings"><h3>Sound</h3>
         <div className="setting"><span>Master volume</span><div className="zoom">
@@ -158,22 +160,27 @@ function AppSettings({ onClose, outputs }: Close & { outputs: MediaDeviceInfo[] 
   )
 }
 
-const KEYS: [string, [string, string[]][]][] = [
-  ['Playing', [['Play or pause', ['Space']], ['Back to the start', ['Home']], ['Mute the layer', ['M']], ['Solo the layer', ['S']], ['Play one layer or all', ['L']]]],
-  ['Playing by hand', [['Shift the octave', ['Z', 'X']], ['Record or stop and keep', ['R']], ['Cancel recording', ['Esc']], ['Capture what you played', ['C']], ['Show or hide the keys', ['B']]]],
-  ['Arrangement', [['Choose a layer', ['↑', '↓']], ['Open its notes', ['Enter']], ['Move it up or down', ['Alt', '↑', '↓']], ['Add instrument', ['A']]]],
-  ['Drawing notes', [['Back to the arrangement', ['Esc']], ['Draw', ['D']], ['Select', ['V']], ['Erase', ['E']], ['Ghost notes', ['G']]]],
-  ['Selected notes', [['Select every note', ['Ctrl', 'A']], ['Move', ['Arrow keys']], ['Copy', ['Ctrl', 'C']], ['Paste at cursor', ['Ctrl', 'V']], ['Duplicate', ['Ctrl', 'D']], ['Delete', ['Delete']], ['Deselect or cancel drag', ['Esc']]]],
-  ['Resize one note', [['Move the start', ['Alt', 'Shift', '← / →']], ['Move the end', ['Shift', '← / →']]]],
-  ['Anywhere', [['Undo', ['Ctrl', 'Z']], ['Redo', ['Ctrl', 'Shift', 'Z']]]],
-  ['View', [['Zoom in or out', ['+', '−']], ['Fit the loop', ['0']], ['This list', ['?']]]],
+/** Rows list shortcuts, or spell out keys that only make sense as a group. */
+const HELP: { title: string; arrangement?: boolean; rows: [string, ShortcutId[] | string][] }[] = [
+  { title: 'Playing', rows: [['Play or pause', ['play']], ['Back to the start', ['rewind']], ['Mute the layer', ['mute']], ['Solo the layer', ['solo']]] },
+  { title: 'Playing by hand', rows: [['Shift the octave', ['octaveDown', 'octaveUp']], ['Record or stop and keep', ['record']], ['Cancel recording', ['back']], ['Capture what you played', ['capture']], ['Show or hide the keys', ['deck']]] },
+  { title: 'Arrangement', arrangement: true, rows: [['Choose a layer', ['previousRow', 'nextRow']], ['Open its notes', ['openLayer']], ['Move it up or down', ['moveUp', 'moveDown']], ['Add instrument', ['addInstrument']]] },
+  { title: 'Drawing notes', rows: [['Draw', ['draw']], ['Select', ['select']], ['Erase', ['erase']], ['Quarter, eighth or sixteenth', ['quarter', 'eighth', 'sixteenth']], ['Ghost notes', ['ghosts']]] },
+  { title: 'In a layer', rows: [['Back to the arrangement', ['back']], ['Previous or next instrument', ['previousLayer', 'nextLayer']], ['Play one layer or all', ['scope']], ['Instrument sound', ['sound']], ['Settings', ['settings']]] },
+  { title: 'Tempo and loop, in a layer', rows: [['Slower or faster', ['slower', 'faster']], ['Type a tempo', ['tempo']], ['One bar shorter or longer', ['shorter', 'longer']]] },
+  { title: 'Selected notes', rows: [['Select every note', ['selectAll']], ['Move', 'arrows'], ['Copy', ['copy']], ['Paste at cursor', ['paste']], ['Duplicate', ['duplicate']], ['Delete', ['remove']], ['Deselect or cancel drag', ['back']]] },
+  { title: 'Resize one note', rows: [['Move the start', 'alt shift ←/→'], ['Move the end', 'shift ←/→']] },
+  { title: 'Anywhere', rows: [['Undo', ['undo']], ['Redo', ['redo']]] },
+  { title: 'View', rows: [['Zoom in or out', ['zoomIn', 'zoomOut']], ['Fit the loop', ['zoomFit']], ['This list', ['help']]] },
 ]
 
-function Shortcuts({ onClose }: Close) {
+function Shortcuts({ layer, onClose }: Close & { layer?: Layer }) {
+  /* Shared modifiers are shown once: Alt ↑ ↓. */
+  const caps = (keys: ShortcutId[] | string, open?: Layer) => [...new Set(typeof keys === 'string' ? keycaps(keys) : keys.flatMap((id) => keycaps(keysFor(id, open))))]
   return (
     <Dialog title="Keyboard shortcuts" onClose={onClose} className="wide">
       <div className="shortcuts">
-        {KEYS.map(([group, list]) => <section key={group}><h3>{group}</h3><dl>{list.map(([what, keys]) => <div key={what}><dt>{what}</dt><dd>{keys.map((k) => <kbd key={k}>{k}</kbd>)}</dd></div>)}</dl></section>)}
+        {HELP.map(({ title, arrangement, rows }) => <section key={title}><h3>{title}</h3><dl>{rows.map(([what, keys]) => <div key={what}><dt>{what}</dt><dd>{caps(keys, arrangement ? undefined : layer).map((k) => <Keycap key={k}>{k}</Keycap>)}</dd></div>)}</dl></section>)}
       </div>
       <p className="notice">In a layer, letters play even with the keyboard hidden. Hold Shift for any shortcut whose letter plays a note. Shift+D draws.</p>
       <p className="notice">Use the arrows to move the cursor. Press Enter to draw, select or erase with the active tool. Drag either edge of a pitched note to resize it. In Draw mode, Shift-click or press Shift+Enter inside a note to split it. Repeat to join it. In Select mode, click an empty step to place the paste cursor.</p>

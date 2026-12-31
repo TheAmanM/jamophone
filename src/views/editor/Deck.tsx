@@ -1,26 +1,16 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useState, useRef } from 'react'
 import { ArrowUpToLine, ChevronDown, ChevronUp, Keyboard, Minus, Plus, X } from 'lucide-react'
+import { codesOf, keysFor, letter, PADS, PIANO } from '../../shortcuts'
 import { instrumentOf, isBlackKey, isDrum, noteName, pitchRange, rowLabel, type Layer } from '../../model'
 import { DrumPiece } from '../../components/Illustration'
 import { clamp } from '../../note-edits'
 import { useJamState, type Jam, type Stroke } from '../../hooks/useJam'
-import { elsewhere, useKeys } from '../../hooks/useKeys'
+import { elsewhere, useShortcuts } from '../../hooks/useKeys'
 import { hop, type Transport } from './timeline'
-import { IconButton, vars } from '../../components/ui'
+import { IconButton, Keycap, TipButton, vars } from '../../components/ui'
 
-/* ---------- Which computer key plays what ---------- */
-
-/** Physical keys, laid out like a piano: the home row is white, the row above is black. */
-const PIANO = ['KeyA', 'KeyW', 'KeyS', 'KeyE', 'KeyD', 'KeyF', 'KeyT', 'KeyG', 'KeyY', 'KeyH', 'KeyU', 'KeyJ', 'KeyK', 'KeyO', 'KeyL', 'KeyP', 'Semicolon', 'Quote']
-const PADS = ['KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyG', 'KeyH', 'KeyJ']
-const letter = (code: string) => ({ Semicolon: ';', Quote: '’' })[code] ?? code.at(-1)!
 const LAST = PIANO.length - 1
 const [LOWEST_C, HIGHEST_C] = [24, 84]
-
-const codesOf = (layer: Layer) => (isDrum(layer) ? PADS.slice(0, instrumentOf(layer.instrument).hits!.length) : PIANO)
-/** Letters that play notes give up their shortcut in the layer editor. Shift gets it back. */
-export const plays = (layer: Layer, code: string) => codesOf(layer).includes(code)
-export const shortcut = (layer: Layer | undefined, key: string) => (layer && plays(layer, `Key${key}`) ? `Shift+${key}` : key)
 
 /** The octave that puts the typing keys closest to the middle of this layer's notes. */
 export const homeOctave = (mid: number) => clamp(Math.round((mid - LAST / 2) / 12) * 12, LOWEST_C, HIGHEST_C)
@@ -36,7 +26,7 @@ export function Deck({ layer, open, onToggle, live, width, height, base, setBase
   layer: Layer; open: boolean; onToggle: (open: boolean) => void; live: boolean; width: number; height: number; base: number; setBase: (base: number) => void; jam: Jam
 }) {
   const drum = isDrum(layer), phase = useJamState(jam, (s) => s.phase), beat = useJamState(jam, (s) => s.beat)
-  const on = phase !== 'idle'
+  const on = phase !== 'idle', toggle = `${open ? 'Hide' : 'Show'} ${drum ? 'pads' : 'keyboard'}`
   const shift = (by: number) => setBase(clamp(base + by * 12, LOWEST_C, HIGHEST_C))
   const record = () => { if (!on && !open) onToggle(true); jam.record() }
 
@@ -68,10 +58,10 @@ export function Deck({ layer, open, onToggle, live, width, height, base, setBase
     return () => { removeEventListener('keydown', press); removeEventListener('keyup', release); removeEventListener('blur', all); all() }
   }, [live, layer.id])
 
-  useKeys(live, (k, e) => {
-    const run = ({ r: record, c: jam.capture, b: () => onToggle(!open), ...(!drum && { z: () => shift(-1), x: () => shift(1) }) } as Record<string, () => void>)[k]
-    return run && (() => { if (!e.repeat) run() })
-  })
+  useShortcuts(live, () => ({
+    record, capture: jam.capture, deck: () => onToggle(!open),
+    ...(!drum && { octaveDown: () => shift(-1), octaveUp: () => shift(1) }),
+  }), layer)
 
   /* The instrument in the top bar hops along with every strike. */
   useEffect(() => {
@@ -86,22 +76,22 @@ export function Deck({ layer, open, onToggle, live, width, height, base, setBase
   return (
     <section className={`deck${open ? ' open' : ''}`} aria-label="Play and record">
       <div className="deck-bar" style={{ height: BAR }}>
-        <button type="button" className={`btn rec${on ? ' primary' : ''}`} aria-label={on ? 'Stop recording' : 'Record'} data-tip={on ? 'Stop recording and keep notes  R' : 'Record into the loop  R'} onClick={record}>
+        <TipButton className={`btn rec${on ? ' primary' : ''}`} aria-label={on ? 'Stop recording' : 'Record'} tip={on ? 'Stop recording and keep notes' : 'Record into the loop'} keys={keysFor('record', layer)} onClick={record}>
           <i aria-hidden="true" key={phase === 'count' ? beat : phase}>{phase === 'count' && beat}</i><span>{on ? 'Stop' : 'Record'}</span>
-        </button>
-        {on && <button type="button" className="btn rec danger" aria-label="Cancel recording" data-tip="Cancel recording and discard notes  Esc" aria-keyshortcuts="Escape" onClick={jam.cancelRecording}>
-          <X size={16} aria-hidden /><span>Cancel</span><kbd aria-hidden>Esc</kbd>
-        </button>}
+        </TipButton>
+        {on && <TipButton className="btn rec danger" aria-label="Cancel recording" tip="Cancel recording and discard notes" keys={keysFor('back', layer)} onClick={jam.cancelRecording}>
+          <X size={16} aria-hidden /><span>Cancel</span>
+        </TipButton>}
         <Status layer={layer} jam={jam} />
         <div className="deck-end">
           {open && !drum && <div className="octave" role="group" aria-label="Octave">
-            <IconButton icon={Minus} size={15} label="Octave down" keys="Z" disabled={base <= LOWEST_C} onClick={() => shift(-1)} />
+            <IconButton icon={Minus} size={15} label="Octave down" keys={keysFor('octaveDown', layer)} disabled={base <= LOWEST_C} onClick={() => shift(-1)} />
             <span aria-live="polite">{noteName(base)} to {noteName(base + LAST)}</span>
-            <IconButton icon={Plus} size={15} label="Octave up" keys="X" disabled={base >= HIGHEST_C} onClick={() => shift(1)} />
+            <IconButton icon={Plus} size={15} label="Octave up" keys={keysFor('octaveUp', layer)} disabled={base >= HIGHEST_C} onClick={() => shift(1)} />
           </div>}
-          <button type="button" className="deck-toggle" aria-expanded={open} aria-label={`${open ? 'Hide' : 'Show'} ${drum ? 'pads' : 'keyboard'}`} data-tip={`${open ? 'Hide' : 'Show'} ${drum ? 'pads' : 'keyboard'}  B`} onClick={() => onToggle(!open)}>
+          <TipButton className="deck-toggle" aria-expanded={open} aria-label={toggle} tip={toggle} keys={keysFor('deck', layer)} onClick={() => onToggle(!open)}>
             {!open && <Keyboard size={18} aria-hidden />}<span>{open ? 'Hide' : 'Play with your keyboard'}</span>{open ? <ChevronDown size={16} aria-hidden /> : <ChevronUp size={16} aria-hidden />}
-          </button>
+          </TipButton>
         </div>
       </div>
       {open && <Playing layer={layer} base={base} width={width} height={body(height)} jam={jam} />}
@@ -117,7 +107,7 @@ function Status({ layer, jam }: { layer: Layer; jam: Jam }) {
   if (idea.length) return (
     <div className="idea">
       <Ribbon idea={idea} drum={isDrum(layer)} />
-      <button type="button" className="capture" data-tip="Add what you just played to the loop  C" aria-label="Capture what you just played" onClick={jam.capture}><ArrowUpToLine size={16} aria-hidden /><span>Capture</span></button>
+      <TipButton className="capture" tip="Add what you just played to the loop" keys={keysFor('capture', layer)} aria-label="Capture what you just played" onClick={jam.capture}><ArrowUpToLine size={16} aria-hidden /><span>Capture</span></TipButton>
     </div>
   )
   return null
@@ -183,7 +173,7 @@ function Playing({ layer, base, width, height, jam }: { layer: Layer; base: numb
   if (hits) return (
     <div className="pads" role="group" aria-label="Drum pads" {...surface}>
       {hits.map((name, i) => <button key={name} {...key(i, PADS[i])} className={held.has(i) ? 'down' : undefined} style={vars({ '--i': i })}>
-        <DrumPiece name={name} size={height < 100 || width < 700 ? 32 : 50} /><span>{name}</span><kbd>{letter(PADS[i])}</kbd>
+        <DrumPiece name={name} size={height < 100 || width < 700 ? 32 : 50} /><span>{name}</span><Keycap>{letter(PADS[i])}</Keycap>
       </button>)}
     </div>
   )
@@ -199,7 +189,7 @@ function Playing({ layer, base, width, height, jam }: { layer: Layer; base: numb
         const left = (black ? white : white++) / whites
         return (
           <button key={pitch - first} {...key(pitch, code)} className={`${black ? 'black' : 'white'}${code ? ' typed' : ''}${held.has(pitch) ? ' down' : ''}`} style={{ left: `${left * 100}%`, width: `${(black ? 0.6 : 1) * 100 / whites}%`, ...vars({ '--i': at }) }}>
-            {pitch % 12 === 0 && <small>{noteName(pitch)}</small>}{code && <kbd>{letter(code)}</kbd>}
+            {pitch % 12 === 0 && <small>{noteName(pitch)}</small>}{code && <Keycap>{letter(code)}</Keycap>}
           </button>
         )
       })}
