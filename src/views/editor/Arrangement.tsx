@@ -38,10 +38,14 @@ const BAND: [InstrumentId, string, number, number][] = [
   ['bongos', COLORS[2].hex, 0.62, 4],
 ]
 const Band = ({ size }: { size: number }) => (
-  <span data-ui="band-art" className="flex items-end justify-center" aria-hidden="true">
+  <span data-ui="band-art" className="flex items-end justify-center in-data-blank:mb-5" aria-hidden="true">
     {BAND.map(([id, color, scale, tilt]) => (
-      <span className="my-0 -mr-1.5 -ml-1.5 origin-bottom" key={id} style={{ rotate: `${tilt}deg` }}>
-        <Illustration id={id} color={color} size={Math.round(size * scale)} />
+      <span
+        className="my-0 -mr-1.5 -ml-1.5 origin-bottom nth-2:-mr-5 nth-3:z-1"
+        key={id}
+        style={{ rotate: `${tilt}deg` }}
+      >
+        <Illustration className="block" id={id} color={color} size={Math.round(size * scale)} />
       </span>
     ))}
   </span>
@@ -51,15 +55,19 @@ function AddInstrument({ width, empty, roomy }: { width: number; empty: boolean;
   const { openDialog } = useApp()
   return (
     <div
-      data-ui={`add-section${empty ? ' blank' : roomy ? ' roomy' : ''}`}
-      className="sticky left-0 grid shrink-0 grow basis-auto content-center justify-items-center gap-3 p-2 text-center"
+      data-ui="add-section"
+      data-blank={empty ? '' : undefined}
+      data-roomy={!empty && roomy ? '' : undefined}
+      className="group sticky left-0 grid shrink-0 grow basis-auto content-center justify-items-center gap-3 p-2 text-center data-blank:gap-2 data-roomy:gap-6"
       style={{ width, minHeight: ADD_MIN }}
     >
       <Band size={empty ? 120 : roomy ? 132 : 82} />
       {empty && (
         <>
-          <h2>Choose your first instrument</h2>
-          <p>Then open its layer to draw notes on the grid.</p>
+          <h2 className="group-data-blank:text-3xl">Choose your first instrument</h2>
+          <p className="group-data-blank:mb-3 group-data-blank:text-muted-foreground">
+            Then open its layer to draw notes on the grid.
+          </p>
         </>
       )}
       <TipButton
@@ -259,22 +267,15 @@ export function Arrangement({
     <>
       <div
         data-ui="scroller"
-        className="min-h-0 flex-1 scrollbar-thin overflow-auto overscroll-none"
+        className="group min-h-0 flex-1 scrollbar-thin overflow-auto overscroll-none"
         ref={scroller}
         onScroll={onScroll}
         style={vars({ '--side': `${side}px`, '--row': `${rowH}px` })}
         data-narrow={side < 200 || undefined}
         onWheel={onWheel}
       >
-        <div
-          data-ui="filled"
-          className="relative flex min-h-full flex-col"
-          style={{ width: side + gridW + EDGE - 1 }}
-        >
-          <div
-            data-ui="timeline"
-            className="sticky top-0 z-20 flex h-11 border-0 border-b border-solid border-input bg-background"
-          >
+        <div className="relative flex min-h-full flex-col" style={{ width: side + gridW + EDGE - 1 }}>
+          <div className="sticky top-0 z-20 flex h-11 flex-none border-0 border-b border-solid border-input bg-background">
             <div
               data-ui="corner-cell"
               className="sticky left-0 z-3 flex flex-none items-center gap-3 bg-background py-0 pr-2 pl-5 text-muted-foreground"
@@ -297,7 +298,7 @@ export function Arrangement({
             </div>
             <Ruler transport={transport} bars={bars} gridW={gridW} stepW={stepW} />
           </div>
-          <div data-ui={`stack${drag ? ' sorting' : ''}`} className="relative">
+          <div data-sorting={drag ? '' : undefined} className="relative flex-none">
             {layers.map((l, i) => (
               <Row
                 key={l.id}
@@ -340,7 +341,7 @@ export function Arrangement({
         <p className="truncate max-md:hidden">
           {layers.length ? 'Click a layer to draw its notes. Drag its name to reorder.' : ''}
         </p>
-        <div data-ui="zoom" className="flex items-center justify-end gap-1">
+        <div data-zoom="" className="flex items-center justify-end gap-1">
           <ZoomControl zoom={zoom} setZoom={setZoom} />
         </div>
       </footer>
@@ -414,8 +415,8 @@ function Row({
         height={rowH}
         aria-hidden="true"
       >
-        <path data-ui="l-beat" className="fill-none stroke-border stroke-1" d={beat} />
-        <path data-ui="l-bar" className="fill-none stroke-input stroke-1" d={bar} />
+        <path className="fill-none stroke-border stroke-1 in-data-strip:stroke-border/50" d={beat} />
+        <path className="fill-none stroke-input stroke-1 in-data-strip:stroke-border" d={bar} />
       </svg>
     )
   }, [steps, gridW, rowH])
@@ -426,7 +427,7 @@ function Row({
       data-silent={silent ? '' : undefined}
       data-active={active ? '' : undefined}
       data-ui={`row${active ? ' active' : ''}${silent ? ' silent' : ''}${dragging ? ' dragging' : ''}`}
-      className="group relative box-content flex border-0 border-b border-solid border-input bg-background data-dragging:z-12 data-dragging:shadow-lg"
+      className="group relative box-content flex border-0 border-b border-solid border-input bg-background in-data-sorting:cursor-grabbing data-dragging:z-12 data-dragging:shadow-lg"
       data-layer={layer.id}
       aria-label={layer.name}
       style={vars({ '--c': layer.color, translate: shift ? `0 ${shift}px` : undefined! })}
@@ -435,7 +436,7 @@ function Row({
     >
       <div
         data-ui="plate"
-        className="sticky left-0 z-8 grid h-full flex-none cursor-pointer content-center items-center gap-x-2 gap-y-0.5 border-0 border-r border-solid border-input bg-background py-0 pr-2.5 pl-1.5 select-none before:absolute before:top-0 before:right-auto before:bottom-0 before:left-0 before:w-1 before:opacity-0 group-data-active:before:opacity-100"
+        className="sticky left-0 z-8 grid h-full flex-none cursor-pointer content-center items-center gap-x-2 gap-y-0.5 border-0 border-r border-solid border-input bg-background py-0 pr-2.5 pl-1.5 select-none group-data-narrow:gap-x-1 group-data-narrow:pr-1.5 before:absolute before:top-0 before:right-auto before:bottom-0 before:left-0 before:w-1 before:opacity-0 group-data-active:before:opacity-100 in-data-sorting:cursor-grabbing"
         {...drag}
         onClick={(e) => {
           if (!wasDragged() && !(e.target as HTMLElement).closest('button, input, [data-ui~="vol"]')) onOpen()
@@ -444,7 +445,7 @@ function Row({
         <button
           type="button"
           data-ui="grip"
-          className="row-start-1 row-end-3 grid h-12 w-6 cursor-grab touch-none place-items-center rounded-md text-muted-foreground/60 hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:text-accent-foreground"
+          className="row-start-1 row-end-3 grid h-12 w-6 cursor-grab touch-none place-items-center rounded-md text-muted-foreground/60 hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:text-accent-foreground in-data-sorting:cursor-grabbing"
           aria-label={`Move ${layer.name}, layer ${index + 1} of ${count}. Use the up and down arrow keys.`}
           onKeyDown={(e) => {
             if (!e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
@@ -458,15 +459,22 @@ function Row({
         </button>
         <span
           data-ui="hop"
-          className="row-start-1 row-end-3 block flex-none origin-bottom group-data-silent:opacity-25 group-data-silent:saturate-60"
+          className="row-start-1 row-end-3 block flex-none origin-bottom group-data-narrow:row-start-1 group-data-narrow:row-end-auto group-data-narrow:justify-self-center group-data-silent:opacity-25 group-data-silent:saturate-60"
         >
-          <Illustration id={layer.instrument} size={rowH > 84 ? 60 : 46} />
+          <Illustration
+            className="block group-data-narrow:size-10"
+            id={layer.instrument}
+            size={rowH > 84 ? 60 : 46}
+          />
         </span>
         <div data-ui="names" className="min-w-0 leading-tight">
           <strong className="block truncate text-sm font-medium">{layer.name}</strong>
           <small className="block truncate">{layer.sound.preset}</small>
         </div>
-        <div data-ui="row-tools" className="-mr-1 flex">
+        <div
+          data-row-tools=""
+          className="-mr-1 flex group-data-narrow:absolute group-data-narrow:top-1 group-data-narrow:right-1.5"
+        >
           <IconButton
             icon={PencilLine}
             label="Edit notes"
@@ -498,7 +506,10 @@ function Row({
             <Ellipsis size={16} aria-hidden />
           </Menu>
         </div>
-        <div data-ui="mix" className="col-start-3 col-end-5 -ml-1.5 flex items-center gap-1">
+        <div
+          data-ui="mix"
+          className="col-start-3 col-end-5 -ml-1.5 flex items-center gap-1 group-data-narrow:col-start-2 group-data-narrow:col-end-auto group-data-narrow:m-0 group-data-narrow:justify-center group-data-narrow:gap-0"
+        >
           <TipButton
             className="grid size-7 flex-none place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-accent-foreground aria-pressed:bg-primary aria-pressed:text-primary-foreground"
             aria-pressed={layer.mute}
@@ -519,7 +530,12 @@ function Row({
           >
             <Headphones size={15} aria-hidden />
           </TipButton>
-          <div data-ui="vol" className="min-w-0 flex-1 px-1.5 py-0" data-tip={`Volume ${layer.volume}%`}>
+          <div
+            data-ui="vol"
+            data-vol=""
+            className="min-w-0 flex-1 px-1.5 py-0"
+            data-tip={`Volume ${layer.volume}%`}
+          >
             <Range
               label={`${layer.name} volume`}
               value={layer.volume}
@@ -542,6 +558,7 @@ function Row({
       <button
         type="button"
         data-ui="strip"
+        data-strip=""
         className="relative h-full flex-none cursor-pointer text-left focus-visible:z-3 focus-visible:-outline-offset-3"
         style={{ width: gridW + 1 }}
         aria-label={`Edit ${layer.name}, ${n} ${n === 1 ? 'note' : 'notes'} in this loop`}

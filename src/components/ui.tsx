@@ -20,7 +20,14 @@ import { ariaKeys, compact, readable } from '../shortcuts'
 export const vars = (v: Record<string, string | number>) => v as CSSProperties
 
 export const Mark = ({ size = 26 }: { size?: number }) => (
-  <img src="/favicon.svg" width={size} height={size} alt="" draggable={false} />
+  <img
+    className="in-data-brand:block"
+    src="/favicon.svg"
+    width={size}
+    height={size}
+    alt=""
+    draggable={false}
+  />
 )
 
 /* ---------- Buttons ---------- */
@@ -33,7 +40,7 @@ export function Keycap({ children, hint = false }: { children: string; hint?: bo
     <kbd
       data-key-hint={hint ? '' : undefined}
       data-ui={hint ? 'key-hint' : undefined}
-      className="data-key-hint:pointer-events-none data-key-hint:absolute data-key-hint:-right-1.5 data-key-hint:-bottom-1.5 data-key-hint:z-1 data-key-hint:origin-bottom-right data-key-hint:whitespace-nowrap"
+      className="inline-block min-w-6 rounded-sm bg-background px-2 py-0.5 text-center font-sans text-xs leading-snug font-medium text-foreground in-data-pads:absolute in-data-pads:top-2.5 in-data-pads:left-2.5 data-key-hint:pointer-events-none data-key-hint:absolute data-key-hint:-right-1.5 data-key-hint:-bottom-1.5 data-key-hint:z-1 data-key-hint:origin-bottom-right data-key-hint:scale-72 data-key-hint:whitespace-nowrap max-md:in-data-pads:static"
       aria-hidden={hint || undefined}
     >
       {children}
@@ -82,7 +89,7 @@ export function IconButton({
   return (
     <TipButton
       data-ui="icon-btn"
-      className="inline-grid size-9 flex-none place-items-center rounded-lg text-muted-foreground hover:enabled:not-aria-pressed:bg-accent hover:enabled:not-aria-pressed:text-accent-foreground aria-expanded:bg-accent aria-expanded:text-accent-foreground aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+      className="inline-grid size-9 flex-none place-items-center rounded-lg text-muted-foreground hover:enabled:not-aria-pressed:bg-accent hover:enabled:not-aria-pressed:text-accent-foreground in-data-octave:size-8 in-data-row-tools:size-8 aria-expanded:bg-accent aria-expanded:text-accent-foreground aria-pressed:bg-primary aria-pressed:text-primary-foreground"
       tip={label}
       keys={keys}
       aria-label={label}
@@ -252,7 +259,7 @@ export function Range({
     <input
       type="range"
       data-ui="range"
-      className="m-0 h-5 w-full cursor-pointer appearance-none bg-background/0"
+      className="m-0 h-5 w-full cursor-pointer appearance-none bg-background/0 in-data-vol:block in-data-zoom:w-24 max-xl:in-data-toolbar:in-data-zoom:hidden"
       aria-label={label}
       aria-valuetext={text}
       min={min}
@@ -563,7 +570,7 @@ export function Pattern({ layers, bars, maxRow = 7 }: { layers: Layer[]; bars: n
   return (
     <div
       data-ui="pattern"
-      className="pointer-events-none relative flex size-full items-center"
+      className="pointer-events-none relative flex size-full items-center in-data-silent:in-data-strip:opacity-25 in-data-silent:in-data-strip:saturate-60"
       aria-hidden="true"
     >
       <div data-ui="pattern-rows" className="relative size-full" style={{ maxHeight: total * maxRow }}>
@@ -575,7 +582,7 @@ export function Pattern({ layers, bars, maxRow = 7 }: { layers: Layer[]; bars: n
               : notes.indexOf(e.pitch)
           return (
             <i
-              className="absolute rounded-xs bg-clip-content!"
+              className="absolute rounded-xs border-t-0 border-r border-b border-l-0 border-solid border-background/0 bg-clip-content!"
               key={`${e.layerId}:${pitch}:${e.start}`}
               data-s={e.start}
               data-n={`${pitch}:${e.start}`}

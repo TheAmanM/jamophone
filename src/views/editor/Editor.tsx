@@ -337,7 +337,7 @@ export function Editor() {
               Back
             </TipButton>
             <span data-ui="hop" className="block flex-none origin-bottom max-md:hidden">
-              <Illustration id={current.instrument} size={46} />
+              <Illustration className="block" id={current.instrument} size={46} />
             </span>
             <div data-ui="names" className="ml-1.5 min-w-0 leading-tight">
               <h1 className="truncate text-xl">{current.name}</h1>
@@ -348,7 +348,7 @@ export function Editor() {
           <div className="flex min-w-0 items-center gap-1.5" key="project">
             <button
               type="button"
-              data-ui="brand"
+              data-brand=""
               className="flex items-center gap-2 rounded-lg p-1.5 font-sans text-xl leading-none font-semibold hover:bg-accent"
               aria-label="All projects"
               data-tip="All projects"
@@ -358,7 +358,6 @@ export function Editor() {
             </button>
             <Menu
               label={`${project.name}, project options`}
-              data-ui="project-btn"
               className="flex min-w-0 items-center gap-1.5 rounded-lg px-2.5 py-2 font-sans text-lg leading-tight font-semibold hover:bg-accent aria-expanded:bg-accent"
               items={[
                 { label: 'Rename', icon: Pencil, onSelect: () => openDialog('rename', project.id) },
@@ -375,8 +374,8 @@ export function Editor() {
                 },
               ]}
             >
-              <span>{project.name}</span>
-              <ChevronDown size={16} aria-hidden />
+              <span className="truncate">{project.name}</span>
+              <ChevronDown className="flex-none text-muted-foreground" size={16} aria-hidden />
             </Menu>
           </div>
         )}
@@ -392,17 +391,28 @@ export function Editor() {
             onClick={() => transport.seek(0)}
           />
           <TipButton
-            data-ui="play"
-            className="grid h-11 w-16 place-items-center rounded-xl bg-primary text-primary-foreground hover:bg-primary/90"
+            className="group grid h-11 w-16 place-items-center rounded-xl bg-primary text-primary-foreground hover:bg-primary/90"
             aria-label={transport.playing ? 'Pause' : 'Play'}
             tip={transport.playing ? 'Pause' : 'Play'}
             keys={keysFor('play', current)}
             onClick={transport.toggle}
           >
             {transport.playing ? (
-              <Pause size={22} fill="currentColor" strokeWidth={0} aria-hidden />
+              <Pause
+                className="transition-transform duration-120 group-active:scale-86"
+                size={22}
+                fill="currentColor"
+                strokeWidth={0}
+                aria-hidden
+              />
             ) : (
-              <Play size={22} fill="currentColor" strokeWidth={0} aria-hidden />
+              <Play
+                className="transition-transform duration-120 group-active:scale-86"
+                size={22}
+                fill="currentColor"
+                strokeWidth={0}
+                aria-hidden
+              />
             )}
           </TipButton>
           <span

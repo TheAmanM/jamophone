@@ -184,7 +184,7 @@ export function Welcome() {
           <strong className="truncate font-sans text-2xl leading-tight font-semibold">{example.name}</strong>
           <small className="text-base">Open sample project</small>
         </span>
-        <ExternalLink size={28} aria-hidden />
+        <ExternalLink className="flex-none text-muted-foreground" size={28} aria-hidden />
       </button>
     </main>
   )

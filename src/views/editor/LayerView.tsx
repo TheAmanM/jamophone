@@ -219,7 +219,7 @@ export function LayerView({
   return (
     <>
       <div
-        data-ui="toolbar"
+        data-toolbar=""
         className="flex h-12 flex-none items-center gap-4 border-0 border-b border-solid border-border bg-background px-3 py-0 text-muted-foreground max-2xl:gap-3 max-lg:scrollbar-none max-lg:overflow-x-auto"
       >
         <div data-ui="toolset" className="flex gap-0.5 max-lg:flex-none" role="group" aria-label="Tools">
@@ -272,25 +272,25 @@ export function LayerView({
               { value: 'all', label: 'All' },
             ]}
           />
-          <div data-ui="band" className="flex gap-px" ref={band}>
+          <div className="flex gap-px" ref={band}>
             {others.map((l) => {
               const keys = switchKeys(l)
               return (
                 <button
                   key={l.id}
                   type="button"
-                  data-ui={scope === 'all' && heard(l) ? 'on' : undefined}
-                  className="relative rounded-md p-1 hover:bg-accent focus-visible:bg-accent"
+                  data-on={scope === 'all' && heard(l) ? '' : undefined}
+                  className="group relative rounded-md p-1 hover:bg-accent focus-visible:bg-accent"
                   aria-label={`Switch to ${l.name}`}
                   title={tipText(`Switch to ${l.name}`, keys)}
                   aria-keyshortcuts={keys && ariaKeys(keys)}
                   onClick={() => onSwitch(l.id)}
                 >
                   <span
-                    className="block opacity-30 saturate-50 transition-opacity duration-150"
+                    className="block opacity-30 saturate-50 transition-opacity duration-150 group-hover:opacity-100 group-hover:filter-none group-focus-visible:opacity-100 group-focus-visible:filter-none group-data-on:opacity-100 group-data-on:filter-none"
                     data-band={l.id}
                   >
-                    <Illustration id={l.instrument} size={26} color={l.color} />
+                    <Illustration className="block" id={l.instrument} size={26} color={l.color} />
                   </span>
                   <KeyHint keys={keys} />
                 </button>
@@ -298,9 +298,8 @@ export function LayerView({
             })}
           </div>
         </div>
-        <div data-ui="zoom" className="ml-auto flex items-center justify-end gap-1 max-lg:flex-none">
+        <div data-zoom="" className="ml-auto flex items-center justify-end gap-1 max-lg:flex-none">
           <TipButton
-            data-ui="ghost-btn"
             className="mr-1.5 flex h-8 items-center gap-2 rounded-lg px-2.5 py-0 font-medium whitespace-nowrap hover:enabled:not-aria-pressed:bg-accent hover:enabled:not-aria-pressed:text-accent-foreground aria-pressed:bg-accent aria-pressed:text-foreground"
             aria-pressed={ghosts && !drum}
             disabled={drum}
@@ -309,7 +308,7 @@ export function LayerView({
             onClick={() => setDesk({ ghosts: !ghosts })}
           >
             <Ghost size={16} aria-hidden />
-            <span>Ghost notes</span>
+            <span className="max-xl:hidden">Ghost notes</span>
           </TipButton>
           <ZoomControl zoom={zoom} setZoom={setZoom} />
         </div>
@@ -326,10 +325,7 @@ export function LayerView({
         onWheel={onWheel}
       >
         <div className="relative" style={{ width: side + gridW + EDGE - 1 }}>
-          <div
-            data-ui="timeline"
-            className="sticky top-0 z-20 flex h-11 border-0 border-b border-solid border-input bg-background"
-          >
+          <div className="sticky top-0 z-20 flex h-11 border-0 border-b border-solid border-input bg-background">
             <div
               data-ui="corner-cell"
               className="sticky left-0 z-3 flex flex-none items-center gap-3 bg-background py-0 pr-2 pl-5 text-muted-foreground"
@@ -438,7 +434,7 @@ function Keys({
               key={pitch}
               data-lit={lit ? '' : undefined}
               data-ui={lit ? 'lit' : undefined}
-              className="flex items-center justify-end pr-2 text-xs whitespace-nowrap text-muted-foreground group-data-drum:justify-start group-data-drum:gap-3 group-data-drum:py-0 group-data-drum:pr-1.5 group-data-drum:pl-3.5 group-data-drum:text-sm group-data-drum:font-medium group-data-drum:text-foreground data-lit:font-semibold data-lit:text-foreground"
+              className="flex items-center justify-end pr-2 text-xs whitespace-nowrap text-muted-foreground group-data-drum:justify-start group-data-drum:gap-3 group-data-drum:py-0 group-data-drum:pr-1.5 group-data-drum:pl-3.5 group-data-drum:text-sm group-data-drum:font-medium group-data-drum:text-foreground data-lit:font-semibold data-lit:text-foreground max-md:group-data-drum:gap-1.5 max-md:group-data-drum:pl-1 max-md:group-data-drum:text-xs"
               style={{ height: rowH }}
             >
               <DrumPiece name={hits[pitch]} size={Math.min(46, rowH - 6)} />
@@ -451,7 +447,7 @@ function Keys({
             key={pitch}
             data-lit={lit ? '' : undefined}
             data-ui={`${kind}${lit ? ' lit' : ''}`}
-            className="flex items-center justify-end pr-2 text-xs whitespace-nowrap text-muted-foreground group-data-drum:justify-start group-data-drum:gap-3 group-data-drum:py-0 group-data-drum:pr-1.5 group-data-drum:pl-3.5 group-data-drum:text-sm group-data-drum:font-medium group-data-drum:text-foreground data-lit:font-semibold data-lit:text-foreground"
+            className="flex items-center justify-end pr-2 text-xs whitespace-nowrap text-muted-foreground group-data-drum:justify-start group-data-drum:gap-3 group-data-drum:py-0 group-data-drum:pr-1.5 group-data-drum:pl-3.5 group-data-drum:text-sm group-data-drum:font-medium group-data-drum:text-foreground data-lit:font-semibold data-lit:text-foreground max-md:group-data-drum:gap-1.5 max-md:group-data-drum:pl-1 max-md:group-data-drum:text-xs"
             style={{ height: rowH }}
           >
             {pitch % 12 === 0 || allNames || lit ? noteName(pitch) : ''}

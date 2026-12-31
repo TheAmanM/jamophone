@@ -114,8 +114,9 @@ export function Deck({
 
   return (
     <section
-      data-ui={`deck${open ? ' open' : ''}`}
-      className="relative z-21 flex-none border-0 border-t border-solid border-input bg-background"
+      data-ui="deck"
+      data-open={open ? '' : undefined}
+      className="group relative z-21 flex-none border-0 border-t border-solid border-input bg-background"
       aria-label="Play and record"
     >
       <div
@@ -156,7 +157,7 @@ export function Deck({
         <Status layer={layer} jam={jam} />
         <div data-ui="deck-end" className="ml-auto flex items-center gap-3.5 max-md:gap-0.5">
           {open && !drum && (
-            <div data-ui="octave" className="flex items-center" role="group" aria-label="Octave">
+            <div data-octave="" className="flex items-center" role="group" aria-label="Octave">
               <IconButton
                 icon={Minus}
                 size={15}
@@ -191,7 +192,7 @@ export function Deck({
             onClick={() => onToggle(!open)}
           >
             {!open && <Keyboard size={18} aria-hidden />}
-            <span>{open ? 'Hide' : 'Play with your keyboard'}</span>
+            <span className="max-md:group-data-open:hidden">{open ? 'Hide' : 'Play with your keyboard'}</span>
             {open ? <ChevronDown size={16} aria-hidden /> : <ChevronUp size={16} aria-hidden />}
           </TipButton>
         </div>
@@ -352,7 +353,7 @@ function Playing({
   if (hits)
     return (
       <div
-        data-ui="pads"
+        data-pads=""
         className="relative flex touch-none justify-center gap-2.5 overflow-hidden px-3 pt-0.5 pb-3 select-none max-md:gap-1.5 max-md:px-1.5 max-md:pt-0.5 max-md:pb-2"
         role="group"
         aria-label="Drum pads"
@@ -364,7 +365,7 @@ function Playing({
             {...key(i, PADS[i])}
             data-down={held.has(i) ? '' : undefined}
             data-ui={held.has(i) ? 'down' : undefined}
-            className="relative grid max-w-44 min-w-0 flex-1 content-center justify-items-center gap-1 rounded-xl font-medium data-down:scale-96"
+            className="relative grid max-w-44 min-w-0 flex-1 content-center justify-items-center gap-1 rounded-xl font-medium data-down:scale-96 data-down:transition-none"
             style={vars({ '--i': i })}
           >
             <DrumPiece name={name} size={height < 100 || width < 700 ? 32 : 50} />
@@ -403,7 +404,7 @@ function Playing({
             data-down={held.has(pitch) ? '' : undefined}
             data-typed={code ? '' : undefined}
             data-ui={`${black ? 'black' : 'white'}${code ? ' typed' : ''}${held.has(pitch) ? ' down' : ''}`}
-            className="group absolute top-0 flex flex-col items-center justify-end gap-1.5 transition-colors duration-180 data-black:z-1 data-black:-translate-x-1/2 data-black:bg-muted-foreground/50 data-black:pb-2.5 data-white:bottom-0 data-white:bg-muted data-white:pb-3"
+            className="group absolute top-0 flex flex-col items-center justify-end gap-1.5 transition-colors duration-180 data-black:z-1 data-black:-translate-x-1/2 data-black:rounded-b-md data-black:bg-muted-foreground/50 data-black:pb-2.5 data-black:data-typed:bg-foreground data-white:bottom-0 data-white:border-t data-white:border-r data-white:border-b-0 data-white:border-l-0 data-white:border-solid data-white:border-input data-white:bg-muted data-white:pb-3 data-white:data-typed:bg-background"
             style={{
               left: `${left * 100}%`,
               width: `${((black ? 0.6 : 1) * 100) / whites}%`,

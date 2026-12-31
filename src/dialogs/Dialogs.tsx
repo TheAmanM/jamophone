@@ -127,7 +127,7 @@ function AddInstrument({ onClose }: Close) {
         <legend className="sr-only">Instrument</legend>
         {shown.map((i) => (
           <label
-            className="relative grid h-40 cursor-pointer content-end justify-items-center rounded-xl px-2 py-3 text-center hover:bg-accent has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring has-focus-visible:outline-solid"
+            className="group relative grid h-40 cursor-pointer content-end justify-items-center rounded-xl px-2 py-3 text-center hover:bg-accent has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring has-focus-visible:outline-solid"
             key={i.id}
             style={vars({ '--c': familyColors[i.family] })}
             onDoubleClick={add}
@@ -139,7 +139,11 @@ function AddInstrument({ onClose }: Close) {
               checked={i.id === picked}
               onChange={() => setPicked(i.id)}
             />
-            <Illustration id={i.id} size={68} />
+            <Illustration
+              className="mb-2 origin-bottom transition-transform duration-160 group-hover:-translate-y-1 group-hover:-rotate-3"
+              id={i.id}
+              size={68}
+            />
             <strong className="text-sm font-medium">{i.name}</strong>
             <small>{i.about}</small>
           </label>
@@ -183,6 +187,7 @@ function SoundSettings({ layer, onClose }: Close & { layer: Layer }) {
     r = 292 - release * 1.1
   return (
     <Dialog
+      className="my-4 mr-4 ml-auto w-96"
       title={`${layer.name} sound`}
       onClose={onClose}
       data-ui="side"
@@ -220,7 +225,7 @@ function SoundSettings({ layer, onClose }: Close & { layer: Layer }) {
         </svg>
       </div>
       <fieldset className="flex flex-wrap gap-2">
-        <legend className="float-left w-full">Sound</legend>
+        <legend className="float-left mb-2 w-full p-0 font-medium">Sound</legend>
         {inst.sounds.map((s) => (
           <label className="group relative cursor-pointer" key={s}>
             <input
@@ -237,7 +242,7 @@ function SoundSettings({ layer, onClose }: Close & { layer: Layer }) {
         ))}
       </fieldset>
       <fieldset className="mx-0 mt-5 mb-3.5 flex flex-wrap gap-2">
-        <legend className="float-left w-full">Layer color</legend>
+        <legend className="float-left mb-2 w-full p-0 font-medium">Layer color</legend>
         {COLORS.map((c) => {
           const user = project.layers.find((l) => l.color === c.hex && l.id !== layer.id)
           return (
@@ -322,8 +327,8 @@ function AppSettings({ onClose, outputs }: Close & { outputs: MediaDeviceInfo[] 
         </>
       }
     >
-      <section data-ui="settings">
-        <h3>Editor</h3>
+      <section className="not-first:mt-5 not-first:border-0 not-first:border-t not-first:border-solid not-first:border-border not-first:pt-5">
+        <h3 className="font-sans text-base leading-snug font-semibold">Editor</h3>
         <Switch
           label="Follow the playhead"
           hint="Scrolls along when zoomed in"
@@ -343,11 +348,11 @@ function AppSettings({ onClose, outputs }: Close & { outputs: MediaDeviceInfo[] 
           onChange={(shortcutHints) => set({ shortcutHints })}
         />
       </section>
-      <section data-ui="settings">
-        <h3>Sound</h3>
+      <section className="not-first:mt-5 not-first:border-0 not-first:border-t not-first:border-solid not-first:border-border not-first:pt-5">
+        <h3 className="font-sans text-base leading-snug font-semibold">Sound</h3>
         <div className="flex min-h-12 items-center justify-between gap-5">
           <span>Master volume</span>
-          <div data-ui="zoom" className="flex items-center justify-end gap-1">
+          <div data-zoom="" className="flex items-center justify-end gap-1">
             <Range
               label="Master volume"
               value={s.master}
@@ -361,6 +366,7 @@ function AppSettings({ onClose, outputs }: Close & { outputs: MediaDeviceInfo[] 
         <label className="flex min-h-12 items-center justify-between gap-5">
           <span>Play through</span>
           <select
+            className="h-9 rounded-lg border border-solid border-input bg-background px-2.5 py-0"
             style={{ maxWidth: '60%' }}
             disabled={!outputs.length}
             value={s.output}
@@ -486,7 +492,7 @@ function Shortcuts({ layer, onClose }: Close & { layer?: Layer }) {
       <div data-ui="shortcuts" className="grid gap-x-12 gap-y-5">
         {HELP.map(({ title, arrangement, rows }) => (
           <section key={title}>
-            <h3>{title}</h3>
+            <h3 className="font-sans text-base leading-snug font-semibold">{title}</h3>
             <dl>
               {rows.map(([what, keys]) => (
                 <div className="flex min-h-8 items-center justify-between" key={what}>
@@ -520,9 +526,9 @@ function Rename({ p, onClose }: Close & { p: Project }) {
   const [name, setName] = useState(p.name)
   return (
     <Dialog
+      className="w-96"
       title="Rename project"
       onClose={onClose}
-      data-ui="small"
       footer={
         <>
           <button
@@ -574,9 +580,9 @@ function Delete({ p, onClose }: Close & { p: Project }) {
   const { deleteProject, leaveTo } = useApp()
   return (
     <Dialog
+      className="w-96"
       title={`Delete “${p.name}”?`}
       onClose={onClose}
-      data-ui="small"
       footer={
         <>
           <button

@@ -86,7 +86,6 @@ export function ExportDialog({ project, onClose }: { project: Project; onClose: 
           <label
             key={f.id}
             data-unready-set={f.disabled ? '' : undefined}
-            data-ui={f.disabled ? 'unready-set' : undefined}
             className="group relative flex cursor-pointer items-center gap-3 rounded-xl p-3.5 inset-ring inset-ring-input hover:bg-accent has-checked:inset-ring-3 has-checked:inset-ring-foreground has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring has-focus-visible:outline-solid data-unready-set:cursor-default! data-unready-set:opacity-50"
           >
             <input

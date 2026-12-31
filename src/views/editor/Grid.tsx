@@ -84,8 +84,8 @@ const Lines = memo(function Lines({
     >
       <path className="fill-muted/50 stroke-1" d={black} />
       <path className="fill-none stroke-border/50 stroke-1" d={row + fine} />
-      <path data-ui="l-beat" className="fill-none stroke-border stroke-1" d={beat + octave} />
-      <path data-ui="l-bar" className="fill-none stroke-input stroke-1" d={bar} />
+      <path className="fill-none stroke-border stroke-1 in-data-strip:stroke-border/50" d={beat + octave} />
+      <path className="fill-none stroke-input stroke-1 in-data-strip:stroke-border" d={bar} />
     </svg>
   )
 })
@@ -400,7 +400,10 @@ export function Grid({
     <div
       data-drum={drum ? '' : undefined}
       data-ui={`note-grid tool-${tool}${drum ? ' drum' : ''}`}
-      className="group relative flex-none touch-none select-none focus-visible:outline-none"
+      data-tool-draw={tool === 'draw' ? '' : undefined}
+      data-tool-select={tool === 'select' ? '' : undefined}
+      data-tool-erase={tool === 'erase' ? '' : undefined}
+      className="group relative flex-none touch-none select-none focus-visible:outline-none data-tool-draw:cursor-cell data-tool-erase:cursor-crosshair data-tool-select:cursor-default"
       ref={box}
       style={{ width: gridW, height: rows * rowH }}
       tabIndex={0}
@@ -454,7 +457,7 @@ export function Grid({
           data-s={r.start}
           data-n={`${r.pitch}:${r.start}`}
           data-ui="note own"
-          className="absolute rounded-sm group-data-drum:rounded-md"
+          className="absolute rounded-sm group-data-drum:rounded-md group-data-tool-select:cursor-grab hover:group-data-tool-erase:opacity-50"
           style={place(r.pitch, r.start, r.len)}
         >
           {!drum &&
