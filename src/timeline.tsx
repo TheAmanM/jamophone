@@ -125,6 +125,12 @@ const GLOW = '0 0 0 4px color-mix(in srgb, var(--c) 40%, transparent)'
 export const pulse = (note: Element) => note.animate([{ boxShadow: GLOW, scale: '1 1.12' }, { boxShadow: '0 0 0 0 transparent', scale: '1 1' }], { duration: 300, easing: 'ease-out' })
 export const hop = (el: Element | null | undefined) => el?.animate([{ translate: '0 0', rotate: '0deg' }, { translate: '0 -5px', rotate: '-3deg' }, { translate: '0 0', rotate: '0deg' }], { duration: 220, easing: 'ease-out' })
 
+/** Typing, menus and open dialogs keep their keys to themselves. */
+export function elsewhere(e: KeyboardEvent) {
+  const t = e.target as HTMLElement
+  return e.defaultPrevented || !!t.closest('dialog, [role=menu]') || t.matches('input:not([type=range]):not([type=radio]):not([type=checkbox]), select, textarea')
+}
+
 /** Window shortcuts for one view. Typing, menus and open dialogs are left alone. */
 export function useKeys(live: boolean, handler: (key: string, e: KeyboardEvent, target: HTMLElement) => (() => void) | undefined) {
   const latest = useRef(handler)
@@ -133,7 +139,7 @@ export function useKeys(live: boolean, handler: (key: string, e: KeyboardEvent, 
     if (!live) return
     const on = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement
-      if (e.defaultPrevented || t.closest('dialog, [role=menu]') || t.matches('input:not([type=range]):not([type=radio]):not([type=checkbox]), select, textarea')) return
+      if (elsewhere(e)) return
       const mod = e.ctrlKey || e.metaKey ? 'mod+' : ''
       const run = latest.current(`${mod}${e.altKey ? 'alt+' : ''}${e.key.toLowerCase()}`, e, t)
       if (run) { e.preventDefault(); run() }

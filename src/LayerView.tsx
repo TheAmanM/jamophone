@@ -1,9 +1,11 @@
-import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { ArrowDown, ArrowUp, BoxSelect, Eraser, Ghost, Pencil, Redo2, Undo2 } from 'lucide-react'
 import { useApp } from './app-state'
 import { HIGHEST, STEPS_PER_BAR, instrumentOf, isBlackKey, isDrum, noteName, pitchOf, pitchRange, type Layer } from './model'
 import type { Phrase } from './note-edits'
 import { toRuns } from './notes'
+import { useJamState, type Jam } from './jam'
+import { Deck, LiveNotes, deckHeight, homeOctave, plays, shortcut, zoneMiddle } from './Deck'
 import { DrumPiece, Illustration } from './Illustration'
 import { Grid, type Tool } from './Grid'
 import { IconButton, Segmented, vars } from './ui'
@@ -19,29 +21,34 @@ const TOOLS = [
 export type Scope = 'layer' | 'all'
 
 /** What stays the same when you leave one layer and open another. */
-export interface Desk { tool: Tool; snap: number; scope: Scope; ghosts: boolean; clipboard?: Phrase }
+export interface Desk { tool: Tool; snap: number; scope: Scope; ghosts: boolean; clipboard?: Phrase; octaves: Record<string, number> }
 
 const roll = (height: number) => Math.max(17, Math.floor((height - TOOLBAR - RULER) / 36))
 
-/** First visit: same stretch of time as the arrangement, with this layer's notes centered. */
-export function firstView(layer: Layer, height: number, from: ViewState): ViewState {
-  if (isDrum(layer)) return { ...from, row: 0 }
-  const pitches = [...layer.cells].map(pitchOf), low = instrumentOf(layer.instrument).low
-  const mid = pitches.length ? (pitches.reduce((a, b) => Math.min(a, b)) + pitches.reduce((a, b) => Math.max(a, b))) / 2 : low + 12
-  return { ...from, row: Math.max(0, HIGHEST - mid + 0.5 - (height - TOOLBAR - RULER) / roll(height) / 2) }
+/** The middle of the notes in use, or of where this instrument usually plays. */
+function middle(layer: Layer) {
+  const pitches = [...layer.cells].map(pitchOf)
+  if (!pitches.length) return instrumentOf(layer.instrument).low + 12
+  return (pitches.reduce((a, b) => Math.min(a, b)) + pitches.reduce((a, b) => Math.max(a, b))) / 2
 }
 
-export function LayerView({ layer, width, height, view, onZoom, transport, live, desk, setDesk, onBack, onSwitch, moving }: {
-  layer: Layer; width: number; height: number; view: ViewState; onZoom: () => void; transport: Transport; live: boolean
+/** First visit: same stretch of time as the arrangement, with this layer's notes centered. */
+export function firstView(layer: Layer, height: number, from: ViewState, deck: number): ViewState {
+  if (isDrum(layer)) return { ...from, row: 0 }
+  return { ...from, row: Math.max(0, HIGHEST - middle(layer) + 0.5 - (height - TOOLBAR - RULER - deck) / roll(height) / 2) }
+}
+
+export function LayerView({ layer, width, height, view, onZoom, transport, jam, live, desk, setDesk, onBack, onSwitch, moving }: {
+  layer: Layer; width: number; height: number; view: ViewState; onZoom: () => void; transport: Transport; jam: Jam; live: boolean
   desk: Desk; setDesk: (d: Partial<Desk>) => void; onBack: () => void; onSwitch: (id: string) => void; moving: RefObject<unknown>
 }) {
-  const { project, patchLayer, undo, redo, canUndo, canRedo, settings } = useApp()
+  const { project, patchLayer, undo, redo, canUndo, canRedo, settings, setSettings } = useApp()
   const { bars, layers } = project
   const { tool, snap, scope, ghosts } = desk
   const steps = bars * STEPS_PER_BAR
-  const drum = isDrum(layer), hits = instrumentOf(layer.instrument).hits, [low, high] = pitchRange(layer), rows = high - low + 1
+  const drum = isDrum(layer), [low, high] = pitchRange(layer), rows = high - low + 1
   const side = drum ? (width < 700 ? 92 : 156) : 76
-  const room = height - TOOLBAR - RULER
+  const open = settings.deck, deck = deckHeight(open, height), room = height - TOOLBAR - RULER - deck
   const rowH = drum ? Math.max(30, Math.floor((room - (view.zoom > 1 ? EDGE : 0)) / rows)) : roll(height)
   const { scroller, gridW, stepW, setZoom, onScroll } = useTimeline({ view, onZoom, width, side, steps, rowH, transport, follow: settings.follow, live })
   const [hover, setHover] = useState<number | null>(null)
@@ -61,9 +68,24 @@ export function LayerView({ layer, width, height, view, onZoom, transport, live,
     setSeen((s) => (s[0] === next[0] && s[1] === next[1] ? s : next))
   }
   useEffect(look, [rowH, room])
-  const past = drum ? [] : runs.map((r) => high - r.pitch)
+  const past = drum || room < 100 ? [] : runs.map((r) => high - r.pitch)
   const above = past.filter((row) => row < seen[0]), below = past.filter((row) => row >= seen[1])
   const reveal = (row: number) => scroller.current!.scrollTo({ top: (row + 0.5) * rowH - room / 2, behavior: calm() ? 'auto' : 'smooth' })
+
+  /* Opening or closing the deck keeps the middle of the grid where it was. */
+  const wasDeck = useRef(deck)
+  useLayoutEffect(() => {
+    scroller.current!.scrollTop += (deck - wasDeck.current) / 2
+    wasDeck.current = deck
+  }, [deck])
+  const [home] = useState(() => homeOctave(middle(layer)))
+  const base = desk.octaves[layer.id] ?? home
+  const setBase = (next: number) => {
+    if (next === base) return
+    setDesk({ octaves: { ...desk.octaves, [layer.id]: next } })
+    reveal(high - zoneMiddle(next))
+  }
+  const recording = useJamState(jam, (s) => s.phase === 'recording')
 
   /* ---- Playback ---- */
   const starts = useMemo(() => layers.map((l) => ({ l, at: new Set(toRuns(l, steps).map((r) => r.start)) })), [layers, steps])
@@ -82,7 +104,8 @@ export function LayerView({ layer, width, height, view, onZoom, transport, live,
   }, [live, transport, scope, starts, layer.id, settings.hop, anySolo])
 
   const choose = (tool: Tool) => setDesk({ tool })
-  useKeys(live, (k) => {
+  useKeys(live, (k, e) => {
+    if (open && !e.shiftKey && plays(layer, e.code)) return
     return ({
       d: () => choose('draw'), v: () => choose('select'), e: () => choose('erase'),
       g: () => setDesk({ ghosts: !ghosts }), l: () => setDesk({ scope: scope === 'all' ? 'layer' : 'all' }),
@@ -94,7 +117,7 @@ export function LayerView({ layer, width, height, view, onZoom, transport, live,
   return (
     <>
       <div className="toolbar">
-        <div className="toolset" role="group" aria-label="Tools">{TOOLS.map((t) => <IconButton key={t.id} icon={t.icon} label={t.label} keys={t.keys} pressed={tool === t.id} onClick={() => choose(t.id)} />)}</div>
+        <div className="toolset" role="group" aria-label="Tools">{TOOLS.map((t) => <IconButton key={t.id} icon={t.icon} label={t.label} keys={shortcut(layer, open, t.keys)} pressed={tool === t.id} onClick={() => choose(t.id)} />)}</div>
         <div className="snap"><span>Note size</span><Segmented label="Note size" value={snap} onChange={(n) => setDesk({ snap: n })} options={[{ value: 4, label: '1/4' }, { value: 2, label: '1/8' }, { value: 1, label: '1/16' }]} /></div>
         <div className="toolset">
           <IconButton icon={Undo2} label="Undo" keys="Ctrl+Z" disabled={!canUndo} onClick={undo} />
@@ -108,11 +131,11 @@ export function LayerView({ layer, width, height, view, onZoom, transport, live,
           ))}</div>
         </div>
         <div className="zoom">
-          <button type="button" className="ghost-btn" aria-pressed={ghosts && !drum} disabled={drum} data-tip={drum ? 'Drums have no pitches to compare' : 'Show other layers in gray  G'} onClick={() => setDesk({ ghosts: !ghosts })}><Ghost size={16} aria-hidden /><span>Ghost notes</span></button>
+          <button type="button" className="ghost-btn" aria-pressed={ghosts && !drum} disabled={drum} data-tip={drum ? 'Drums have no pitches to compare' : `Show other layers in gray  ${shortcut(layer, open, 'G')}`} onClick={() => setDesk({ ghosts: !ghosts })}><Ghost size={16} aria-hidden /><span>Ghost notes</span></button>
           <ZoomControl zoom={view.zoom} setZoom={setZoom} />
         </div>
       </div>
-      <div className="scroller" ref={scroller} onScroll={() => { onScroll(); look() }} style={vars({ '--side': `${side}px` })}
+      <div className={`scroller${recording ? ' recording' : ''}`} ref={scroller} onScroll={() => { onScroll(); look() }} style={vars({ '--side': `${side}px` })}
         onWheel={(e) => { if (e.ctrlKey) setZoom(view.zoom + (e.deltaY < 0 ? 0.25 : -0.25)) }}>
         <div className="canvas" style={{ width: side + gridW + EDGE - 1 }}>
           <div className="timeline">
@@ -120,22 +143,33 @@ export function LayerView({ layer, width, height, view, onZoom, transport, live,
             <Ruler transport={transport} bars={bars} gridW={gridW} stepW={stepW} />
           </div>
           <div className="sheet">
-            <div className={`keys${drum ? ' drum' : ''}`} aria-hidden="true">
-              {Array.from({ length: rows }, (_, i) => {
-                const pitch = high - i
-                if (hits) return <span key={pitch} className={hover === pitch ? 'lit' : undefined} style={{ height: rowH }}><DrumPiece name={hits[pitch]} size={Math.min(46, rowH - 6)} />{hits[pitch]}</span>
-                const kind = isBlackKey(pitch) ? 'black' : [0, 5].includes(pitch % 12) ? 'gap' : ''
-                return <span key={pitch} className={`${kind}${hover === pitch ? ' lit' : ''}`} style={{ height: rowH }}>{pitch % 12 === 0 || settings.allNoteNames || hover === pitch ? noteName(pitch) : ''}</span>
-              })}
-            </div>
+            <Keys layer={layer} jam={jam} rowH={rowH} hover={hover} allNames={settings.allNoteNames} />
             <Grid layer={layer} bars={bars} rowH={rowH} gridW={gridW} tool={tool} snap={snap} ghosts={ghostLayers} onHover={setHover} onDraw={transport.onDraw}
               active={live} onBack={onBack} onSelectTool={() => choose('select')} clipboard={desk.clipboard} onCopy={clipboard => setDesk({ clipboard })} />
+            <LiveNotes jam={jam} transport={transport} layer={layer} rowH={rowH} gridW={gridW} stepW={stepW} high={high} />
             <Playhead transport={transport} stepW={stepW} />
           </div>
         </div>
       </div>
       {above.length > 0 && <button type="button" className="beyond up" onClick={() => reveal(Math.max(...above))}><ArrowUp size={12} aria-hidden />{above.length} higher</button>}
-      {below.length > 0 && <button type="button" className="beyond down" onClick={() => reveal(Math.min(...below))}><ArrowDown size={12} aria-hidden />{below.length} lower</button>}
+      {below.length > 0 && <button type="button" className="beyond down" style={{ bottom: deck + 20 }} onClick={() => reveal(Math.min(...below))}><ArrowDown size={12} aria-hidden />{below.length} lower</button>}
+      <Deck layer={layer} open={open} onToggle={(deck) => setSettings({ deck })} live={live} width={width} height={height} base={base} setBase={setBase} jam={jam} />
     </>
+  )
+}
+
+/** Row names down the side. A row lights up under the pointer and while its note is played. */
+function Keys({ layer, jam, rowH, hover, allNames }: { layer: Layer; jam: Jam; rowH: number; hover: number | null; allNames: boolean }) {
+  const held = useJamState(jam, (s) => s.held)
+  const hits = instrumentOf(layer.instrument).hits, [low, high] = pitchRange(layer)
+  return (
+    <div className={`keys${hits ? ' drum' : ''}`} aria-hidden="true">
+      {Array.from({ length: high - low + 1 }, (_, i) => {
+        const pitch = high - i, lit = hover === pitch || held.has(pitch)
+        if (hits) return <span key={pitch} className={lit ? 'lit' : undefined} style={{ height: rowH }}><DrumPiece name={hits[pitch]} size={Math.min(46, rowH - 6)} />{hits[pitch]}</span>
+        const kind = isBlackKey(pitch) ? 'black' : [0, 5].includes(pitch % 12) ? 'gap' : ''
+        return <span key={pitch} className={`${kind}${lit ? ' lit' : ''}`} style={{ height: rowH }}>{pitch % 12 === 0 || allNames || lit ? noteName(pitch) : ''}</span>
+      })}
+    </div>
   )
 }

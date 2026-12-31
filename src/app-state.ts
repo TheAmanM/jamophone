@@ -77,11 +77,13 @@ export interface Settings {
   metronome: boolean
   countIn: boolean
   output: string
+  /** Show the playable keyboard or pads under an open layer. */
+  deck: boolean
 }
 
 export const defaultSettings: Settings = {
   follow: true, allNoteNames: false, hop: true, master: 100, preview: false,
-  metronome: false, countIn: false, output: '',
+  metronome: false, countIn: false, output: '', deck: true,
 }
 
 export interface AppState {

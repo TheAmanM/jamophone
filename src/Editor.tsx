@@ -7,7 +7,9 @@ import { Illustration } from './Illustration'
 import { Arrangement } from './Arrangement'
 import { LayerView, firstView, type Desk } from './LayerView'
 import { IconButton, Mark, Menu, Stepper, vars } from './ui'
+import { deckHeight, shortcut } from './Deck'
 import { useTransport } from './audio/transport'
+import { useJam } from './jam'
 import { barBeat, calm, useKeys, type ViewState } from './timeline'
 
 /**
@@ -19,11 +21,12 @@ export function Editor() {
   const { project, patchProject, patchLayer, route, go, leaveTo, openDialog, toast, undo, redo } = app
   const { layers, bars, bpm } = project
   const [, refresh] = useReducer((n: number) => n + 1, 0)
-  const [desk, setDeskState] = useState<Desk>({ tool: 'draw', snap: 1, scope: 'layer', ghosts: true })
+  const [desk, setDeskState] = useState<Desk>({ tool: 'draw', snap: 1, scope: 'layer', ghosts: true, octaves: {} })
   const setDesk = useCallback((d: Partial<Desk>) => setDeskState((x) => ({ ...x, ...d })), [])
 
   const current = layers.find((l) => l.id === route.layer)
   const transport = useTransport(project, toast, app.settings, current?.id, desk.scope)
+  const jam = useJam(transport, current?.id, bpm, app.settings.countIn, toast)
   const [activeId, setActiveId] = useState(route.layer ?? layers[0]?.id)
   const active = layers.find((l) => l.id === activeId) ?? layers[0]
   const count = useRef(layers.length)
@@ -54,7 +57,7 @@ export function Editor() {
   const views = useRef(new Map<string, ViewState>([['', { zoom: 1, step: 0, row: 0 }]]))
   const measured = useRef(false)
   const viewOf = (id: string) => {
-    if (!views.current.has(id)) views.current.set(id, firstView(layers.find((l) => l.id === id)!, size.h, views.current.get('')!))
+    if (!views.current.has(id)) views.current.set(id, firstView(layers.find((l) => l.id === id)!, size.h, views.current.get('')!, deckHeight(app.settings.deck, size.h)))
     return views.current.get(id)!
   }
   /* The very first render only guesses at the window size, so place a deep-linked layer again. */
@@ -62,7 +65,7 @@ export function Editor() {
     if (measured.current || !stage.current) return
     if (size.h !== stage.current.clientHeight) return
     measured.current = true
-    if (shown) { views.current.set(shown.id, firstView(shown, size.h, views.current.get('')!)); refresh() }
+    if (shown) { views.current.set(shown.id, firstView(shown, size.h, views.current.get('')!, deckHeight(app.settings.deck, size.h))); refresh() }
   }, [size])
 
   /* ---- Growing a miniature into its editor, and back ---- */
@@ -195,7 +198,7 @@ export function Editor() {
         <div className="topbar-end">
           {current && <>
             <IconButton icon={current.mute ? VolumeX : Volume2} label={`Mute ${current.name}`} keys="M" pressed={current.mute} onClick={() => patchLayer(current.id, { mute: !current.mute })} />
-            <IconButton icon={Headphones} label={`Solo ${current.name}`} keys="S" pressed={current.solo} onClick={() => patchLayer(current.id, { solo: !current.solo })} />
+            <IconButton icon={Headphones} label={`Solo ${current.name}`} keys={shortcut(current, app.settings.deck, 'S')} pressed={current.solo} onClick={() => patchLayer(current.id, { solo: !current.solo })} />
           </>}
           <IconButton icon={Keyboard} label="Shortcuts" keys="?" onClick={() => openDialog('shortcuts')} />
           <IconButton icon={Settings} label="Settings" onClick={() => openDialog('settings')} />
@@ -214,7 +217,7 @@ export function Editor() {
         </div>
         {shown && (
           <div className="view layer-view" ref={sheet} key={shown.id} inert={!current} style={vars({ '--c': shown.color })}>
-            <LayerView layer={shown} width={size.w} height={size.h} view={viewOf(shown.id)} onZoom={refresh} transport={transport} live={live && !!current}
+            <LayerView layer={shown} width={size.w} height={size.h} view={viewOf(shown.id)} onZoom={refresh} transport={transport} jam={jam} live={live && !!current}
               desk={desk} setDesk={setDesk} onBack={back} onSwitch={(id) => go(`editor/layer/${id}`, true)} moving={moving} />
           </div>
         )}

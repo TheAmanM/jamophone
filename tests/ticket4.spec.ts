@@ -59,7 +59,7 @@ test('keyboard selects, resizes, splits and rejoins without erasing a selection'
   await blocks(page, [[1, 2]])
   await page.keyboard.press('Control+z')
   await blocks(page, [[0, 3]])
-  await page.keyboard.press('d')
+  await page.keyboard.press('Shift+D')
   await page.keyboard.press('ArrowRight')
   await page.keyboard.press('Shift+Enter')
   await blocks(page, [[0, 1], [1, 2]])

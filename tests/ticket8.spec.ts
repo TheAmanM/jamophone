@@ -114,7 +114,7 @@ test('live stereo mix, layer isolation, ghost notes and removing sounding layers
   await click('Switch to Synth')
   await channels(false, true)
   await click('Switch to Piano')
-  await page.keyboard.press('l')
+  await page.keyboard.press('Shift+L')
   await channels(false, true)
   await click('Back to the arrangement')
   await expect(button(page, 'Mute Piano')).toHaveAttribute('aria-pressed', 'true')
