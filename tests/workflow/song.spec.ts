@@ -107,11 +107,11 @@ test('navigate the example with reduced motion, focus and browser history', asyn
 test('scrub a long layer, shorten the loop and recover its ending', async ({ page }) => {
   await createSong(page)
   const strip = await addLayer(page, 'Piano')
-  await setNumber(page, 'Loop', 8)
+  await setNumber(page, 'Loop', 16)
   await strip.click()
   await expect(grid(page)).toBeFocused()
-  await draw(page, 'C4', 127)
-  await expectNotes(page, '60:127')
+  await draw(page, 'C4', 255)
+  await expectNotes(page, '60:255')
   const scrub = async (bars: number) => {
     await setNumber(page, 'Loop', bars)
     const timeline = ruler(page)
@@ -130,13 +130,13 @@ test('scrub a long layer, shorten the loop and recover its ending', async ({ pag
     await button(page, 'Fit').click()
     await expect(page.getByRole('slider', { name: 'Zoom' })).toHaveValue('1')
   }
-  for (const bars of [8, 4, 1]) {
+  for (const bars of [16, 8, 4, 1]) {
     await scrub(bars)
-    if (bars < 8) await expectNotes(page)
+    if (bars < 16) await expectNotes(page)
   }
   await button(page, 'Back to the arrangement').click()
   await expect(strip).toBeVisible()
-  for (const bars of [1, 4, 8]) await scrub(bars)
+  for (const bars of [1, 4, 8, 16]) await scrub(bars)
   await button(page, 'Edit Piano, 1 note in this loop').click()
-  await expectNotes(page, '60:127')
+  await expectNotes(page, '60:255')
 })

@@ -14,4 +14,4 @@ Run `npm test -- -g 'create, rename'`. The Morning song tile disappears for “n
 
 ## Gotchas
 
-This journey stays in the same tab. It proves navigation within one session. A persistence check must wait for a committed save and reload before verifying the notes.
+For persistence, run `npm test -- -c playwright.acceptance.config.ts -g 'reload a shortened'`. Draw C4 on step 255 and C5 on step 2. Shorten to one bar, wait for Saved in this browser and reload the same URL. Only C5 should be active. Extending to 16 bars must reveal C4 again.

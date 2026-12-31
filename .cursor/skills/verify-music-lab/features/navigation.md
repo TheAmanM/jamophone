@@ -14,4 +14,4 @@ Run `npm test -- -g 'navigate the example'`. The piano grid gains focus without 
 
 ## Gotchas
 
-The example must be opened explicitly. Focus restoration after dismissing shortcuts or returning to the arrangement was missing in the initial Chromium run. Check both paths again during final acceptance.
+The example must be opened explicitly. Run `npm test -- -c playwright.acceptance.config.ts -g 'return focus'` to check keyboard continuity. Closing shortcuts should return focus to the grid. Escape, the Back button and browser Back should each restore focus to the layer strip.
