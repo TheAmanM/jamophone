@@ -13,16 +13,20 @@ class Drum {
   pcm = new Float32Array(0)
   private seed = 1
 
+  constructor(private attack: number, private release: number) {}
+
   // Times in milliseconds. Fade the last few samples to true silence.
   private mix(ms: number, level: number, sample: () => number, delay = 0, attack = 0.6) {
     const start = Math.round(delay * rate / 1000)
-    const length = Math.round(ms * rate / 1000)
+    // Stretch the decay, keeping tuning and the timing of rolls intact.
+    const length = Math.round(ms * rate / 1000 * (.2 + this.release * .02))
     if (this.pcm.length < start + length) {
       const longer = new Float32Array(start + length)
       longer.set(this.pcm)
       this.pcm = longer
     }
-    const rise = attack * rate / 1000
+    const fade = this.attack <= 8 ? .2 + (attack - .2) * this.attack / 8 : attack + ((this.attack - 8) / 92) ** 2 * 100
+    const rise = Math.min(length / 3, fade * rate / 1000)
     const decay = Math.exp(-5 / length)
     for (let i = 0; i < length; i++) {
       this.pcm[start + i] += sample() * level * Math.min(1, i / rise, (length - i - 1) / 64)
@@ -153,17 +157,19 @@ function shaker(d: Drum, row: string, preset: string) {
 
 function sampleFor(layer: Layer, hit: number) {
   const row = rowLabel(layer, hit)
-  const { preset } = layer.sound
-  const key = [layer.instrument, preset, row].join('/')
+  const { preset, attack, release } = layer.sound
+  const key = [layer.instrument, preset, row, attack, release].join('/')
   const cached = samples.get(key)
   if (cached) return cached
 
-  const drum = new Drum()
+  const drum = new Drum(attack, release)
   if (layer.instrument === 'bongos') bongo(drum, row, preset)
   else if (layer.instrument === 'maracas') shaker(drum, row, preset)
   else kit(drum, row, preset)
   const buffer = new AudioBuffer({ length: drum.pcm.length, sampleRate: rate, numberOfChannels: 1 })
   buffer.copyToChannel(drum.pcm, 0)
+  // Bound the cache even when sweeping a slider while playing.
+  if (samples.size >= 96) samples.delete(samples.keys().next().value!)
   samples.set(key, buffer)
   return buffer
 }

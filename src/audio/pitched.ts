@@ -1,3 +1,4 @@
+import { attackTime, releaseTime } from './envelope'
 import { oscillator } from './oscillator'
 import { pitchedPreset } from './pitched-presets'
 import type { MusicalEvent } from '../notes'
@@ -34,7 +35,7 @@ export function playNote({ output, layer, event, when, end }: Strike<Note>): Voi
     const { source, level } = node
     source.frequency.value = hz
     // Even the slowest pad needs a clear attack on a single fast sixteenth.
-    const peak = when + Math.min(rise, (end - when) / 2)
+    const peak = when + Math.min(attackTime(layer.sound.attack, rise), (end - when) / 2)
     level.setValueAtTime(0, when)
     level.linearRampToValueAtTime(gain, peak)
     level.setTargetAtTime(gain * hold, peak, fall)
@@ -72,12 +73,13 @@ export function playNote({ output, layer, event, when, end }: Strike<Note>): Voi
   }
 
   // Retime only key-up. Attack, decay and modulation continue through edits.
-  function endAt(time: number) {
+  function endAt(time: number, value = layer.sound.release) {
+    const tail = releaseTime(value, release)
     gate.gain.cancelScheduledValues(when)
     gate.gain.setValueAtTime(1, time)
-    gate.gain.linearRampToValueAtTime(0, time + release)
+    gate.gain.linearRampToValueAtTime(0, time + tail)
     for (const { source, voice, expires } of parts) {
-      if (!voice.ended) source.stop(Math.min(time + release, expires ?? Infinity))
+      if (!voice.ended) source.stop(Math.min(time + tail, expires ?? Infinity))
     }
   }
   body.addEventListener('ended', () => gate.disconnect())

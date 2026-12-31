@@ -17,7 +17,7 @@ export interface Voice {
   /** Silence a queued or sounding voice, including any release tail. */
   cancel: () => void
   /** Move the note-off without a fresh attack. One-shot hits can omit this. */
-  endAt?: (time: number) => void
+  endAt?: (time: number, release: number) => void
 }
 
 export function playVoice(strike: Strike): Voice {

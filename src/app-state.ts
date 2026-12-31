@@ -74,10 +74,14 @@ export interface Settings {
   hop: boolean
   master: number
   preview: boolean
+  metronome: boolean
+  countIn: boolean
+  output: string
 }
 
 export const defaultSettings: Settings = {
   follow: true, allNoteNames: false, hop: true, master: 100, preview: false,
+  metronome: false, countIn: false, output: '',
 }
 
 export interface AppState {

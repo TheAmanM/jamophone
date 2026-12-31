@@ -1,14 +1,13 @@
 import { useEffect, useLayoutEffect, useMemo, useState } from 'react'
 import { STEPS_PER_BAR, type Project } from '../model'
-import type { Settings } from '../app-state'
+import { routeOutput } from './output'
+import { useApp, type Settings } from '../app-state'
 import { musicalEvents } from '../notes'
 import { Mixer } from './mixer'
 import type { Voice } from './voice'
 import { Scheduler, START_LEAD } from './scheduler'
 
-interface Monitor {
-  master: number
-  preview: boolean
+interface Monitor extends Pick<Settings, 'master' | 'preview' | 'metronome' | 'countIn' | 'output'> {
   layerId?: string
   auditionId?: string
 }
@@ -16,7 +15,7 @@ interface Monitor {
 type Listener = (pos: number, struck: number | null) => void
 
 /** One audio session per open editor. Only a user gesture can open the device. */
-function createTransport(project: Project, monitor: Monitor, setPlaying: (playing: boolean) => void, toast: (message: string) => void) {
+function createTransport(project: Project, monitor: Monitor, setPlaying: (playing: boolean) => void, toast: (message: string) => void, resetOutput: () => void) {
   const pos = { current: 0 }, held = { current: false }
   const listeners = new Set<Listener>()
   let context: AudioContext | undefined
@@ -40,7 +39,7 @@ function createTransport(project: Project, monitor: Monitor, setPlaying: (playin
   }
 
   function tick() {
-    if (!playing || held.current || !scheduler) return
+    if (!playing || held.current || !scheduler || scheduler.waiting) return
     const step = scheduler.step
     const index = Math.floor(step)
     emit(step, firstStrike || index !== Math.floor(pos.current) ? index : null)
@@ -52,9 +51,9 @@ function createTransport(project: Project, monitor: Monitor, setPlaying: (playin
     preview = undefined
   }
 
-  function restart() {
+  function restart(countIn = false) {
     if (!playing || held.current) return
-    scheduler!.start(project, pos.current)
+    scheduler!.start(project, pos.current, monitor.metronome, countIn)
     // Wait until the playing views have subscribed before pulsing step zero.
     firstStrike = Number.isInteger(pos.current)
   }
@@ -77,21 +76,31 @@ function createTransport(project: Project, monitor: Monitor, setPlaying: (playin
     if (monitor.preview) drawn = { pitch, step }
   }
 
+  async function selectOutput(audio: AudioContext, id: string) {
+    const routed = await routeOutput(audio, id)
+    if (audio !== context || monitor.output !== id || routed) return
+    if (!id) return interrupted()
+    resetOutput()
+    toast('That output is unavailable. Using the system default.')
+  }
+
   function update(next: Project, options: Monitor) {
-    const patternChanged = project.bpm !== next.bpm || project.bars !== next.bars ||
+    const patternChanged = options.metronome !== monitor.metronome || project.bpm !== next.bpm || project.bars !== next.bars ||
       project.layers.length !== next.layers.length || next.layers.some((l, i) => {
         const old = project.layers[i]
-        return old.id !== l.id || old.cells !== l.cells || old.retriggers !== l.retriggers
+        return old.id !== l.id || old.cells !== l.cells || old.retriggers !== l.retriggers ||
+          old.sound.preset !== l.sound.preset || old.sound.attack !== l.sound.attack || old.sound.release !== l.sound.release
       })
     if (options.layerId !== monitor.layerId || options.auditionId !== monitor.auditionId || !options.preview) {
       stopPreview()
       drawn = undefined
     }
+    if (context && options.output !== monitor.output) void selectOutput(context, options.output)
     monitor = options
     project = next
     mixer?.update(project.layers, monitor.master, monitor.auditionId)
     if (playing && !held.current && patternChanged) {
-      scheduler!.update(project)
+      scheduler!.update(project, monitor.metronome)
       tick()
     } else if (pos.current >= project.bars * STEPS_PER_BAR) {
       emit(pos.current % (project.bars * STEPS_PER_BAR))
@@ -151,7 +160,7 @@ function createTransport(project: Project, monitor: Monitor, setPlaying: (playin
     void activate(() => {
       playing = true
       setPlaying(true)
-      restart()
+      restart(monitor.countIn)
     })
   }
 
@@ -163,6 +172,7 @@ function createTransport(project: Project, monitor: Monitor, setPlaying: (playin
     pending ??= window.setTimeout(interrupted, 2000)
     try {
       if (audio.state !== 'running') await audio.resume()
+      if (!mixer && monitor.output) await selectOutput(audio, monitor.output)
       if (context !== audio) return
       if (audio.state !== 'running') return interrupted()
       window.clearTimeout(pending)
@@ -181,12 +191,13 @@ function createTransport(project: Project, monitor: Monitor, setPlaying: (playin
   return { controls: { pos, held, subscribe, toggle, seek, hold, onDraw }, update, tick, dispose }
 }
 
-export function useTransport(project: Project, toast: (message: string) => void, { master, preview }: Settings, layerId: string | undefined, scope: 'layer' | 'all') {
+export function useTransport(project: Project, toast: (message: string) => void, { master, preview, metronome, countIn, output }: Settings, layerId: string | undefined, scope: 'layer' | 'all') {
+  const { setSettings } = useApp()
   const monitor = useMemo(() => ({
-    master, preview, layerId, auditionId: scope === 'layer' ? layerId : undefined,
-  }), [master, preview, layerId, scope])
+    master, preview, metronome, countIn, output, layerId, auditionId: scope === 'layer' ? layerId : undefined,
+  }), [master, preview, metronome, countIn, output, layerId, scope])
   const [playing, setPlaying] = useState(false)
-  const [transport] = useState(() => createTransport(project, monitor, setPlaying, toast))
+  const [transport] = useState(() => createTransport(project, monitor, setPlaying, toast, () => setSettings({ output: '' })))
   useLayoutEffect(() => transport.dispose, [transport])
   useLayoutEffect(() => transport.update(project, monitor), [transport, project, monitor])
   useEffect(() => {

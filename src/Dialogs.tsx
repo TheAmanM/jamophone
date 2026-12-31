@@ -2,17 +2,26 @@ import { useEffect, useState } from 'react'
 import { Check } from 'lucide-react'
 import { useApp } from './app-state'
 import { COLORS, INSTRUMENTS, instrumentOf, makeLayer, nextColor, type Family, type InstrumentId, type Layer, type Project, type Sound } from './model'
+import { attackTime, releaseTime } from './audio/envelope'
+import { pitchedPreset } from './audio/pitched-presets'
+import { useOutputs } from './audio/output'
 import { Illustration } from './Illustration'
 import { Dialog, Range, Segmented, Switch, vars } from './ui'
 import { ExportDialog } from './ExportDialog'
 
 export function Dialogs() {
-  const { route, go, projects, project, closeDialog } = useApp()
+  const { route, go, projects, project, closeDialog, settings, setSettings } = useApp()
   const open = route.dialog, inEditor = route.screen === 'editor' && projects.length > 0
+  // Keep watching the chosen output after the sheet closes, so unplugging
+  // it also returns an active transport to the system default.
+  const outputs = useOutputs(open === 'settings' || !!settings.output)
+  useEffect(() => {
+    if (settings.output && outputs && !outputs.some(d => d.deviceId === settings.output)) setSettings({ output: '' })
+  }, [outputs, settings.output, setSettings])
   const target = projects.find((p) => p.id === route.arg)
   const layer = inEditor ? project.layers.find((l) => l.id === route.arg) : undefined
   const dialog =
-    open === 'settings' ? <AppSettings onClose={closeDialog} />
+    open === 'settings' ? <AppSettings onClose={closeDialog} outputs={outputs ?? []} />
     : open === 'shortcuts' ? <Shortcuts onClose={closeDialog} />
     : open === 'add-instrument' && inEditor ? <AddInstrument onClose={closeDialog} />
     : open === 'sound' && layer ? <SoundSettings layer={layer} onClose={closeDialog} />
@@ -62,10 +71,17 @@ function AddInstrument({ onClose }: Close) {
   )
 }
 
-const KNOBS: { key: keyof Omit<Sound, 'preset'>; label: string; min?: number; text: (n: number) => string }[] = [
+function fadeText(layer: Layer, value: number, attack: boolean) {
+  if (instrumentOf(layer.instrument).hits) return value + '%'
+  const { envelope } = pitchedPreset(layer)
+  const seconds = attack ? attackTime(value, envelope[0]) : releaseTime(value, envelope[3])
+  return seconds < .1 ? Math.round(seconds * 1000) + ' ms' : seconds.toFixed(2) + ' s'
+}
+
+const KNOBS: { key: keyof Omit<Sound, 'preset'>; label: string; min?: number; text: (n: number, layer: Layer) => string }[] = [
   { key: 'tone', label: 'Tone', text: (n) => (n < 35 ? 'Dark' : n > 65 ? 'Bright' : 'Natural') },
-  { key: 'attack', label: 'Fade in', text: (n) => `${(n * 0.02).toFixed(2)} s` },
-  { key: 'release', label: 'Fade out', text: (n) => `${(n * 0.03).toFixed(2)} s` },
+  { key: 'attack', label: 'Fade in', text: (n, l) => fadeText(l, n, true) },
+  { key: 'release', label: 'Fade out', text: (n, l) => fadeText(l, n, false) },
   { key: 'space', label: 'Room', text: (n) => (n === 0 ? 'Dry' : `${n}%`) },
   { key: 'pan', label: 'Left / right', min: -100, text: (n) => (n === 0 ? 'Center' : `${Math.abs(n)}% ${n < 0 ? 'left' : 'right'}`) },
 ]
@@ -96,19 +112,18 @@ function SoundSettings({ layer, onClose }: Close & { layer: Layer }) {
             {layer.color === c.hex && <Check size={18} aria-hidden />}</label>
         })}
       </fieldset>
-      <p className="unready-note">Volume and left / right change as you play. Tone, fades and room are saved for later.</p>
       <div className="knobs">
         <div><span>Volume</span><Range label="Volume" value={layer.volume} onChange={(volume) => patchLayer(layer.id, { volume })} /><output>{layer.volume}%</output></div>
         {KNOBS.map((k) => {
-          const v = layer.sound[k.key]
-          return <div key={k.key}><span>{k.label}</span><Range label={k.label} min={k.min} value={v} text={k.text(v)} onChange={(n) => set({ [k.key]: n })} /><output>{k.text(v)}</output></div>
+          const v = layer.sound[k.key], text = k.text(v, layer)
+          return <div key={k.key}><span>{k.label}</span><Range label={k.label} min={k.min} value={v} text={text} onChange={(n) => set({ [k.key]: n })} /><output>{text}</output></div>
         })}
       </div>
     </Dialog>
   )
 }
 
-function AppSettings({ onClose }: Close) {
+function AppSettings({ onClose, outputs }: Close & { outputs: MediaDeviceInfo[] }) {
   const { settings: s, setSettings: set, openDialog } = useApp()
   return (
     <Dialog title="Settings" onClose={onClose} footer={<><button type="button" className="text-btn" onClick={() => openDialog('shortcuts')}>Keyboard shortcuts</button><button type="button" className="btn primary" onClick={onClose}>Done</button></>}>
@@ -123,10 +138,14 @@ function AppSettings({ onClose }: Close) {
           <output>{s.master}%</output>
         </div></div>
         <Switch label="Hear notes as I draw" checked={s.preview} onChange={(preview) => set({ preview })} />
-        <fieldset disabled className="unready-set"><legend className="sr-only">Sound settings, not available yet</legend>
-          <label className="setting"><span>Play through</span><select><option>System default</option></select></label>
-          {['Metronome', 'Count in for one bar'].map((label) => <Switch key={label} label={label} checked={false} onChange={() => {}} />)}
-        </fieldset>
+        <label className="setting"><span>Play through</span>
+          <select style={{ maxWidth: '60%' }} disabled={!outputs.length} value={s.output} onChange={e => set({ output: e.target.value })}>
+            <option value="">System default</option>
+            {outputs.map(device => <option key={device.deviceId} value={device.deviceId}>{device.label}</option>)}
+          </select>
+        </label>
+        <Switch label="Metronome" checked={s.metronome} onChange={metronome => set({ metronome })} />
+        <Switch label="Count in for one bar" checked={s.countIn} onChange={countIn => set({ countIn })} />
       </section>
     </Dialog>
   )

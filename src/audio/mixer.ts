@@ -1,31 +1,27 @@
 import type { Layer } from '../model'
 import type { MusicalEvent } from '../notes'
+import { effects, HEADROOM, mixBus, ramp } from './effects'
 import { playVoice } from './voice'
 
 interface Channel {
   layer: Layer
   volume: number
-  input: GainNode
+  fader: GainNode
+  fx: ReturnType<typeof effects>
   panner: StereoPannerNode
-}
-
-// A short fade also covers rapid slider changes and changes of solo group.
-function ramp(param: AudioParam, value: number, now: number) {
-  const current = param.value
-  param.cancelScheduledValues(now)
-  param.setValueAtTime(current, now)
-  param.linearRampToValueAtTime(value, now + 0.008)
 }
 
 /** For offline rendering, omit auditionId and call play for each timed event.
  * Live voices stay in phase behind closed faders when switching Layer / All. */
 export class Mixer {
   readonly master: GainNode
+  readonly bus: WaveShaperNode
   private channels = new Map<string, Channel>()
   private level: number
 
   constructor(private context: BaseAudioContext, layers: Layer[], master: number, auditionId?: string) {
     this.master = context.createGain()
+    this.bus = mixBus(context, this.master)
     this.level = master
     this.master.gain.value = master / 100
     this.master.connect(context.destination)
@@ -40,19 +36,20 @@ export class Mixer {
     const next = new Map<string, Channel>()
     for (const layer of layers) {
       const audible = auditionId === undefined ? !layer.mute && (!solo || layer.solo) : layer.id === auditionId
-      const volume = audible ? layer.volume / 100 : 0
+      const volume = audible ? layer.volume / 100 / HEADROOM : 0
       const pan = layer.sound.pan / 100
       let channel = this.channels.get(layer.id)
       if (!channel) {
-        const input = this.context.createGain()
+        const fader = this.context.createGain()
         const panner = this.context.createStereoPanner()
-        input.gain.value = volume
+        fader.gain.value = volume
         panner.pan.value = pan
-        input.connect(panner).connect(this.master)
-        channel = { input, panner, layer, volume }
+        fader.connect(panner).connect(this.bus)
+        channel = { fader, panner, layer, volume, fx: effects(this.context, fader, layer.sound) }
       } else {
-        if (channel.volume !== volume) ramp(channel.input.gain, volume, now)
+        if (channel.volume !== volume) ramp(channel.fader.gain, volume, now)
         if (channel.layer.sound.pan !== layer.sound.pan) ramp(channel.panner.pan, pan, now)
+        channel.fx.update(layer.sound, now)
         channel.layer = layer
         channel.volume = volume
       }
@@ -61,14 +58,23 @@ export class Mixer {
     for (const [id, channel] of this.channels) {
       if (next.has(id)) continue
       // Scheduler cancels the sources. Let their gates finish before detaching.
-      ramp(channel.input.gain, 0, now)
+      ramp(channel.fader.gain, 0, now)
       setTimeout(() => channel.panner.disconnect(), 40)
     }
     this.channels = next
   }
 
+  sound(id: string) { return this.channels.get(id)?.layer.sound }
+
+  clearRoom() {
+    for (const channel of this.channels.values()) {
+      channel.fx.dispose()
+      channel.fx = effects(this.context, channel.fader, channel.layer.sound)
+    }
+  }
+
   play(event: MusicalEvent, when: number, end: number) {
-    const { input, layer } = this.channels.get(event.layerId)!
-    return playVoice({ layer, event, output: input, when, end })
+    const { fx, layer } = this.channels.get(event.layerId)!
+    return playVoice({ layer, event, output: fx.input, when, end })
   }
 }
