@@ -58,7 +58,7 @@ export interface Sound {
   pan: number
 }
 
-/** A layer's notes are filled cells. Neighbouring cells on one pitch are one longer note. */
+/** Encoded (MIDI pitch or drum row, sixteenth step) pairs, including inactive steps. */
 export type Cells = ReadonlySet<number>
 
 export interface Layer {
@@ -67,6 +67,8 @@ export interface Layer {
   name: string
   color: string
   cells: Cells
+  /** Pitched cells that start a new strike despite a filled left neighbour. Empty for drums. */
+  retriggers: Cells
   mute: boolean
   solo: boolean
   volume: number
@@ -87,20 +89,6 @@ export const cell = (pitch: number, step: number) => pitch * 1000 + step
 export const pitchOf = (c: number) => Math.floor(c / 1000)
 export const stepOf = (c: number) => c % 1000
 
-export interface Run { pitch: number; start: number; len: number }
-
-export function toRuns(cells: Iterable<number>, steps = 1000): Run[] {
-  const sorted = [...cells].filter((c) => stepOf(c) < steps).sort((a, b) => a - b)
-  const runs: Run[] = []
-  let prev = -2
-  for (const c of sorted) {
-    if (c === prev + 1) runs[runs.length - 1].len++
-    else runs.push({ pitch: pitchOf(c), start: stepOf(c), len: 1 })
-    prev = c
-  }
-  return runs
-}
-
 const NAMES = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B']
 export const noteName = (p: number) => `${NAMES[p % 12]}${Math.floor(p / 12) - 1}`
 export const isBlackKey = (p: number) => [1, 3, 6, 8, 10].includes(p % 12)
@@ -114,13 +102,13 @@ export const pitchRange = (l: Layer): [low: number, high: number] => {
 }
 export const rowLabel = (l: Layer, pitch: number) => instrumentOf(l.instrument).hits?.[pitch] ?? noteName(pitch)
 
-let serial = 0
-export const uid = () => String(++serial)
+/** New IDs must remain distinct from layers and projects loaded from earlier sessions. */
+export const uid = () => crypto.getRandomValues(new Uint32Array(4)).join('-')
 
 export function makeLayer(instrument: InstrumentId, color: string, over: Partial<Layer> = {}): Layer {
   const i = instrumentOf(instrument)
   return {
-    id: `${instrument}-${uid()}`, instrument, name: i.name, color, cells: new Set(),
+    id: over.id ?? `${instrument}-${uid()}`, instrument, name: i.name, color, cells: new Set(), retriggers: new Set(),
     mute: false, solo: false, volume: 80,
     sound: { preset: i.sounds[0], tone: 55, attack: 8, release: 40, space: 25, pan: 0 },
     ...over,

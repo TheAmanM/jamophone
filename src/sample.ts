@@ -1,4 +1,4 @@
-import { COLORS, STEPS_PER_BAR, cell, makeLayer, type Cells, type InstrumentId, type Layer, type Project } from './model'
+import { COLORS, STEPS_PER_BAR, cell, makeLayer, uid, type Cells, type InstrumentId, type Layer, type Project } from './model'
 
 const [blue, orange, green, purple, red] = COLORS.map((c) => c.hex)
 
@@ -22,27 +22,27 @@ const B = [59, 63, 66], G = [59, 62, 67], C = [60, 64, 67], Cm = [60, 63, 67]
 export const EXAMPLE: Project = {
   id: 'example', name: 'Sunday loop', bpm: 92, bars: 4,
   layers: [
-    layer('piano', blue, comp([B, G, C, Cm], [[0, 5], [6, 3], [10, 5]]), { volume: 78 }),
+    layer('piano', blue, comp([B, G, C, Cm], [[0, 5], [6, 3], [10, 5]]), { id: 'piano-1', volume: 78 }),
     layer('marimba', orange, bars([
       [[78, 0, 2], [75, 3, 2], [78, 6, 2], [83, 8, 4], [78, 14, 1]],
       [[79, 0, 2], [74, 3, 2], [79, 6, 2], [83, 8, 3], [81, 12, 1], [79, 14, 1]],
       [[79, 0, 2], [76, 3, 2], [79, 6, 2], [76, 8, 4], [74, 14, 1]],
       [[75, 0, 2], [72, 3, 2], [75, 6, 2], [79, 8, 2], [75, 11, 1], [74, 12, 1], [72, 13, 3]],
-    ]), { volume: 70 }),
-    layer('strings', green, bars([[[66, 0, 15], [75, 0, 15]], [[67, 0, 15], [74, 0, 15]], [[67, 0, 15], [76, 0, 15]], [[67, 0, 15], [75, 0, 15]]]), { volume: 52 }),
+    ]), { id: 'marimba-2', volume: 70 }),
+    layer('strings', green, bars([[[66, 0, 15], [75, 0, 15]], [[67, 0, 15], [74, 0, 15]], [[67, 0, 15], [76, 0, 15]], [[67, 0, 15], [75, 0, 15]]]), { id: 'strings-3', volume: 52 }),
     layer('bass', purple, bars([
       [[35, 0, 4], [35, 6, 2], [42, 10, 2], [35, 13, 2]],
       [[31, 0, 4], [31, 6, 2], [38, 10, 2], [31, 13, 2]],
       [[36, 0, 4], [36, 6, 2], [43, 10, 2], [36, 13, 2]],
       [[36, 0, 4], [36, 6, 2], [43, 10, 2], [39, 13, 2]],
-    ]), { volume: 84 }),
+    ]), { id: 'bass-4', volume: 84 }),
     layer('drums', red, [
       ...hits(0, [0, 7, 10], 4), ...hits(1, [4, 12], 4), ...hits(4, [0, 2, 4, 6, 8, 10, 12], 4),
       ...hits(5, [14], 4), [6, 0, 1], [2, 60, 1], [3, 61, 1], [3, 63, 1],
-    ], { volume: 82 }),
+    ], { id: 'drums-5', volume: 82 }),
   ],
 }
 
 export const blankProject = (n: number): Project => ({
-  id: `new-${n}`, name: n > 1 ? `Untitled ${n}` : 'Untitled', bpm: 100, bars: 4, layers: [], editedAt: Date.now(),
+  id: `new-${uid()}`, name: n > 1 ? `Untitled ${n}` : 'Untitled', bpm: 100, bars: 4, layers: [], editedAt: Date.now(),
 })

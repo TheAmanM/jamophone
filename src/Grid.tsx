@@ -1,6 +1,7 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import { useApp } from './app-state'
-import { STEPS_PER_BAR, cell, instrumentOf, isBlackKey, isDrum, pitchOf, pitchRange, rowLabel, stepOf, toRuns, type Layer } from './model'
+import { STEPS_PER_BAR, cell, instrumentOf, isBlackKey, isDrum, pitchRange, rowLabel, type Layer } from './model'
+import { paintNotes, toggleRetrigger, toRuns, type Run } from './notes'
 
 export type Tool = 'draw' | 'select' | 'erase'
 
@@ -51,20 +52,20 @@ export interface GridProps {
 }
 
 export function Grid({ layer, bars, rowH, gridW, tool, snap, selection, ghosts, onHover, onSelect, onMoveSelection }: GridProps) {
-  const { setLayers, checkpoint } = useApp()
+  const { setLayers, patchLayer, checkpoint } = useApp()
   const drum = isDrum(layer), [low, top] = pitchRange(layer), rows = top - low + 1
   const steps = bars * STEPS_PER_BAR, stepW = gridW / steps
   const box = useRef<HTMLDivElement>(null)
   const drag = useRef<Drag | null>(null)
   const [live, setLive] = useState<Drag | null>(null)
   const [hover, setHover] = useState<[number, number] | null>(null)
-  const [cursor, setCursor] = useState<[number, number]>(() => { const first = toRuns(layer.cells)[0]; return [first?.pitch ?? (drum ? 0 : instrumentOf(layer.instrument).low + 12), 0] })
+  const runs = useMemo(() => toRuns(layer, steps), [layer, steps])
+  const [cursor, setCursor] = useState<[number, number]>(() => [runs[0]?.pitch ?? (drum ? 0 : instrumentOf(layer.instrument).low + 12), 0])
   const [keyed, setKeyed] = useState(false)
   const cursorBox = useRef<HTMLDivElement>(null)
   /* Only a key press that moves the cursor may scroll the view. */
   useEffect(() => { cursorBox.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' }) }, [cursor])
-  const runs = useMemo(() => toRuns(layer.cells, steps), [layer.cells, steps])
-  const shadows = useMemo(() => ghosts.map((l) => ({ id: l.id, runs: toRuns(l.cells, steps) })), [ghosts, steps])
+  const shadows = useMemo(() => ghosts.map((l) => ({ id: l.id, runs: toRuns(l, steps) })), [ghosts, steps])
 
   /** [pitch, step] under the pointer */
   const at = (e: React.PointerEvent): [number, number] => {
@@ -73,25 +74,32 @@ export function Grid({ layer, bars, rowH, gridW, tool, snap, selection, ghosts, 
   }
   const snapped = (s: number) => Math.floor(s / snap) * snap
 
-  const put = (points: [number, number][], on: boolean) => setLayers((ls) => ls.map((l) => {
-    if (l.id !== layer.id) return l
-    const next = new Set(l.cells)
-    for (const [p, s] of points) for (let i = 0; i < snap; i++) { const k = cell(p, snapped(s) + i); if (on) next.add(k); else next.delete(k) }
-    return { ...l, cells: next }
-  }))
+  const put = (points: [number, number][], on: boolean) => setLayers((ls) =>
+    ls.map((l) => l.id === layer.id ? paintNotes(l, points, snap, on) : l))
+  const splitOrJoin = (point: [number, number]) => {
+    const next = toggleRetrigger(layer, cell(...point))
+    if (next === layer) return
+    checkpoint()
+    patchLayer(layer.id, { retriggers: next.retriggers })
+  }
   /** Fill the gaps between two pointer positions so quick strokes stay unbroken. */
   const between = (a: [number, number], b: [number, number]) => {
     const n = Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]), 1)
     return Array.from({ length: n + 1 }, (_, i): [number, number] => [Math.round(a[0] + ((b[0] - a[0]) * i) / n), Math.round(a[1] + ((b[1] - a[1]) * i) / n)])
   }
   const runAt = ([p, s]: [number, number]) => runs.find((r) => r.pitch === p && s >= r.start && s < r.start + r.len)
-  const cellsOf = (r: { pitch: number; start: number; len: number }) => Array.from({ length: r.len }, (_, i) => cell(r.pitch, r.start + i))
+  const cellsOf = (r: Run) => Array.from({ length: r.len }, (_, i) => cell(r.pitch, r.start + i))
 
   const down = (e: React.PointerEvent) => {
     if (e.button) return
     box.current!.setPointerCapture(e.pointerId)
     setKeyed(false)
     const p = at(e)
+    if (tool === 'draw' && !drum && e.shiftKey) {
+      setCursor(p)
+      splitOrJoin(p)
+      return
+    }
     setCursor([p[0], snapped(p[1])])
     if (tool !== 'select') {
       checkpoint()
@@ -145,6 +153,10 @@ export function Grid({ layer, bars, rowH, gridW, tool, snap, selection, ghosts, 
       onHover(to[0])
     } else if (e.key === 'Enter') {
       e.preventDefault()
+      if (tool === 'draw' && !drum && e.shiftKey) {
+        if (!e.repeat) splitOrJoin(cursor)
+        return
+      }
       checkpoint()
       put([cursor], !layer.cells.has(cell(...cursor)))
     }
@@ -158,26 +170,30 @@ export function Grid({ layer, bars, rowH, gridW, tool, snap, selection, ghosts, 
   }
   /* While a selection is dragged, its notes are lifted out and drawn at their new spot. */
   const lifted = live?.kind === 'move' && selection?.size ? selection : null
-  const still = lifted ? toRuns([...layer.cells].filter((c) => !lifted.has(c)), steps) : runs
-  const flying = lifted && live?.kind === 'move' ? toRuns([...lifted].map((c) => cell(pitchOf(c) + live.by[0], stepOf(c) + live.by[1])).filter((c) => stepOf(c) < steps), steps) : []
+  const still = lifted ? toRuns(layer, steps, [...layer.cells].filter((c) => !lifted.has(c))) : runs
+  const flying = lifted && live?.kind === 'move' ? toRuns(layer, steps, lifted).flatMap((r) => {
+    const shifted = r.start + live.by[1], start = Math.max(0, shifted)
+    const len = Math.min(steps, shifted + r.len) - start
+    return len > 0 ? [{ pitch: r.pitch + live.by[0], start, len }] : []
+  }) : []
   const inRange = (r: { pitch: number }) => r.pitch >= low && r.pitch <= top
   const cursorRow = Math.min(top, Math.max(low, cursor[0]))
   const spot = `${rowLabel(layer, cursorRow)}, bar ${Math.floor(cursor[1] / 16) + 1}, beat ${Math.floor((cursor[1] % 16) / 4) + 1}${cursor[1] % 4 ? `, step ${(cursor[1] % 4) + 1}` : ''}`
 
   return (
     <div className={`grid tool-${tool}${drum ? ' drum' : ''}`} ref={box} style={{ width: gridW, height: rows * rowH }} tabIndex={0} role="application" aria-roledescription="note grid"
-      aria-label={`${layer.name} notes, ${runs.length} in this loop. Arrow keys move, Enter adds or removes a note, Escape goes back.`}
+      aria-label={`${layer.name} notes, ${runs.length} in this loop. Arrow keys move, Enter adds or removes a note, Escape goes back.${!drum && tool === 'draw' ? ' Shift+Enter splits or joins at this step.' : ''}`}
       onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onPointerLeave={() => { setHover(null); onHover(null) }} onFocus={(e) => setKeyed(e.currentTarget.matches(':focus-visible'))} onBlur={() => setKeyed(false)} onKeyDown={key}>
       <Lines rows={rows} rowH={rowH} steps={steps} stepW={stepW} low={low} drum={drum} snap={snap} />
       {hover && <div className="hover-row" style={{ top: (top - hover[0]) * rowH, height: rowH }} />}
-      {hover && tool === 'draw' && !drag.current && !layer.cells.has(cell(...hover)) && <i className="note ghost" style={place(hover[0], snapped(hover[1]), snap)} />}
+      {hover && tool === 'draw' && !drag.current && !layer.cells.has(cell(...hover)) && <i className="note ghost" style={place(hover[0], snapped(hover[1]), drum ? 1 : snap)} />}
       {shadows.flatMap((l) => l.runs.filter(inRange).map((r) => <i key={`${l.id}:${r.pitch}:${r.start}`} data-ghost={`${l.id} ${r.start}`} className="note shadow" style={place(r.pitch, r.start, r.len)} />))}
       {still.filter(inRange).map((r) => <i key={`${r.pitch}:${r.start}`} data-s={r.start} data-n={`${r.pitch}:${r.start}`} className={`note own${selection?.has(cell(r.pitch, r.start)) ? ' picked' : ''}`} style={place(r.pitch, r.start, r.len)} />)}
       {flying.filter(inRange).map((r) => <i key={`f${r.pitch}:${r.start}`} className="note picked flying" style={place(r.pitch, r.start, r.len)} />)}
       {live?.kind === 'box' && <div className="marquee" style={place(Math.max(live.from[0], live.to[0]), Math.min(live.from[1], live.to[1]), Math.abs(live.from[1] - live.to[1]) + 1)}
         ref={(el) => { if (el) el.style.height = `${(Math.abs(live.from[0] - live.to[0]) + 1) * rowH - 1}px` }} />}
-      {keyed && <div className="cursor" ref={cursorBox} style={place(cursorRow, cursor[1], snap)} />}
-      <span className="sr-only" aria-live="polite">{spot}, {layer.cells.has(cell(cursorRow, cursor[1])) ? 'note' : 'empty'}</span>
+      {keyed && <div className="cursor" ref={cursorBox} style={place(cursorRow, cursor[1], drum ? 1 : snap)} />}
+      <span className="sr-only" aria-live="polite">{spot}, {layer.retriggers.has(cell(...cursor)) ? 'new strike' : layer.cells.has(cell(...cursor)) ? 'note' : 'empty'}</span>
     </div>
   )
 }

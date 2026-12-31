@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AppContext, defaultSettings, useRoute, type AppState } from './app-state'
 import { EXAMPLE, blankProject } from './sample'
 import { uid, type Layer, type Project } from './model'
+import { restoreLayers } from './notes'
 import { Welcome } from './Welcome'
 import { Projects } from './Projects'
 import { Editor } from './Editor'
@@ -10,12 +11,6 @@ import { Dialogs } from './Dialogs'
 interface Toast { text: string; action?: { label: string; run: () => void } }
 interface History { past: Layer[][]; future: Layer[][] }
 const NO_HISTORY: History = { past: [], future: [] }
-
-/** Undo brings back notes and layers, but leaves the mix and view as they are now. */
-const restore = (saved: Layer[], now: Layer[]) => saved.map((s) => {
-  const n = now.find((l) => l.id === s.id)
-  return n ? { ...n, cells: s.cells } : s
-})
 
 export function App() {
   const { route, go, leaveTo } = useRoute()
@@ -76,13 +71,13 @@ export function App() {
       const last = history.past.at(-1)
       if (!last) return
       setHistory({ past: history.past.slice(0, -1), future: [project.layers, ...history.future] })
-      setLayers((now) => restore(last, now))
+      setLayers((now) => restoreLayers(last, now))
     },
     redo: () => {
       const [next, ...future] = history.future
       if (!next) return
       setHistory({ past: [...history.past, project.layers], future })
-      setLayers((now) => restore(next, now))
+      setLayers((now) => restoreLayers(next, now))
     },
     canUndo: history.past.length > 0,
     canRedo: history.future.length > 0,

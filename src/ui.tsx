@@ -1,7 +1,8 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { FolderOpen, Minus, Plus, X, type LucideIcon } from 'lucide-react'
-import { toRuns, instrumentOf, STEPS_PER_BAR, type Layer } from './model'
+import { instrumentOf, STEPS_PER_BAR, type Layer } from './model'
+import { musicalEvents } from './notes'
 
 export const vars = (v: Record<string, string | number>) => v as CSSProperties
 
@@ -172,19 +173,22 @@ export function Dialog({ title, onClose, children, footer, className = '', style
  */
 export function Pattern({ layers, bars, maxRow = 7 }: { layers: Layer[]; bars: number; maxRow?: number }) {
   const steps = bars * STEPS_PER_BAR
-  const all = layers.map((l) => ({ l, drum: !!instrumentOf(l.instrument).hits, runs: toRuns(l.cells, steps) }))
-  const rowsFor = (drum: boolean) => [...new Set(all.filter((a) => a.drum === drum).flatMap((a) => a.runs.map((r) => (drum ? `${a.l.id}:${r.pitch}` : r.pitch))))]
-  const notes = (rowsFor(false) as number[]).sort((a, b) => b - a)
-  const drums = (rowsFor(true) as string[]).reverse()
+  const events = musicalEvents({ layers, bars })
+  const colors = new Map(layers.map((l) => [l.id, l.color]))
+  const notes = [...new Set(events.flatMap((e) => e.kind === 'note' ? [e.pitch] : []))].sort((a, b) => b - a)
+  const hits = new Set(events.flatMap((e) => e.kind === 'hit' ? [`${e.layerId}:${e.hit}`] : []))
+  const drums = layers.flatMap((l) => instrumentOf(l.instrument).hits?.map((_, i) => `${l.id}:${i}`) ?? [])
+    .filter((key) => hits.has(key)).reverse()
   const gap = notes.length && drums.length ? 1 : 0
   const total = Math.max(1, notes.length + gap + drums.length)
   return (
     <div className="pattern" aria-hidden="true">
       <div className="pattern-rows" style={{ maxHeight: total * maxRow }}>
-        {all.flatMap(({ l, drum, runs }) => runs.map((r) => {
-          const row = drum ? notes.length + gap + drums.indexOf(`${l.id}:${r.pitch}`) : notes.indexOf(r.pitch)
-          return <i key={`${l.id}${r.pitch}:${r.start}`} data-s={r.start} data-n={`${r.pitch}:${r.start}`} style={{ background: l.color, left: `${(r.start / steps) * 100}%`, width: `${(r.len / steps) * 100}%`, top: `${(row / total) * 100}%`, height: `${100 / total}%` }} />
-        }))}
+        {events.map((e) => {
+          const pitch = e.kind === 'hit' ? e.hit : e.pitch
+          const row = e.kind === 'hit' ? notes.length + gap + drums.indexOf(`${e.layerId}:${e.hit}`) : notes.indexOf(e.pitch)
+          return <i key={`${e.layerId}:${pitch}:${e.start}`} data-s={e.start} data-n={`${pitch}:${e.start}`} style={{ background: colors.get(e.layerId), left: `${(e.start / steps) * 100}%`, width: `${(e.duration / steps) * 100}%`, top: `${(row / total) * 100}%`, height: `${100 / total}%` }} />
+        })}
       </div>
     </div>
   )

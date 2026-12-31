@@ -164,7 +164,7 @@ function Shortcuts({ onClose }: Close) {
       <div className="shortcuts">
         {KEYS.map(([group, list]) => <section key={group}><h3>{group}</h3><dl>{list.map(([what, keys]) => <div key={what}><dt>{what}</dt><dd>{keys.map((k) => <kbd key={k}>{k}</kbd>)}</dd></div>)}</dl></section>)}
       </div>
-      <p className="notice">Click a layer to open it. To draw without a mouse, move around its grid with the arrow keys and press Enter to add or remove a note.</p>
+      <p className="notice">Click a layer to open it. Move with the arrow keys and press Enter to add or remove a note. In Draw mode, Shift-click or press Shift+Enter inside a pitched note to split it at that step. Repeat to join it.</p>
     </Dialog>
   )
 }

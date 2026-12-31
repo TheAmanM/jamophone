@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { ArrowDown, ArrowUp, BoxSelect, Eraser, Ghost, Pencil, Redo2, Undo2 } from 'lucide-react'
 import { useApp } from './app-state'
-import { HIGHEST, STEPS_PER_BAR, cell, instrumentOf, isBlackKey, isDrum, noteName, pitchOf, pitchRange, stepOf, toRuns, type Layer } from './model'
+import { HIGHEST, STEPS_PER_BAR, instrumentOf, isBlackKey, isDrum, noteName, pitchOf, pitchRange, stepOf, type Layer } from './model'
+import { moveCells, removeCells, toRuns } from './notes'
 import { DrumPiece, Illustration } from './Illustration'
 import { Grid, type Tool } from './Grid'
 import { IconButton, Segmented, vars } from './ui'
@@ -53,7 +54,7 @@ export function LayerView({ layer, width, height, view, onZoom, transport, live,
   const ghostLayers = useMemo(() => (ghosts && !drum ? layers.filter((l) => l.id !== layer.id && !isDrum(l) && !l.mute) : []), [ghosts, drum, layers, layer.id])
 
   /* Notes scrolled out of sight are counted at the edge they are past. */
-  const runs = useMemo(() => toRuns(layer.cells, steps), [layer.cells, steps])
+  const runs = useMemo(() => toRuns(layer, steps), [layer, steps])
   const [seen, setSeen] = useState<[number, number]>([0, 999])
   const look = () => {
     const el = scroller.current!
@@ -66,7 +67,7 @@ export function LayerView({ layer, width, height, view, onZoom, transport, live,
   const reveal = (row: number) => scroller.current!.scrollTo({ top: (row + 0.5) * rowH - room / 2, behavior: calm() ? 'auto' : 'smooth' })
 
   /* ---- Playback ---- */
-  const starts = useMemo(() => layers.map((l) => ({ l, at: new Set(toRuns(l.cells, steps).map((r) => r.start)) })), [layers, steps])
+  const starts = useMemo(() => layers.map((l) => ({ l, at: new Set(toRuns(l, steps).map((r) => r.start)) })), [layers, steps])
   useEffect(() => {
     if (!live || !transport.playing || calm()) return
     return transport.subscribe((_, struck) => {
@@ -90,8 +91,8 @@ export function LayerView({ layer, width, height, view, onZoom, transport, live,
     const dp = Math.max(low - Math.min(...pitch), Math.min(high - Math.max(...pitch), dPitch))
     if (!ds && !dp) return
     checkpoint()
-    const moved = new Set(from.map((c) => cell(pitchOf(c) + dp, stepOf(c) + ds)))
-    patchLayer(layer.id, { cells: new Set([...[...layer.cells].filter((c) => !picked.has(c)), ...moved]) })
+    const { moved, cells, retriggers } = moveCells(layer, picked, ds, dp)
+    patchLayer(layer.id, { cells, retriggers })
     setSelection(moved)
   }
   const choose = (t: Tool) => { setDesk({ tool: t }); if (t !== 'select') setSelection(null) }
@@ -99,7 +100,7 @@ export function LayerView({ layer, width, height, view, onZoom, transport, live,
   useKeys(live, (k, _, t) => {
     const arrows: Record<string, [number, number]> = { arrowleft: [-snap, 0], arrowright: [snap, 0], arrowup: [0, 1], arrowdown: [0, -1] }
     if (arrows[k]) return picked && !t.matches('input, [role=slider]') ? () => moveSelection(...arrows[k]) : undefined
-    if (k === 'delete' || k === 'backspace') return picked ? () => { checkpoint(); patchLayer(layer.id, { cells: new Set([...layer.cells].filter((c) => !picked.has(c))) }); setSelection(null) } : undefined
+    if (k === 'delete' || k === 'backspace') return picked ? () => { checkpoint(); patchLayer(layer.id, removeCells(layer, picked)); setSelection(null) } : undefined
     return ({
       escape: () => (picked ? setSelection(null) : onBack()),
       'mod+a': () => { setDesk({ tool: 'select' }); setSelection(new Set([...layer.cells].filter((c) => stepOf(c) < steps))) },
