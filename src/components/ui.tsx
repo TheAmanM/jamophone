@@ -518,7 +518,7 @@ export function Dialog({
       data-wide={part === 'wide' ? '' : undefined}
       data-side={part === 'side' ? '' : undefined}
       data-default={!className && part !== 'wide' ? '' : undefined}
-      className={`data-default:w-lg data-wide:w-3xl data-side:h-11/12 data-side:backdrop:bg-overlay/10 text-foreground max-h-11/12 max-w-11/12 overflow-hidden rounded-2xl border-0 bg-background p-0 shadow-lg backdrop:bg-overlay/30 open:flex ${className}`}
+      className={`m-auto data-default:w-lg data-wide:w-3xl data-side:h-11/12 data-side:backdrop:bg-overlay/10 text-foreground max-h-11/12 max-w-11/12 overflow-hidden rounded-2xl border-0 bg-background p-0 shadow-lg backdrop:bg-overlay/30 open:flex ${className}`}
       style={style}
       aria-labelledby={id}
       onCancel={(e) => {

@@ -1,8 +1,4 @@
-/* Keep native control defaults independent of Preflight. */
-@layer theme, base, utilities, states;
-@import "tailwindcss/theme.css" layer(theme);
-@import "tailwindcss/utilities.css" layer(utilities) source(none);
-@source "./**/*.tsx";
+@import "tailwindcss" source(".");
 
 @theme static {
   --color-background: var(--color-white);

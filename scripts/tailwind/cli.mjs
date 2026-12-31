@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto'
 import { emittedClasses, sourceTree, stylesheet } from './analyze.mjs'
 import { transform, validateOutput } from './transform.mjs'
 import { workspaceClasses } from './validate-workspace.mjs'
+import { tailwindImport } from './colors.mjs'
 import { prune } from './prune.mjs'
 
 const [command, ...args] = process.argv.slice(2)
@@ -107,7 +108,12 @@ async function run() {
         if (emitted.has(name)) throw Error('Tailwind utility collides with legacy CSS: ' + name)
       }
   }
-  if (sheet.root.nodes.some((n) => n.name === 'source' && n.params.includes('*'))) {
+  const workspace = sheet.root.nodes.some(
+    (n) =>
+      (n.name === 'import' && n.params === tailwindImport) ||
+      (n.name === 'source' && n.params.includes('*')),
+  )
+  if (workspace) {
     if (sheet.rules.length) throw Error('Application CSS classes are not permitted after migration')
     for (const file of selected) {
       const classes = workspaceClasses(originals[file])

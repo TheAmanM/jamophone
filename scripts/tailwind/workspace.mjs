@@ -405,10 +405,7 @@ export async function workspace(dry) {
     .toString()
     .replace('theme, legacy, utilities', 'theme, base, utilities, states')
     .replace('@layer legacy', '@layer base')
-    .replace(
-      'Keep legacy controls independent of Preflight until all views are migrated.',
-      'Keep native control defaults independent of Preflight.',
-    )
+    .replace('/* Keep legacy controls independent of Preflight until all views are migrated. */\n', '')
     .replace(/max-width: (\d+)px/g, (_, w) => 'width < ' + breakpointFor(+w)[1] / 16 + 'rem')
     .replace(/\n{3,}/g, '\n\n')
   console.log(

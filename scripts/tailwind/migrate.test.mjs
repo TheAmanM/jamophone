@@ -390,6 +390,8 @@ test('refine moves scoped declarations while retaining runtime hooks and geometr
 test('the entry stylesheet admits only the Tailwind configuration and semantic roles', () => {
   const css = readFileSync(new URL('../../src/styles.css', import.meta.url), 'utf8')
   assertStyleContract(css)
+  assert.throws(() => assertStyleContract(css.replace(' source(".")', '')), /Only the approved/)
+  assert.throws(() => assertStyleContract('/* comment */\n' + css), /Only the approved/)
   for (const extra of [
     'html, body { margin: 0 }',
     '@layer base { button { padding: 0 } }',

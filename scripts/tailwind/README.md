@@ -11,7 +11,7 @@ npm test
 
 The application scans all TSX in src. The prebuild check validates static class lists, forwarded className defaults and template prefixes against the pinned Tailwind compiler. It rejects application-defined CSS classes, bracket syntax, palette utilities, undeclared roles and off-scale spacing or opacity. Production verification checks the utilities layer for each emitted class. Group and peer markers have no declarations of their own.
 
-The stylesheet imports theme and utilities separately to retain native control behavior without Preflight. The build allows only the layer order, Tailwind imports, TSX source and static semantic theme. The fixed app shell fills the viewport. Components own their responsive utilities and computed geometry. Use `npm run migrate:tailwind -- defaults --dry-run` to inspect local native element resets and omit `--dry-run` to apply them.
+The build allows only [Tailwind’s standard Vite import](https://tailwindcss.com/docs/installation/using-vite) and the static semantic theme. The import includes Preflight and [limits automatic detection to `src`](https://tailwindcss.com/docs/detecting-classes-in-source-files#setting-your-base-path) so migration fixtures cannot generate production utilities. The fixed app shell fills the viewport. Components own their responsive utilities and computed geometry. For legacy inputs without Preflight, use `npm run migrate:tailwind -- defaults --dry-run` to inspect local native element resets and omit `--dry-run` to apply them.
 
 ## Reproducing the conversion
 
