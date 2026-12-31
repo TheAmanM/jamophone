@@ -4,6 +4,7 @@ import { useApp } from './app-state'
 import { COLORS, INSTRUMENTS, instrumentOf, makeLayer, nextColor, type Family, type InstrumentId, type Layer, type Project, type Sound } from './model'
 import { Illustration } from './Illustration'
 import { Dialog, Range, Segmented, Switch, vars } from './ui'
+import { downloadProject } from './project-file'
 
 export function Dialogs() {
   const { route, go, projects, project, closeDialog } = useApp()
@@ -114,17 +115,29 @@ const FORMATS = [
   { id: 'Project', about: 'Open it again in Music Lab', icon: Package },
 ]
 
-/** Shows what export will offer. Nothing can be exported yet, so nothing here can be pressed. */
 function Export({ p, onClose }: Close & { p: Project }) {
+  const [error, setError] = useState('')
+  function download() {
+    try {
+      downloadProject(p)
+      onClose()
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Couldn’t download the project. Try again.')
+    }
+  }
   return (
     <Dialog title={`Export ${p.name}`} onClose={onClose}
-      footer={<button type="button" className="btn primary" disabled>Export</button>}>
-      <p className="unready-note">Export isn’t available yet. This is what it will offer.</p>
-      <fieldset disabled className="unready-set"><legend className="sr-only">Export options, not available yet</legend>
-        <div className="formats">{FORMATS.map((f) => <label key={f.id}><input type="radio" name="format" /><f.icon size={20} aria-hidden /><span><strong>{f.id}</strong><small>{f.about}</small></span></label>)}</div>
-        <div className="setting"><span>Play the loop</span><Segmented label="Play the loop" value={1} onChange={() => {}} options={[1, 2, 4, 8].map((n) => ({ value: n, label: n === 1 ? 'Once' : `${n} times` }))} /></div>
-        <Switch label="One file per layer" hint="For mixing in another app" checked={false} onChange={() => {}} />
+      footer={<button type="button" className="btn primary" onClick={download}>Download project</button>}>
+      <fieldset className="formats"><legend className="sr-only">File format</legend>
+        {FORMATS.map((f) => (
+          <label key={f.id} className={f.id === 'Project' ? undefined : 'unready-set'}>
+            <input type="radio" name="format" disabled={f.id !== 'Project'} defaultChecked={f.id === 'Project'} />
+            <f.icon size={20} aria-hidden /><span><strong>{f.id}</strong><small>{f.about}</small></span>
+          </label>
+        ))}
       </fieldset>
+      <p className="notice">Choose “Open a file” in Music Lab to edit a separate copy of this project.</p>
+      {error && <p role="alert">{error}</p>}
     </Dialog>
   )
 }

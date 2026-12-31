@@ -84,6 +84,7 @@ export interface AppState {
   openProject: (id: string) => void
   /** Open the example, bringing it back first if it was deleted. */
   openExample: () => void
+  importProject: (project: Project) => void
   newProject: () => void
   duplicateProject: (id: string) => void
   deleteProject: (id: string) => void

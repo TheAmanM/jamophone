@@ -3,6 +3,8 @@ import { createPortal } from 'react-dom'
 import { FolderOpen, Minus, Plus, X, type LucideIcon } from 'lucide-react'
 import { instrumentOf, STEPS_PER_BAR, type Layer } from './model'
 import { musicalEvents } from './notes'
+import { useApp } from './app-state'
+import { readProjectFile } from './project-file'
 
 export const vars = (v: Record<string, string | number>) => v as CSSProperties
 
@@ -20,8 +22,33 @@ export function IconButton({ icon: Icon, label, keys, pressed, onClick, disabled
   )
 }
 
-/** Holds its place until files can be read. */
-export const OpenFileButton = () => <button type="button" className="btn unready" disabled><FolderOpen size={17} aria-hidden />Open a file<small>Not yet</small></button>
+export function OpenFileButton() {
+  const { importProject, projects, toast } = useApp()
+  const input = useRef<HTMLInputElement>(null)
+  const [reading, setReading] = useState(false)
+
+  async function open(picker: HTMLInputElement) {
+    const file = picker.files?.[0]
+    picker.value = ''
+    if (!file) return
+    setReading(true)
+    try {
+      const copy = await readProjectFile(file, projects)
+      if (picker.isConnected) importProject(copy)
+    } catch (error) {
+      if (picker.isConnected) toast(error instanceof Error ? error.message : 'Can’t open this file.')
+    } finally {
+      setReading(false)
+    }
+  }
+
+  return <>
+    <button type="button" className="btn open-file" disabled={reading} onClick={() => input.current?.click()}>
+      <FolderOpen size={17} aria-hidden /><span>{reading ? 'Opening…' : 'Open a file'}</span>
+    </button>
+    <input hidden type="file" accept=".json,application/json" ref={input} onChange={(e) => open(e.currentTarget)} />
+  </>
+}
 
 export function Stepper({ label, unit, value, min, max, onChange }: {
   label: string; unit: string; value: number; min: number; max: number; onChange: (n: number) => void

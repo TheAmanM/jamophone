@@ -66,6 +66,10 @@ function Workspace({ initial }: { initial: Library | null }) {
       if (!projects.some((p) => p.id === example.id)) setProjects((ps) => [...ps, example])
       openProject(example.id)
     },
+    importProject: (p) => {
+      setProjects((ps) => [p, ...ps])
+      openProject(p.id)
+    },
     newProject: () => {
       let p: Project
       do { p = blankProject(++made.current) } while (projects.some((existing) => existing.name === p.name))

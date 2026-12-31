@@ -257,8 +257,6 @@ kbd { display: inline-block; min-width: 25px; padding: 2px 7px; border-radius: 5
 [data-narrow] .mix { grid-column: 2; margin: 0; gap: 0; justify-content: center; }
 
 /* ---------- Not available yet ---------- */
-.unready:disabled { opacity: 1; background: var(--soft); box-shadow: none; color: var(--ink-2); }
-.unready small { padding: 1px 7px; border-radius: 5px; background: #fff; }
 .unready-set { opacity: .45; } .unready-set, .unready-set * { cursor: default !important; } .unready-set label:hover { background: none !important; }
 .unready-note { margin-bottom: 12px; color: var(--ink-2); }
 
@@ -351,7 +349,10 @@ legend { padding: 0; margin-bottom: 8px; font-weight: 500; }
   .welcome h1 { font-size: 46px; } .welcome h1 img { width: 54px; height: 54px; } .welcome-center { padding: 20px 16px; } .example-pattern { width: 96px; } .welcome-actions .btn { min-width: 0; } .welcome p { font-size: 16px; }
   .bottombar > p, .bottombar .range, .readout, .topbar-end .icon-btn[aria-label=Shortcuts], .topbar .hop, .editor .topbar-end .btn span { display: none; } .bottombar { justify-content: flex-end; } .transport { gap: 4px; } .stepper label { min-width: 54px; } .topbar-end { gap: 2px; } .back-btn { margin-right: 2px; }
   .keys.drum span { gap: 6px; padding-left: 4px; font-size: 12px; } .keys.drum svg { width: 26px; }
-  .projects-head { flex-wrap: wrap; } .projects-head h1 { width: 100%; } .projects .topbar .btn { padding: 0 10px; } .projects .brand span, .projects .topbar .unready { display: none; } .formats { grid-template-columns: 1fr; }
+  .projects-head { flex-wrap: wrap; } .projects-head h1 { width: 100%; } .projects .topbar .btn { padding: 0 10px; } .projects .brand span { display: none; } .formats { grid-template-columns: 1fr; }
+}
+@media (max-width: 390px) {
+  .projects .open-file span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 /* Phones held sideways */
 @media (max-height: 520px) {
