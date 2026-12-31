@@ -5,32 +5,28 @@ import { useEffect, useState } from 'react'
 type Routable = AudioContext & { setSinkId?: (id: string) => Promise<void> }
 export function useOutputs(enabled: boolean) {
   const [outputs, setOutputs] = useState<MediaDeviceInfo[]>()
+  const devices = navigator.mediaDevices
+  const supported = !!devices?.enumerateDevices && typeof AudioContext !== 'undefined' &&
+    typeof (AudioContext.prototype as Routable).setSinkId === 'function'
+  if (!enabled && outputs !== undefined) setOutputs(undefined)
   useEffect(() => {
-    if (!enabled) {
-      setOutputs(undefined)
-      return
-    }
-    const devices = navigator.mediaDevices
-    if (!devices?.enumerateDevices || typeof AudioContext === 'undefined' ||
-        typeof (AudioContext.prototype as Routable).setSinkId !== 'function') {
-      setOutputs([])
-      return
-    }
+    if (!enabled || !supported) return
     let revision = 0
-    async function refresh() {
+    async function load() {
       const request = ++revision
       const list = await devices.enumerateDevices().catch(() => [])
       if (revision === request) setOutputs(list.filter(d =>
         d.kind === 'audiooutput' && d.deviceId && d.deviceId !== 'default' && d.label))
     }
-    void refresh()
+    const refresh = () => void load()
+    refresh()
     devices.addEventListener('devicechange', refresh)
     return () => {
       revision++
       devices.removeEventListener('devicechange', refresh)
     }
-  }, [enabled])
-  return outputs
+  }, [enabled, devices, supported])
+  return enabled && !supported ? [] : outputs
 }
 
 export async function routeOutput(audio: Routable, id: string) {

@@ -7,7 +7,7 @@ test('welcome actions stack on phones and leave room for the example', async ({ 
     await page.evaluate(() => document.fonts.ready.then(() => true))
     const create = await button(page, 'New project').boundingBox()
     const open = await button(page, 'Open a file').boundingBox()
-    const example = await button(page, 'Sunday loop Open example').boundingBox()
+    const example = await button(page, 'Sunday loop Open sample project').boundingBox()
     if (!create || !open || !example) throw new Error('Missing welcome action')
     if (width <= 700) {
       expect(open.y).toBeGreaterThan(create.y + create.height)

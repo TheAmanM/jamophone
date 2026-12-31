@@ -1,10 +1,10 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { FolderOpen, Minus, Plus, X, type LucideIcon } from 'lucide-react'
-import { instrumentOf, STEPS_PER_BAR, type Layer } from './model'
-import { musicalEvents } from './notes'
-import { useApp } from './app-state'
-import { readProjectFile } from './project-file'
+import { instrumentOf, STEPS_PER_BAR, type Layer } from '../model'
+import { musicalEvents } from '../notes'
+import { useApp } from '../app-state'
+import { readProjectFile } from '../project-file'
 
 export const vars = (v: Record<string, string | number>) => v as CSSProperties
 
@@ -46,7 +46,7 @@ export function OpenFileButton() {
     <button type="button" className="btn open-file" disabled={reading} onClick={() => input.current?.click()}>
       <FolderOpen size={17} aria-hidden /><span>{reading ? 'Opening…' : 'Open a file'}</span>
     </button>
-    <input hidden type="file" accept=".json,application/json" ref={input} onChange={(e) => open(e.currentTarget)} />
+    <input hidden type="file" accept=".json,application/json" ref={input} onChange={(e) => void open(e.currentTarget)} />
   </>
 }
 

@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react'
-import type { InstrumentId } from './model'
+import type { InstrumentId } from '../model'
 
 /*
  * Every instrument is cut from the same few tones of its layer color,

@@ -1,5 +1,5 @@
 import { uid, type Project } from './model'
-import { decodeProject, encodeProject, type ProjectDocument } from './project-document'
+import { decodeProject, encodeProject } from './project-document'
 
 export interface Library {
   projects: Project[]
@@ -9,11 +9,16 @@ export interface Library {
 
 // Only the stored envelope carries a revision. Backups stay portable, and a
 // pre-revision document ('') is distinct from a missing project (undefined).
-type Stored = ProjectDocument & { revision?: string }
-const revisionOf = (doc?: Stored) => doc && (doc.revision ?? '')
+function revisionOf(doc: unknown) {
+  if (doc === undefined) return undefined
+  if (doc && typeof doc === 'object' && 'revision' in doc && typeof doc.revision === 'string') return doc.revision
+  return ''
+}
 
-export class Conflict {
-  constructor(readonly id: string, readonly latest: Project | undefined, readonly revision: string | undefined) {}
+export class Conflict extends Error {
+  constructor(readonly id: string, readonly latest: Project | undefined, readonly revision: string | undefined) {
+    super('Project changed in another tab')
+  }
 }
 
 export function copyProject(source: Project, projects: Project[], label = 'copy'): Project {
@@ -66,10 +71,11 @@ export async function readLibrary(): Promise<Library> {
     const documents = transaction.objectStore('projects').getAll()
     const current = transaction.objectStore('metadata').get('currentId')
     await completed(transaction)
-    const projects = documents.result.map(decodeProject)
+    const rows: unknown[] = documents.result
+    const projects = rows.map((doc) => decodeProject(doc))
     const currentId = projects.find((p) => p.id === current.result)?.id ?? projects[0]?.id ?? ''
     const revisions = new Map<string, string>()
-    for (const doc of documents.result) revisions.set(doc.project.id, revisionOf(doc)!)
+    projects.forEach((project, i) => revisions.set(project.id, revisionOf(rows[i]) ?? ''))
     return { projects, currentId, revisions }
   } finally {
     db.close()
@@ -87,14 +93,15 @@ export async function commitLibrary(previous: Library, next: Omit<Library, 'revi
   try {
     const transaction = db.transaction(stores, 'readwrite', { durability: 'strict' })
     const projects = transaction.objectStore('projects')
-    let conflict: { id: string; doc?: Stored } | undefined
+    let conflict: { id: string; doc?: unknown } | undefined
     for (const id of touched) {
       const project = after.get(id)
       if (project === before.get(id)) continue
       const request = projects.get(id)
       request.onsuccess = () => {
-        if (revisionOf(request.result) !== previous.revisions.get(id)) {
-          conflict = { id, doc: request.result }
+        const doc: unknown = request.result
+        if (revisionOf(doc) !== previous.revisions.get(id)) {
+          conflict = { id, doc }
           transaction.abort()
           return
         }
@@ -112,7 +119,7 @@ export async function commitLibrary(previous: Library, next: Omit<Library, 'revi
     await completed(transaction).catch((error) => {
       if (!conflict) throw error
       const { id, doc } = conflict
-      throw new Conflict(id, doc && decodeProject(doc), revisionOf(doc))
+      throw new Conflict(id, doc === undefined ? undefined : decodeProject(doc), revisionOf(doc))
     })
     return { ...next, revisions }
   } finally {

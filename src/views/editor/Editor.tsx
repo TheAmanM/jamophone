@@ -1,16 +1,18 @@
-import { useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { ArrowLeft, ChevronDown, Copy, Download, FolderOpen, Headphones, Keyboard, Pause, Pencil, Play, Plus, Settings, SkipBack, SlidersHorizontal, Trash2, Volume2, VolumeX } from 'lucide-react'
-import { useApp } from './app-state'
-import { MAX_BARS } from './model'
-import { Illustration } from './Illustration'
+import { useApp } from '../../app-state'
+import { MAX_BARS } from '../../model'
+import { Illustration } from '../../components/Illustration'
 import { Arrangement } from './Arrangement'
 import { LayerView, firstView, type Desk } from './LayerView'
-import { IconButton, Mark, Menu, Stepper, vars } from './ui'
+import { IconButton, Mark, Menu, Stepper, vars } from '../../components/ui'
 import { deckHeight, shortcut } from './Deck'
-import { useTransport } from './audio/transport'
-import { useJam } from './jam'
-import { barBeat, calm, useKeys, type ViewState } from './timeline'
+import { useTransport } from '../../audio/transport'
+import { useJam } from '../../hooks/useJam'
+import { useKeys } from '../../hooks/useKeys'
+import { ViewState } from '../../hooks/useTimeline'
+import { barBeat, calm } from './timeline'
 
 /**
  * The arrangement stays mounted under an open layer, so it keeps its place and the
@@ -20,7 +22,6 @@ export function Editor() {
   const app = useApp()
   const { project, patchProject, patchLayer, route, go, leaveTo, openDialog, toast, undo, redo } = app
   const { layers, bars, bpm } = project
-  const [, refresh] = useReducer((n: number) => n + 1, 0)
   const [desk, setDeskState] = useState<Desk>({ tool: 'draw', snap: 1, scope: 'layer', ghosts: true, octaves: {} })
   const setDesk = useCallback((d: Partial<Desk>) => setDeskState((x) => ({ ...x, ...d })), [])
 
@@ -28,45 +29,43 @@ export function Editor() {
   const transport = useTransport(project, toast, app.settings, current?.id, desk.scope)
   const jam = useJam(transport, current, desk.snap)
   const [activeId, setActiveId] = useState(route.layer ?? layers[0]?.id)
+  const [layerIds, setLayerIds] = useState(() => new Set(layers.map(l => l.id)))
+  if (layerIds.size !== layers.length || layers.some(l => !layerIds.has(l.id))) {
+    const added = layers.find(l => !layerIds.has(l.id))
+    setLayerIds(new Set(layers.map(l => l.id)))
+    if (added) setActiveId(added.id)
+  }
+  if (current && activeId !== current.id) setActiveId(current.id)
   const active = layers.find((l) => l.id === activeId) ?? layers[0]
-  const count = useRef(layers.length)
-  useEffect(() => { if (layers.length > count.current) setActiveId(layers.at(-1)!.id); count.current = layers.length }, [layers.length])
 
-  /* The open layer, or the one still shrinking back into the arrangement. */
+  /* Keep the closing layer mounted until the animation finishes. */
   const [shownId, setShownId] = useState(route.layer)
-  if (current && current.id !== shownId) setShownId(current.id)
+  if (route.layer && current?.id !== shownId) setShownId(current?.id)
   const shown = layers.find((l) => l.id === shownId)
-
   useEffect(() => {
-    if (!route.layer) return
-    if (current) setActiveId(current.id)
-    else { toast('That layer isn’t in this project any more.'); setShownId(undefined); leaveTo('editor') }
-  }, [route.layer, !current])
+    if (!route.layer || current) return
+    toast('That layer isn’t in this project any more.')
+    leaveTo('editor')
+  }, [route.layer, current, leaveTo, toast])
 
   const stage = useRef<HTMLDivElement>(null)
-  const [size, setSize] = useState({ w: 1200, h: 700 })
+  const [size, setSize] = useState({ w: 1200, h: 700, measured: false })
   useLayoutEffect(() => {
     const el = stage.current!
-    const measure = () => setSize({ w: el.clientWidth, h: el.clientHeight })
+    const measure = () => setSize({ w: el.clientWidth, h: el.clientHeight, measured: true })
     measure()
     const ro = new ResizeObserver(measure)
     ro.observe(el)
     return () => ro.disconnect()
   }, [])
   /* Zoom and scroll for the arrangement and for each layer, kept for as long as the project is open. */
-  const views = useRef(new Map<string, ViewState>([['', { zoom: 1, step: 0, row: 0 }]]))
-  const measured = useRef(false)
-  const viewOf = (id: string) => {
-    if (!views.current.has(id)) views.current.set(id, firstView(layers.find((l) => l.id === id)!, size.h, views.current.get('')!, deckHeight(app.settings.deck, size.h)))
-    return views.current.get(id)!
+  const [arrangementView, setArrangementView] = useState(() => new ViewState())
+  const [views, setViews] = useState(() => new Map<string, ViewState>())
+  const layerView = shown && views.get(shown.id)
+  if (shown && !layerView && size.measured) {
+    const view = firstView(shown, size.h, arrangementView, deckHeight(app.settings.deck, size.h))
+    setViews(new Map(views).set(shown.id, view))
   }
-  /* The very first render only guesses at the window size, so place a deep-linked layer again. */
-  useLayoutEffect(() => {
-    if (measured.current || !stage.current) return
-    if (size.h !== stage.current.clientHeight) return
-    measured.current = true
-    if (shown) { views.current.set(shown.id, firstView(shown, size.h, views.current.get('')!, deckHeight(app.settings.deck, size.h))); refresh() }
-  }, [size])
 
   /* ---- Growing a miniature into its editor, and back ---- */
   const arrangement = useRef<HTMLDivElement>(null), sheet = useRef<HTMLDivElement>(null)
@@ -74,7 +73,6 @@ export function Editor() {
   const was = useRef(route.layer)
   const open = route.layer
   const opening = useRef(false)
-  opening.current = !!open
 
   const dialogOrigin = useRef<HTMLElement | null>(null)
   useLayoutEffect(() => {
@@ -93,6 +91,7 @@ export function Editor() {
   }, [route.dialog])
 
   useLayoutEffect(() => {
+    opening.current = !!open
     const before = was.current
     was.current = open
     if (before === open || (before && open)) return
@@ -212,12 +211,12 @@ export function Editor() {
         {/* Without the reveal animation the opaque layer covers the inert arrangement.
             Transitioning inherited visibility here can blur the returning strip in WebKit. */}
         <div className={`view${current && !calm() ? ' under' : ''}`} ref={arrangement} inert={!!current} aria-hidden={!!current} style={{ zIndex: 0 }}>
-          <Arrangement width={size.w} height={size.h - 48} view={views.current.get('')!} onZoom={refresh} transport={transport} live={live && !current}
+          <Arrangement width={size.w} height={size.h - 48} view={arrangementView} onZoom={setArrangementView} transport={transport} live={live && !current}
             activeId={active?.id} setActiveId={setActiveId} openLayer={openLayer} moving={moving} />
         </div>
-        {shown && (
+        {shown && layerView && (
           <div className="view layer-view" ref={sheet} key={shown.id} inert={!current} style={vars({ '--c': shown.color })}>
-            <LayerView layer={shown} width={size.w} height={size.h} view={viewOf(shown.id)} onZoom={refresh} transport={transport} jam={jam} live={live && !!current}
+            <LayerView layer={shown} width={size.w} height={size.h} view={layerView} onZoom={view => setViews(new Map(views).set(shown.id, view))} transport={transport} jam={jam} live={live && !!current}
               desk={desk} setDesk={setDesk} onBack={back} onSwitch={(id) => go(`editor/layer/${id}`, true)} moving={moving} />
           </div>
         )}

@@ -431,7 +431,7 @@ legend { padding: 0; margin-bottom: 8px; font-weight: 500; }
 }
 /* Phones held sideways */
 @media (max-height: 520px) {
-  .welcome-center { gap: 12px; margin-bottom: 60px; }
+  .welcome-center { gap: 12px; margin-bottom: 96px; }
   .editor:has(.deck.open) ~ .toast-area { bottom: 146px; } .pads button > span { display: none; }
   .example { bottom: 12px; padding-block: 8px; }
 }

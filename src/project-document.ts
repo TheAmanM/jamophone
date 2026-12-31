@@ -56,7 +56,7 @@ function cells(value: unknown, low: number, high: number): Set<number> {
   check(Array.isArray(value) && value.length <= (high - low + 1) * steps)
   const result = new Set<number>()
   for (const c of value) {
-    check(Number.isSafeInteger(c) && pitchOf(c) >= low && pitchOf(c) <= high && stepOf(c) < steps)
+    check(typeof c === 'number' && Number.isSafeInteger(c) && pitchOf(c) >= low && pitchOf(c) <= high && stepOf(c) < steps)
     result.add(c)
   }
   check(result.size === value.length)
@@ -80,12 +80,13 @@ function decodeLayer(value: unknown, version: number): Layer {
   }
 }
 
-export function decodeProject(document: unknown): Project {
+export function decodeProject(document: unknown, options?: { checkLayers: (count: number) => void }): Project {
   record(document)
   const { version, project } = document
   if (version !== 1 && version !== 2) throw new Error('Unsupported Jamophone project version')
   record(project)
   check(Array.isArray(project.layers))
+  options?.checkLayers(project.layers.length)
   const layers = project.layers.map((layer) => decodeLayer(layer, version))
   check(new Set(layers.map((layer) => layer.id)).size === layers.length)
   return {

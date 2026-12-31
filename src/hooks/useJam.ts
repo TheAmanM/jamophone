@@ -1,8 +1,8 @@
-import { useLayoutEffect, useMemo, useRef, useSyncExternalStore } from 'react'
-import { useApp, type AppState } from './app-state'
-import { cell, isDrum, STEPS_PER_BAR, type Layer } from './model'
-import { toRuns } from './notes'
-import type { Transport } from './timeline'
+import { useLayoutEffect, useMemo, useSyncExternalStore } from 'react'
+import { useApp, type AppState } from '../app-state'
+import { cell, isDrum, STEPS_PER_BAR, type Layer } from '../model'
+import { toRuns } from '../notes'
+import type { Transport } from '../audio/transport'
 
 /** One played note. End is null for as long as it is held. */
 export interface Stroke { id: number; pitch: number; start: number; end: number | null }
@@ -68,7 +68,14 @@ function commit(app: AppState, layer: Layer, strokes: Stroke[], steps: number, s
   app.patchLayer(layer.id, { cells, retriggers })
 }
 
-function session(transport: Transport, steps: number, latest: () => { app: AppState; layer?: Layer; snap: number }) {
+interface JamInputs { app: AppState; layer?: Layer; snap: number }
+
+function session(transport: Transport['controls'], steps: number, layerId?: string) {
+  let inputs: JamInputs
+  function update(next: JamInputs) {
+    if (next.layer?.id !== layerId) throw new Error('Recording session changed layers')
+    inputs = next
+  }
   let state = REST, id = 0, anchor = 0, cycle = 0
   let frame = 0, downbeat = 0
   const listeners = new Set<() => void>()
@@ -80,7 +87,7 @@ function session(transport: Transport, steps: number, latest: () => { app: AppSt
     notes.map(s => s.pitch === pitch && s.end === null ? { ...s, end: at } : s)
 
   function repeat(s: Stroke) {
-    const { layer, snap } = latest()
+    const { layer, snap } = inputs
     if (!layer) return
     const timing = { layerId: layer.id, ...aligned(s, steps, snap, isDrum(layer)) }
     // A strike rounded forward is still live on this pass.
@@ -100,7 +107,7 @@ function session(transport: Transport, steps: number, latest: () => { app: AppSt
     }
     const next = Math.floor(step / steps)
     if (state.phase === 'recording' && next > cycle) {
-      if (!isDrum(latest().layer!)) set({ take: state.take.flatMap(s => {
+      if (!isDrum(inputs.layer!)) set({ take: state.take.flatMap(s => {
         if (s.end !== null) return [s]
         const part = { ...s, end: steps }
         repeat(part)
@@ -121,7 +128,7 @@ function session(transport: Transport, steps: number, latest: () => { app: AppSt
     if (state.phase === 'idle') return
     cancelAnimationFrame(frame)
     const at = sync()
-    const { app, layer, snap } = latest()
+    const { app, layer, snap } = inputs
     transport.overdub()
     if (layer && transport.clock().running) commit(app, layer, state.take.map(s => ({ ...s, end: s.end ?? at })), steps, snap)
     set({ phase: 'idle', take: [], beat: 0 })
@@ -138,7 +145,7 @@ function session(transport: Transport, steps: number, latest: () => { app: AppSt
     subscribe(fn) { listeners.add(fn); return () => { listeners.delete(fn) } },
     state: () => state,
     press(pitch) {
-      const { layer } = latest()
+      const { layer } = inputs
       if (!layer) return
       const voice = voices.get(pitch)
       if (voice) { voice.owners++; return }
@@ -154,7 +161,7 @@ function session(transport: Transport, steps: number, latest: () => { app: AppSt
         const last = state.idea.reduce((t, s) => Math.max(t, s.end ?? Infinity), -Infinity)
         const idea = time - last > 4 ? [] : state.idea.slice(-47)
         if (!idea.length) anchor = step
-        else anchor += (idea[0].start - state.idea[0].start) * latest().app.project.bpm / 15
+        else anchor += (idea[0].start - state.idea[0].start) * inputs.app.project.bpm / 15
         set({ held, idea: [...idea, stroke(pitch, time)] })
       } else set({ held })
       if (state.held.has(pitch)) {
@@ -177,7 +184,7 @@ function session(transport: Transport, steps: number, latest: () => { app: AppSt
       if (state.phase !== 'idle') return finish()
       const { step, running, beats } = transport.clock()
       downbeat = step % steps
-      const count = running ? beats > 0 : latest().app.settings.countIn
+      const count = running ? beats > 0 : inputs.app.settings.countIn
       cycle = Math.floor(step / steps)
       set({ phase: count ? 'count' : 'recording', beat: beats || 4,
         take: count ? [] : [...state.held].map(p => stroke(p, step % steps)), idea: [] })
@@ -185,7 +192,7 @@ function session(transport: Transport, steps: number, latest: () => { app: AppSt
       if (count || state.held.size) transport.start()
     },
     capture() {
-      const { app, layer, snap } = latest()
+      const { app, layer, snap } = inputs
       if (!layer || state.phase !== 'idle' || !state.idea.length) return
       const from = state.idea[0].start, until = now()
       const position = (t: number) => anchor + (t - from) * app.project.bpm / 15
@@ -207,16 +214,17 @@ function session(transport: Transport, steps: number, latest: () => { app: AppSt
       silence()
     }
   }
-  return { jam, connect, silence }
+  return { jam, connect, silence, update }
 }
 
 export function useJam(transport: Transport, layer: Layer | undefined, snap: number): Jam {
   const app = useApp()
   const steps = app.project.bars * STEPS_PER_BAR
-  const current = useRef({ app, layer, snap })
-  const store = useMemo(() => session(transport, steps, () => current.current), [layer?.id, steps])
-  useLayoutEffect(() => { current.current = { app, layer, snap } })
-  useLayoutEffect(store.connect, [store])
+  // Starting playback changes transport.playing. Keep the recording session alive across that change.
+  const { controls } = transport
+  const store = useMemo(() => session(controls, steps, layer?.id), [controls, steps, layer?.id])
+  useLayoutEffect(() => store.update({ app, layer, snap }))
+  useLayoutEffect(() => store.connect(), [store])
   useLayoutEffect(() => { if (app.route.dialog) store.silence() }, [store, app.route.dialog])
   return store.jam
 }

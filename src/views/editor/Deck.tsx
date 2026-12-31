@@ -1,11 +1,12 @@
-import { useEffect, useLayoutEffect, useReducer, useRef } from 'react'
+import { useEffect, useEffectEvent, useLayoutEffect, useState, useRef } from 'react'
 import { ArrowUpToLine, ChevronDown, ChevronUp, Keyboard, Minus, Plus } from 'lucide-react'
-import { instrumentOf, isBlackKey, isDrum, noteName, pitchRange, rowLabel, type Layer } from './model'
-import { DrumPiece } from './Illustration'
-import { clamp } from './note-edits'
-import { useJamState, type Jam, type Stroke } from './jam'
-import { elsewhere, hop, useKeys, type Transport } from './timeline'
-import { IconButton, vars } from './ui'
+import { instrumentOf, isBlackKey, isDrum, noteName, pitchRange, rowLabel, type Layer } from '../../model'
+import { DrumPiece } from '../../components/Illustration'
+import { clamp } from '../../note-edits'
+import { useJamState, type Jam, type Stroke } from '../../hooks/useJam'
+import { elsewhere, useKeys } from '../../hooks/useKeys'
+import { hop, type Transport } from './timeline'
+import { IconButton, vars } from '../../components/ui'
 
 /* ---------- Which computer key plays what ---------- */
 
@@ -40,12 +41,11 @@ export function Deck({ layer, open, onToggle, live, width, height, base, setBase
   const record = () => { if (!on && !open) onToggle(true); jam.record() }
 
   const down = useRef(new Map<string, number>())
-  const latest = useRef({ layer, base, jam })
-  latest.current = { layer, base, jam }
+  const currentInstrument = useEffectEvent(() => ({ layer, base, jam }))
   useEffect(() => {
     if (!live) return
     const press = (e: KeyboardEvent) => {
-      const { layer, base, jam } = latest.current
+      const { layer, base, jam } = currentInstrument()
       if (elsewhere(e) || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return
       const at = codesOf(layer).indexOf(e.code)
       if (at < 0) return
@@ -59,9 +59,9 @@ export function Deck({ layer, open, onToggle, live, width, height, base, setBase
       const pitch = down.current.get(e.code)
       if (pitch === undefined) return
       down.current.delete(e.code)
-      latest.current.jam.release(pitch)
+      currentInstrument().jam.release(pitch)
     }
-    const all = () => { down.current.forEach((pitch) => latest.current.jam.release(pitch)); down.current.clear() }
+    const all = () => { down.current.forEach((pitch) => currentInstrument().jam.release(pitch)); down.current.clear() }
     addEventListener('keydown', press)
     addEventListener('keyup', release)
     addEventListener('blur', all)
@@ -123,19 +123,19 @@ function Status({ layer, open, jam }: { layer: Layer; open: boolean; jam: Jam })
 
 /** The last few seconds of playing, squeezed into a small picture that grows while a note is held. */
 function Ribbon({ idea, drum }: { idea: readonly Stroke[]; drum: boolean }) {
-  const [, tick] = useReducer((n: number) => n + 1, 0)
+  const [now, setNow] = useState(() => performance.now() / 1000)
   const holding = !drum && idea.some((s) => s.end === null)
   useEffect(() => {
     if (!holding) return
-    let frame = requestAnimationFrame(function grow() { tick(); frame = requestAnimationFrame(grow) })
+    let frame = requestAnimationFrame(function grow(time) { setNow(time / 1000); frame = requestAnimationFrame(grow) })
     return () => cancelAnimationFrame(frame)
   }, [holding])
-  const now = performance.now() / 1000, from = idea[0].start
-  const span = Math.max(2, ...idea.map((s) => (drum ? s.start + 0.15 : s.end ?? now) - from))
+  const from = idea[0].start
+  const span = Math.max(2, ...idea.map((s) => (drum ? s.start + 0.15 : s.end ?? Math.max(now, s.start)) - from))
   const pitches = idea.map((s) => s.pitch), top = Math.max(...pitches), range = Math.max(6, top - Math.min(...pitches))
   const pad = (range - (top - Math.min(...pitches))) / 2
   return <div className="ribbon" aria-hidden="true"><div>{idea.map((s) => (
-    <i key={s.id} style={{ left: `${((s.start - from) / span) * 100}%`, width: drum ? 5 : `${(((s.end ?? now) - s.start) / span) * 100}%`, top: `${((top - s.pitch + pad) / range) * 100}%` }} />
+    <i key={s.id} style={{ left: `${((s.start - from) / span) * 100}%`, width: drum ? 5 : `${(((s.end ?? Math.max(now, s.start)) - s.start) / span) * 100}%`, top: `${((top - s.pitch + pad) / range) * 100}%` }} />
   ))}</div></div>
 }
 
@@ -158,11 +158,10 @@ function Playing({ layer, base, width, height, jam }: { layer: Layer; base: numb
     fingers.current.set(e.pointerId, pitch)
     if (pitch !== null) jam.press(pitch)
   }
-  /* Only when the deck goes away. The jam object changes as playback starts, with fingers still down. */
-  const lifting = useRef(lift)
-  lifting.current = lift
+  // Release held notes on window blur or when the deck unmounts.
+  const releasePointer = useEffectEvent(lift)
   useEffect(() => {
-    const all = () => [...fingers.current.keys()].forEach(id => lifting.current(id))
+    const all = () => [...fingers.current.keys()].forEach(id => releasePointer(id))
     window.addEventListener('blur', all)
     return () => { window.removeEventListener('blur', all); all() }
   }, [])

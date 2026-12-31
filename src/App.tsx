@@ -1,14 +1,14 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { AppContext, editorPath, useRoute, type AppState } from './app-state'
 import { copyProject, readLibrary, type Library } from './library'
-import { useLibrary, usePreferences } from './use-persistence'
+import { useLibrary, usePreferences } from './hooks/usePersistence'
 import { EXAMPLE, blankProject } from './sample'
 import { uid, type Layer, type Project } from './model'
 import { restoreLayers } from './notes'
-import { Welcome } from './Welcome'
-import { Projects } from './Projects'
-import { Editor } from './Editor'
-import { Dialogs } from './Dialogs'
+import { Welcome } from './views/Welcome'
+import { Projects } from './views/Projects'
+import { Editor } from './views/editor/Editor'
+import { Dialogs } from './dialogs/Dialogs'
 
 interface Toast { text: string; action?: { label: string; run: () => void } }
 interface History { past: Layer[][]; future: Layer[][] }
@@ -53,20 +53,20 @@ function Workspace({ initial }: { initial: Library | null }) {
   if (selected !== currentId) { setCurrentId(selected); setHistory(NO_HISTORY) }
   const targetId = target?.id
   const screen = route.screen === 'editor' && !targetId ? 'projects' : route.screen
+  if (screen !== 'editor' && history !== NO_HISTORY) setHistory(NO_HISTORY)
   useEffect(() => {
-    if (screen !== 'editor') setHistory(NO_HISTORY)
     if (route.screen !== 'editor' || library.unavailable) return
     if (!targetId) go('projects', true)
     else if (route.projectId === undefined) {
       const base = editorPath(targetId) + (route.layer ? `/layer/${route.layer}` : '')
       go([base, route.dialog, route.arg].filter(Boolean).join('/'), true)
     }
-  }, [screen, route, targetId, go, library.unavailable])
+  }, [route, targetId, go, library.unavailable])
 
   const patchProject = useCallback((id: string, patch: Partial<Project>) =>
-    setProjects((ps) => ps.map((p) => (p.id === id ? { ...p, ...patch, editedAt: Date.now() } : p))), [])
+    setProjects((ps) => ps.map((p) => (p.id === id ? { ...p, ...patch, editedAt: Date.now() } : p))), [setProjects])
   const setLayers = useCallback((fn: (l: Layer[]) => Layer[]) =>
-    setProjects((ps) => ps.map((p) => (p.id === project.id ? { ...p, layers: fn(p.layers), editedAt: Date.now() } : p))), [project.id])
+    setProjects((ps) => ps.map((p) => (p.id === project.id ? { ...p, layers: fn(p.layers), editedAt: Date.now() } : p))), [project.id, setProjects])
 
   useEffect(() => {
     if (!note) return
@@ -129,7 +129,7 @@ function Workspace({ initial }: { initial: Library | null }) {
   }
 
   const layerName = project.layers.find((l) => l.id === route.layer)?.name
-  const title = useMemo(() => ({ welcome: 'Jamophone', projects: 'Projects, Jamophone', editor: `${layerName ? `${layerName}, ` : ''}${project.name}, Jamophone` })[screen], [screen, project.name, layerName])
+  const title = ({ welcome: 'Jamophone', projects: 'Projects, Jamophone', editor: `${layerName ? `${layerName}, ` : ''}${project.name}, Jamophone` })[screen]
   useEffect(() => { document.title = title }, [title])
 
   return (
@@ -142,7 +142,7 @@ function Workspace({ initial }: { initial: Library | null }) {
         {screen === 'editor' && <span className="sr-only">{state.saveStatus}</span>}
         {library.failed && <div className="toast">
           {library.unavailable ? 'Can’t open saved projects. Changes will stay in this tab.' : 'Changes haven’t been saved. Keep this tab open.'}
-          <button type="button" onClick={library.retry}>Retry</button>
+          <button type="button" onClick={() => void library.retry()}>Retry</button>
         </div>}
         {preferences.failed && <div className="toast">Settings haven’t been saved.<button type="button" onClick={preferences.retry}>Retry</button></div>}
         {note && <div className="toast">{note.text}{note.action && <button type="button" onClick={() => { note.action!.run(); setNote(null) }}>{note.action.label}</button>}</div>}

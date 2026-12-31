@@ -1,9 +1,9 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ExternalLink, Plus } from 'lucide-react'
-import { useApp } from './app-state'
-import { EXAMPLE } from './sample'
-import { Illustration } from './Illustration'
-import { Mark, OpenFileButton, Pattern } from './ui'
+import { useApp } from '../app-state'
+import { EXAMPLE } from '../sample'
+import { Illustration } from '../components/Illustration'
+import { Mark, OpenFileButton, Pattern } from '../components/ui'
 import { compose, keyOf, rowColor, stageFor, toRuns, type Layout } from './welcome-art'
 
 const SWEEP = 2300
@@ -86,7 +86,7 @@ export function Welcome() {
 
       <button type="button" className="example" onClick={openExample}>
         <span className="example-pattern"><Pattern layers={example.layers.filter((l) => l.instrument !== 'strings' && l.instrument !== 'drums')} bars={2} maxRow={9} /></span>
-        <span className="example-go"><strong>{example.name}</strong><small>Open example</small></span>
+        <span className="example-go"><strong>{example.name}</strong><small>Open sample project</small></span>
         <ExternalLink size={28} aria-hidden />
       </button>
     </main>

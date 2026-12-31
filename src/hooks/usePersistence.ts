@@ -1,16 +1,19 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { defaultSettings, type Settings } from './app-state'
-import { commitLibrary, Conflict, copyProject, readLibrary, type Library } from './library'
+import { defaultSettings, type Settings } from '../app-state'
+import { commitLibrary, Conflict, copyProject, readLibrary, type Library } from '../library'
 
 const settingsKey = 'jamophone.settings'
 
 function readSettings(): Settings {
   try {
-    const data = JSON.parse(localStorage.getItem(settingsKey) ?? 'null')
+    const data: unknown = JSON.parse(localStorage.getItem(settingsKey) ?? 'null')
+    if (!data || typeof data !== 'object') return defaultSettings
+    const values = data as Record<string, unknown>
     const settings = { ...defaultSettings }
     for (const key of Object.keys(settings) as (keyof Settings)[]) {
-      if (key === 'master' && (!Number.isInteger(data?.master) || data.master < 0 || data.master > 100)) continue
-      if (typeof data?.[key] === typeof settings[key]) Object.assign(settings, { [key]: data[key] })
+      const value = values[key]
+      if (key === 'master' && (typeof value !== 'number' || !Number.isInteger(value) || value < 0 || value > 100)) continue
+      if (typeof value === typeof settings[key]) Object.assign(settings, { [key]: value })
     }
     return settings
   } catch {
@@ -28,6 +31,7 @@ export function usePreferences() {
     try {
       localStorage.setItem(settingsKey, JSON.stringify(settings))
       saved.current = settings
+      // oxlint-disable-next-line react/set-state-in-effect -- Report the synchronous localStorage write result.
       setFailed(false)
     } catch {
       setFailed(true)
@@ -63,7 +67,7 @@ export function useLibrary(initial: Library | null, browsing: boolean, onConflic
   useLayoutEffect(() => {
     if (!watching) return
     let generation = 0
-    const refresh = async () => {
+    const load = async () => {
       const seq = ++generation
       const loaded = await readLibrary().catch(() => null)
       if (seq !== generation || !loaded) return
@@ -71,6 +75,7 @@ export function useLibrary(initial: Library | null, browsing: boolean, onConflic
       setProjects(loaded.projects)
       setCurrentId(loaded.currentId)
     }
+    const refresh = () => void load()
     const updates = channel.current
     updates?.addEventListener('message', refresh)
     window.addEventListener('focus', refresh)
@@ -94,6 +99,7 @@ export function useLibrary(initial: Library | null, browsing: boolean, onConflic
     const revisions = new Map(committed.revisions)
     if (revision === undefined) revisions.delete(id)
     else revisions.set(id, revision)
+    // oxlint-disable-next-line react/set-state-in-effect -- Reconcile the failed transaction with edits made while it was pending.
     setCommitted({ ...committed, projects: replace(committed.projects), revisions })
     setProjects(replace(projects).concat(copy ?? []))
     if (copy && currentId === id) setCurrentId(copy.id)
@@ -105,6 +111,7 @@ export function useLibrary(initial: Library | null, browsing: boolean, onConflic
   // Advancing the baseline on completion flushes just the remaining differences.
   useLayoutEffect(() => {
     if (phase !== 'idle' || !committed || !dirty) return
+    // oxlint-disable-next-line react/set-state-in-effect -- Lock the write queue before another edit can start a transaction.
     setPhase('writing')
     const next = { projects, currentId }
     commitLibrary(committed, next).then((saved) => {

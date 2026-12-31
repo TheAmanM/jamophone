@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { FileMusic, Music, Package, Volume2 } from 'lucide-react'
-import { useApp } from './app-state'
-import { renderWav, wavDuration } from './audio/wav'
-import type { Project } from './model'
-import { downloadFile, downloadProject } from './project-file'
-import { Dialog, Segmented } from './ui'
+import { useApp } from '../app-state'
+import { renderWav, wavDuration } from '../audio/wav'
+import type { Project } from '../model'
+import { downloadFile, downloadProject } from '../project-file'
+import { Dialog, Segmented } from '../components/ui'
 
 const FORMATS = [
   { id: 'WAV', about: 'Best quality audio', icon: Volume2 },

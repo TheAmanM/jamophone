@@ -20,4 +20,4 @@ Run `npm test -- -c playwright.acceptance.config.ts -g 'hear a repeating|stereo 
 
 ## Gotchas
 
-The observer forwards the native destination connection unchanged and sends a second branch to two analysers with no downstream output. Each reading waits for a fresh 8192-sample window on the audio clock and checks the playhead in the same browser evaluation. Mix changes happen without stopping or seeking. Pitch precision is limited by the FFT bin width. The loop check allows for the position within a sixteenth. Use the transport ticket's sample-level checks for precise onset timing.
+The observer forwards the native destination connection unchanged and sends a second branch to two analysers with no downstream output. Each reading waits for a fresh 8192-sample window on the audio clock and checks the playhead in the same browser evaluation. Mix changes happen without stopping or seeking. Pitch precision is limited by the FFT bin width. The loop check allows for the position within a sixteenth. Use the playback-timing suite's sample-level checks for precise onset timing.

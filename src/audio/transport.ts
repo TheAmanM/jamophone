@@ -251,7 +251,7 @@ export function useTransport(project: Project, toast: (message: string) => void,
     draw()
     return () => cancelAnimationFrame(frame)
   }, [transport, playing])
-  return useMemo(() => ({ ...transport.controls, playing }), [transport, playing])
+  return useMemo(() => ({ ...transport.controls, controls: transport.controls, playing }), [transport, playing])
 }
 
 export type Transport = ReturnType<typeof useTransport>

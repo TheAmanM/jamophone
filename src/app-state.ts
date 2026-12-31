@@ -62,7 +62,8 @@ export function useRoute(home: Screen) {
   }, [home, scoped])
   const leaveTo = useCallback((path: string) => {
     path = scoped(path)
-    if (history.state?.from === path) history.back()
+    const state: unknown = history.state
+    if (state && typeof state === 'object' && 'from' in state && state.from === path) history.back()
     else { history.replaceState(null, '', `#/${path}`); setRoute(parse(home)) }
   }, [home, scoped])
   return { route, go, leaveTo }
@@ -120,5 +121,9 @@ export interface AppState {
   toast: (text: string, action?: { label: string; run: () => void }) => void
 }
 
-export const AppContext = createContext<AppState>(null!)
-export const useApp = () => useContext(AppContext)
+export const AppContext = createContext<AppState | null>(null)
+export function useApp() {
+  const app = useContext(AppContext)
+  if (!app) throw new Error('useApp requires an AppContext provider')
+  return app
+}

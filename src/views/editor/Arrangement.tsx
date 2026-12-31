@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { ArrowDown, ArrowUp, Ellipsis, Eraser, GripVertical, Headphones, PencilLine, Plus, Redo2, SlidersHorizontal, Trash2, Undo2, Volume2, VolumeX } from 'lucide-react'
-import { useApp } from './app-state'
-import { STEPS_PER_BAR, stepOf, type InstrumentId, type Layer } from './model'
-import { removeCells, toRuns } from './notes'
-import { Illustration } from './Illustration'
-import { IconButton, Menu, Pattern, Range, vars } from './ui'
-import { ZoomControl } from './ZoomControl'
-import { EDGE, Playhead, RULER, Ruler, calm, hop, pulse, useKeys, useTimeline, type Transport, type ViewState } from './timeline'
+import { useApp } from '../../app-state'
+import { STEPS_PER_BAR, stepOf, type InstrumentId, type Layer } from '../../model'
+import { removeCells, toRuns } from '../../notes'
+import { Illustration } from '../../components/Illustration'
+import { IconButton, Menu, Pattern, Range, vars } from '../../components/ui'
+import { ZoomControl } from '../../components/ZoomControl'
+import { useKeys } from '../../hooks/useKeys'
+import { EDGE, useTimeline, type ViewState } from '../../hooks/useTimeline'
+import { Playhead, RULER, Ruler, calm, hop, pulse, type Transport } from './timeline'
 
 /** The add section fills what is left under the layers, but never gets smaller than this. */
 const ADD_MIN = 164
@@ -34,7 +36,7 @@ function AddInstrument({ width, empty, roomy }: { width: number; empty: boolean;
 }
 
 export function Arrangement({ width, height, view, onZoom, transport, live, activeId, setActiveId, openLayer, moving }: {
-  width: number; height: number; view: ViewState; onZoom: () => void; transport: Transport; live: boolean
+  width: number; height: number; view: ViewState; onZoom: (view: ViewState) => void; transport: Transport; live: boolean
   activeId?: string; setActiveId: (id: string) => void; openLayer: (id: string) => void; moving: RefObject<unknown>
 }) {
   const { project, setLayers, patchLayer, checkpoint, undo, redo, canUndo, canRedo, settings, openDialog, toast } = useApp()
@@ -43,7 +45,7 @@ export function Arrangement({ width, height, view, onZoom, transport, live, acti
   const side = width < 860 ? 148 : 304
   const rowH = Math.max(66, Math.min(112, Math.floor((height - RULER - ADD_MIN) / Math.max(1, layers.length)) - 1))
   const roomy = height - RULER - layers.length * (rowH + 1) > 280
-  const { scroller, gridW, stepW, setZoom, onScroll } = useTimeline({ view, onZoom, width, side, steps, rowH: rowH + 1, transport, follow: settings.follow, live })
+  const { zoom, zoomKeys, onWheel, scroller, gridW, stepW, setZoom, onScroll } = useTimeline({ view, onZoom, width, side, steps, rowH: rowH + 1, transport, follow: settings.follow, live })
   const anySolo = layers.some((l) => l.solo)
   const [said, setSaid] = useState('')
 
@@ -52,7 +54,7 @@ export function Arrangement({ width, height, view, onZoom, transport, live, acti
   useEffect(() => {
     if (layers.length === count.current + 1) scroller.current!.querySelector(`[data-layer="${activeId}"]`)?.scrollIntoView({ block: 'nearest' })
     count.current = layers.length
-  }, [layers.length])
+  }, [layers.length, activeId, scroller])
 
   useEffect(() => {
     if (!live || !transport.playing || calm()) return
@@ -62,7 +64,7 @@ export function Arrangement({ width, height, view, onZoom, transport, live, acti
       scroller.current!.querySelectorAll(`.row:not(.silent) [data-s="${struck}"]`).forEach((n) => { pulse(n); rows.add(n.closest('.row')!) })
       if (settings.hop) rows.forEach((r) => hop(r.querySelector('.hop')))
     })
-  }, [live, transport, settings.hop])
+  }, [live, transport, settings.hop, moving, scroller])
 
   /* ---- Reordering ---- */
   const moveTo = (id: string, to: number) => {
@@ -90,8 +92,8 @@ export function Arrangement({ width, height, view, onZoom, transport, live, acti
     const el = scroller.current!, box = el.getBoundingClientRect()
     if (!p.on && Math.abs(e.clientY - p.y) < 5) return
     p.on = dragged.current = true
-    if (e.clientY < box.top + RULER + 24) el.scrollTop -= 8
-    else if (e.clientY > box.bottom - 24) el.scrollTop += 8
+    if (e.clientY < box.top + RULER + 24) el.scrollBy(0, -8)
+    else if (e.clientY > box.bottom - 24) el.scrollBy(0, 8)
     const dy = e.clientY - p.y + el.scrollTop - p.scroll
     setDrag({ id: p.id, from: p.from, dy, to: Math.max(0, Math.min(layers.length - 1, p.from + Math.round(dy / (rowH + 1)))) })
   }
@@ -133,14 +135,14 @@ export function Arrangement({ width, height, view, onZoom, transport, live, acti
       m: () => active && patchLayer(active.id, { mute: !active.mute }),
       s: () => active && patchLayer(active.id, { solo: !active.solo }),
       a: () => openDialog('add-instrument'),
-      '+': () => setZoom(view.zoom + 0.5), '=': () => setZoom(view.zoom + 0.5), '-': () => setZoom(view.zoom - 0.5), '0': () => setZoom(1),
+      ...zoomKeys,
     } as Record<string, () => void>)[k]
   })
 
   return (
     <>
       <div className="scroller" ref={scroller} onScroll={onScroll} style={vars({ '--side': `${side}px`, '--row': `${rowH}px` })} data-narrow={side < 200 || undefined}
-        onWheel={(e) => { if (e.ctrlKey) setZoom(view.zoom + (e.deltaY < 0 ? 0.25 : -0.25)) }}>
+        onWheel={onWheel}>
         <div className="canvas filled" style={{ width: side + gridW + EDGE - 1 }}>
           <div className="timeline">
             <div className="corner-cell">
@@ -164,7 +166,7 @@ export function Arrangement({ width, height, view, onZoom, transport, live, acti
       </div>
       <footer className="bottombar">
         <p>{layers.length ? 'Click a layer to draw its notes. Drag its name to reorder.' : ''}</p>
-        <div className="zoom"><ZoomControl zoom={view.zoom} setZoom={setZoom} /></div>
+        <div className="zoom"><ZoomControl zoom={zoom} setZoom={setZoom} /></div>
       </footer>
       <span className="sr-only" role="status">{said}</span>
     </>

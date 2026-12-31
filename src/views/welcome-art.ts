@@ -1,4 +1,4 @@
-import { COLORS, type InstrumentId } from './model'
+import { COLORS, type InstrumentId } from '../model'
 
 /*
  * The opening picture. Cells are counted from the middle of the screen, so a bigger

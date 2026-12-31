@@ -41,3 +41,28 @@ test('instrument filters preserve popularity order and match illustration colors
   }
   expect(colors.size).toBe(4)
 })
+
+test('new layers scroll into view and undo selects the restored row', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 700 })
+  await createSong(page)
+  for (const name of ['Piano', 'Guitar', 'Drum kit', 'Bass', 'Synth', 'Marimba', 'Flute', 'Trumpet', 'Bells']) {
+    await addLayer(page, name)
+  }
+  await expect(page.getByRole('region', { name: 'Bells' })).toBeInViewport({ ratio: 0.95 })
+  await button(page, 'Guitar options').click()
+  await page.getByRole('menuitem', { name: 'Remove layer' }).click()
+  await button(page, 'Undo').click()
+  const restored = page.getByRole('region', { name: 'Guitar' })
+  await expect(restored).toHaveClass(/\bactive\b/)
+  await expect(restored).toBeInViewport({ ratio: 0.95 })
+})
+
+test('the animated layer returns focus to its strip', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await createSong(page)
+  const strip = await addLayer(page, 'Piano')
+  await strip.click()
+  await expect(page.getByRole('application')).toBeFocused()
+  await button(page, 'Back to the arrangement').click()
+  await expect(strip).toBeFocused()
+})

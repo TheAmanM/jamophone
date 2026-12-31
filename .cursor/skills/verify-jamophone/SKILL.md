@@ -5,7 +5,7 @@ description: Drive Jamophone's production UI in isolated Playwright browsers whe
 
 ## Launch
 
-From the repo root, use Node 24. In a fresh checkout run `npm ci` and `npx playwright install chromium --only-shell`. Use existing dependencies in a shared checkout. Run **`npm test -- -c playwright.acceptance.config.ts`** for the ten song journeys in Chromium. The default `npm test` includes all ten plus individual ticket specs. No sign-in, seed files or running dev server required.
+From the repo root, use Node 24. In a fresh checkout run `npm ci` and `npx playwright install chromium --only-shell`. Use existing dependencies in a shared checkout. Run **`npm test -- -c playwright.acceptance.config.ts`** for the ten song journeys in Chromium. The default `npm test` includes all ten plus individual feature specs. No sign-in, seed files or running dev server required.
 
 The Playwright setup runs `npm run build` with an isolated temporary output directory, starts Vite preview on an OS-assigned loopback port, and prints the URL and evidence directory. Each test gets a new browser context. Leave PLAYWRIGHT_PORT unset for concurrent runs. An explicitly selected port must be free. If Vite reports another build for this project, wait for that build to finish and rerun the command.
 
@@ -17,7 +17,7 @@ Run `npm test -- -c playwright.acceptance.config.ts --list` to check discovery. 
 
 Use the [feature map](features/README.md) to select a journey. Run `npm test -- -c playwright.acceptance.config.ts --repeat-each=2` to check repeatability.
 
-For cross-browser coverage, install the additional engines with `npx playwright install firefox webkit`. Run the journeys separately in each engine. Some individual ticket specs outside this directory require Chromium's DevTools Protocol.
+For cross-browser coverage, install the additional engines with `npx playwright install firefox webkit`. Run the journeys separately in each engine. Some individual feature specs outside this directory require Chromium's DevTools Protocol.
 
 ```sh
 npm test -- -c playwright.acceptance.config.ts --browser=firefox --timeout=60000
@@ -38,6 +38,6 @@ The runner closes its browser contexts and preview and removes its temporary bui
 
 The [playback journeys](features/playback.md) measure live Web Audio output. The [recording journey](features/export.md) decodes the downloaded stereo file independently. These checks measure the signal before physical output. They cannot certify speakers, headphones or subjective listening quality. Playwright WebKit does not certify Safari.
 
-For browser storage quota failure and suspended audio recovery, run `npm test -- -g 'a real quota failure|recover after the browser suspends audio'` in Chromium. These separate ticket specs exercise retry and resume. A quota limit does not cover every way a browser can deny storage.
+For browser storage quota failure and suspended audio recovery, run `npm test -- -g 'a real quota failure|recover after the browser suspends audio'` in Chromium. These separate feature specs exercise retry and resume. A quota limit does not cover every way a browser can deny storage.
 
 Use `/maintain-verification-skill` when available. Review the map against the UI source and run each mapped feature, even when labels look unchanged. Keep failures visible, distinguish product regressions from obsolete selectors and rerun every correction against a fresh build.

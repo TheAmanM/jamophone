@@ -15,15 +15,14 @@ function checkLayers(layers: number) {
 
 export async function readProjectFile(file: File, projects: Project[]): Promise<Project> {
   checkSize(file.size)
-  let document
+  let document: unknown
   try {
     const bytes = await file.arrayBuffer()
     document = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes))
   } catch {
     throw new Error('Can’t read this file. Choose a Jamophone project.')
   }
-  if (Array.isArray(document?.project?.layers)) checkLayers(document.project.layers.length)
-  const project = decodeProject(document)
+  const project = decodeProject(document, { checkLayers })
 
   const names = new Set(projects.map((p) => p.name))
   let name = project.name

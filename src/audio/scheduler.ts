@@ -5,6 +5,8 @@ import { oscillator } from './oscillator'
 import { HEADROOM } from './effects'
 import type { Mixer } from './mixer'
 
+type OverdubSlot = Map<string, { event: MusicalEvent; first: number }>
+
 interface Scheduled {
   event: MusicalEvent
   when: number
@@ -24,12 +26,12 @@ export const START_LEAD = 0.015
 export class Scheduler {
   // Uncommitted strikes enter the ordinary lookahead queue on the next
   // pass. Keep their first eligible beat when the same key is played again.
-  private overdubs = new Map<number, Map<string, { event: MusicalEvent; first: number }>>()
+  private overdubs = new Map<number, OverdubSlot>()
 
   overdub(event?: MusicalEvent, eligible = 0) {
     if (!event) return this.overdubs.clear()
     const row = rowKey(event)
-    const slot = this.overdubs.get(event.start) ?? new Map()
+    const slot: OverdubSlot = this.overdubs.get(event.start) ?? new Map()
     const first = slot.get(row)?.first ?? eligible
     slot.set(row, { event, first })
     this.overdubs.set(event.start, slot)

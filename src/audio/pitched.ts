@@ -10,7 +10,7 @@ type Note = Extract<MusicalEvent, { kind: 'note' }>
 const waves = new WeakMap<BaseAudioContext, Map<number[], PeriodicWave>>()
 function waveform(context: BaseAudioContext, harmonics: number[]) {
   let bank = waves.get(context)
-  if (!bank) waves.set(context, bank = new Map())
+  if (!bank) waves.set(context, bank = new Map<number[], PeriodicWave>())
   let wave = bank.get(harmonics)
   if (!wave) {
     const sine = new Float32Array([0, ...harmonics])

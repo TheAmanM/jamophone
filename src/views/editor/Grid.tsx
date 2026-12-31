@@ -1,9 +1,9 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react'
-import { useApp } from './app-state'
-import { STEPS_PER_BAR, cell, instrumentOf, isBlackKey, isDrum, pitchRange, rowLabel, stepOf, type Cells, type Layer } from './model'
-import { useKeys } from './timeline'
-import { cellsOf, clamp, copyPhrase, movePhrase, pastePhrase, resizeNote, sameCells, type Edge, type Phrase } from './note-edits'
-import { paintNotes, removeCells, toggleRetrigger, toRuns, type Run } from './notes'
+import { useApp } from '../../app-state'
+import { STEPS_PER_BAR, cell, instrumentOf, isBlackKey, isDrum, pitchRange, rowLabel, stepOf, type Cells, type Layer } from '../../model'
+import { useKeys } from '../../hooks/useKeys'
+import { cellsOf, clamp, copyPhrase, movePhrase, pastePhrase, resizeNote, sameCells, type Edge, type Phrase } from '../../note-edits'
+import { paintNotes, removeCells, toggleRetrigger, toRuns, type Run } from '../../notes'
 
 export type Tool = 'draw' | 'select' | 'erase'
 
