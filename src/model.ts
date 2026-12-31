@@ -25,6 +25,7 @@ export interface Instrument {
   name: string
   family: Family
   about: string
+  /** Where an empty note grid starts out scrolled to. */
   low: number
   sounds: string[]
   /** Present on drum instruments: one named row per hit, lowest first. */
@@ -66,8 +67,6 @@ export interface Layer {
   name: string
   color: string
   cells: Cells
-  low: number
-  open: boolean
   mute: boolean
   solo: boolean
   volume: number
@@ -106,16 +105,22 @@ const NAMES = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A�
 export const noteName = (p: number) => `${NAMES[p % 12]}${Math.floor(p / 12) - 1}`
 export const isBlackKey = (p: number) => [1, 3, 6, 8, 10].includes(p % 12)
 
-export const rowCount = (l: Layer) => instrumentOf(l.instrument).hits?.length ?? 24
+/** Every note grid spans C1 to B7. */
+export const LOWEST = 24, HIGHEST = 107
+export const isDrum = (l: Layer) => !!instrumentOf(l.instrument).hits
+export const pitchRange = (l: Layer): [low: number, high: number] => {
+  const hits = instrumentOf(l.instrument).hits
+  return hits ? [0, hits.length - 1] : [LOWEST, HIGHEST]
+}
 export const rowLabel = (l: Layer, pitch: number) => instrumentOf(l.instrument).hits?.[pitch] ?? noteName(pitch)
 
 let serial = 0
-export const uid = () => `n${++serial}`
+export const uid = () => String(++serial)
 
 export function makeLayer(instrument: InstrumentId, color: string, over: Partial<Layer> = {}): Layer {
   const i = instrumentOf(instrument)
   return {
-    id: uid(), instrument, name: i.name, color, cells: new Set(), low: i.low, open: false,
+    id: `${instrument}-${uid()}`, instrument, name: i.name, color, cells: new Set(),
     mute: false, solo: false, volume: 80,
     sound: { preset: i.sounds[0], tone: 55, attack: 8, release: 40, space: 25, pan: 0 },
     ...over,

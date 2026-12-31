@@ -7,7 +7,7 @@ import { IconButton, Mark, Menu, Pattern, Segmented } from './ui'
 import { ScreensMenu } from './ScreensMenu'
 
 export function Projects() {
-  const { projects, openProject, newProject, openFile, go } = useApp()
+  const { projects, openProject, newProject, openFile, go, openDialog } = useApp()
   const [query, setQuery] = useState('')
   const [sort, setSort] = useState<'recent' | 'name'>('recent')
   const found = projects.filter((p) => p.name.toLowerCase().includes(query.trim().toLowerCase()))
@@ -18,7 +18,7 @@ export function Projects() {
       <header className="topbar">
         <button type="button" className="brand" onClick={() => go('welcome')} aria-label="Music Lab, welcome screen"><Mark size={30} /><span>Music Lab</span></button>
         <div className="topbar-end">
-          <IconButton icon={Settings} label="Settings" onClick={() => go('projects', 'settings')} />
+          <IconButton icon={Settings} label="Settings" onClick={() => openDialog('settings')} />
           <button type="button" className="btn" onClick={openFile}><FolderOpen size={17} aria-hidden />Open a file</button>
           <button type="button" className="btn primary" onClick={newProject}><Plus size={17} aria-hidden />New project</button>
         </div>
@@ -39,7 +39,7 @@ export function Projects() {
 }
 
 function Tile({ p, open }: { p: Project; open: () => void }) {
-  const { go, duplicateProject } = useApp()
+  const { openDialog, duplicateProject } = useApp()
   return (
     <li className="tile">
       <button type="button" className="tile-open" onClick={open} aria-label={`Open ${p.name}`}>
@@ -50,11 +50,11 @@ function Tile({ p, open }: { p: Project; open: () => void }) {
         <span className="tile-players">{p.layers.map((l) => <Illustration key={l.id} id={l.instrument} size={24} color={l.color} />)}</span>
         <Menu label={`Options for ${p.name}`} items={[
           { label: 'Open', icon: Play, onSelect: open },
-          { label: 'Rename', icon: Pencil, onSelect: () => go('projects', 'rename', p.id) },
+          { label: 'Rename', icon: Pencil, onSelect: () => openDialog('rename', p.id) },
           { label: 'Duplicate', icon: Copy, onSelect: () => duplicateProject(p.id) },
-          { label: 'Export', icon: Download, onSelect: () => go('projects', 'export', p.id) },
+          { label: 'Export', icon: Download, onSelect: () => openDialog('export', p.id) },
           'line',
-          { label: 'Delete', icon: Trash2, danger: true, onSelect: () => go('projects', 'delete', p.id) },
+          { label: 'Delete', icon: Trash2, danger: true, onSelect: () => openDialog('delete', p.id) },
         ]}><Ellipsis size={18} aria-hidden /></Menu>
       </div>
     </li>

@@ -35,6 +35,7 @@ export function Stepper({ label, unit, value, min, max, onChange }: {
           <input id={id} inputMode="numeric" value={draft ?? value} onChange={(e) => setDraft(e.target.value.replace(/\D/g, ''))} onFocus={(e) => e.target.select()} onBlur={commit}
             onKeyDown={(e) => {
               if (e.key === 'Enter') e.currentTarget.blur()
+              if (e.key === 'Escape') { e.stopPropagation(); e.currentTarget.value = String(value); setDraft(null); requestAnimationFrame(() => (document.activeElement as HTMLElement | null)?.blur()) }
               if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); setDraft(null); set(value + (e.key === 'ArrowUp' ? 1 : -1)) }
             }} /> {unit}
         </span>
@@ -179,7 +180,7 @@ export function Pattern({ layers, bars, maxRow = 7 }: { layers: Layer[]; bars: n
       <div className="pattern-rows" style={{ maxHeight: total * maxRow }}>
         {all.flatMap(({ l, drum, runs }) => runs.map((r) => {
           const row = drum ? notes.length + gap + drums.indexOf(`${l.id}:${r.pitch}`) : notes.indexOf(r.pitch)
-          return <i key={`${l.id}${r.pitch}:${r.start}`} data-s={r.start} style={{ background: l.color, left: `${(r.start / steps) * 100}%`, width: `${(r.len / steps) * 100}%`, top: `${(row / total) * 100}%`, height: `${100 / total}%` }} />
+          return <i key={`${l.id}${r.pitch}:${r.start}`} data-s={r.start} data-n={`${r.pitch}:${r.start}`} style={{ background: l.color, left: `${(r.start / steps) * 100}%`, width: `${(r.len / steps) * 100}%`, top: `${(row / total) * 100}%`, height: `${100 / total}%` }} />
         }))}
       </div>
     </div>

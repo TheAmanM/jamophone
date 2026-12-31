@@ -148,3 +148,27 @@ export function Illustration({ id, size = 40, color, className }: { id: Instrume
     </svg>
   )
 }
+
+/* ---------- Drum pieces, one per row of a drum grid ---------- */
+
+const pad = (fill: string) => <><path d="M7 15v11c0 4 6 7 13 7s13-3 13-7V15z" fill={fill} /><ellipse cx="20" cy="15" rx="13" ry="6" fill="#fff" stroke={d} strokeWidth="2" /></>
+const cymbal = (y: number, tilt = 0) => <g transform={`rotate(${tilt} 20 ${y})`}><ellipse cx="20" cy={y} rx="16" ry="4" fill={c} /><path d={`M15 ${y - 2.500}q5-5 10 0z`} fill={d} /></g>
+const stand = <path d="M20 12v22M13 37l7-6 7 6" stroke={ink} strokeWidth="2" fill="none" strokeLinecap="round" />
+
+const pieces: Record<string, ReactElement> = {
+  Kick: <><path d="m9 32-3 5M31 32l3 5" stroke={ink} strokeWidth="2.400" strokeLinecap="round" /><circle cx="20" cy="20" r="16" fill={d} /><circle cx="20" cy="20" r="12.500" fill="#fff" /><circle cx="20" cy="20" r="5" fill={c} /></>,
+  Snare: <><path d="M7 14v12c0 4 6 7 13 7s13-3 13-7V14z" fill={c} /><path d="M12 21v9M20 22v10M28 21v9" stroke="#fff" strokeWidth="1.600" strokeLinecap="round" /><ellipse cx="20" cy="14" rx="13" ry="6" fill="#fff" stroke={d} strokeWidth="2" /></>,
+  Clap: <><g transform="rotate(-18 14 24)"><rect x="8" y="14" width="13" height="19" rx="6" fill={d} /><path d="M10.500 17V8M14.500 16V6M18.500 17V8" stroke={d} strokeWidth="3.600" strokeLinecap="round" /></g><g transform="rotate(16 26 24)"><rect x="19" y="15" width="13" height="19" rx="6" fill={c} /><path d="M21.500 18V9M25.500 17V7M29.500 18V9" stroke={c} strokeWidth="3.600" strokeLinecap="round" /></g></>,
+  Tom: pad(d),
+  Hat: <>{stand}{cymbal(16)}{cymbal(12.500)}</>,
+  'Open hat': <>{stand}{cymbal(20)}{cymbal(9, -10)}</>,
+  Crash: <>{stand}{cymbal(12, 14)}<path d="m4 6 3 2M11 2l1 3M36 6l-3 1" stroke={d} strokeWidth="2" strokeLinecap="round" /></>,
+  Low: pad(c), High: pad(d),
+  'Low slap': <>{pad(c)}<path d="m10 4 2 3M20 1v4M30 4l-2 3" stroke={ink} strokeWidth="2" strokeLinecap="round" /></>,
+  'High slap': <>{pad(d)}<path d="m10 4 2 3M20 1v4M30 4l-2 3" stroke={ink} strokeWidth="2" strokeLinecap="round" /></>,
+}
+const shaker = <g transform="rotate(25 20 20)"><path d="M20 20v17" stroke={ink} strokeWidth="4" strokeLinecap="round" /><ellipse cx="20" cy="13" rx="8.500" ry="10.500" fill={c} /><path d="M12 13h16" stroke={l} strokeWidth="2.400" /></g>
+
+export const DrumPiece = ({ name, size }: { name: string; size: number }) => (
+  <svg viewBox="0 0 40 40" width={size} height={size} aria-hidden="true" overflow="visible">{pieces[name] ?? shaker}</svg>
+)

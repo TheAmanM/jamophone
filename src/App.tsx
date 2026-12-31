@@ -18,7 +18,7 @@ const restore = (saved: Layer[], now: Layer[]) => saved.map((s) => {
 })
 
 export function App() {
-  const { route, go } = useRoute()
+  const { route, go, leaveTo } = useRoute()
   const [projects, setProjects] = useState<Project[]>(sampleProjects)
   const [currentId, setCurrentId] = useState(EXAMPLE_ID)
   const [history, setHistory] = useState<History>(NO_HISTORY)
@@ -27,7 +27,9 @@ export function App() {
   const file = useRef<HTMLInputElement>(null)
   const made = useRef(0)
 
-  const project = projects.find((p) => p.id === currentId) ?? projects[0]
+  /* A layer's address also says which project it lives in. */
+  const project = projects.find((p) => p.layers.some((l) => l.id === route.layer)) ?? projects.find((p) => p.id === currentId) ?? projects[0]
+  if (project.id !== currentId) { setCurrentId(project.id); setHistory(NO_HISTORY) }
   const patchProject = useCallback((id: string, patch: Partial<Project>) =>
     setProjects((ps) => ps.map((p) => (p.id === id ? { ...p, ...patch, edited: 'Edited just now' } : p))), [])
   const setLayers = useCallback((fn: (l: Layer[]) => Layer[]) =>
@@ -43,7 +45,8 @@ export function App() {
   const openProject = (id: string) => { setCurrentId(id); setHistory(NO_HISTORY); go('editor') }
 
   const state: AppState = {
-    route, go, closeDialog: () => go(route.screen),
+    route, go, leaveTo, closeDialog: () => leaveTo(route.base),
+    openDialog: (name, arg) => go([route.base, name, arg].filter(Boolean).join('/'), !!route.dialog),
     projects, project, patchProject, openProject, setLayers, toast, settings,
     newProject: () => {
       const p = blankProject(++made.current)
@@ -52,7 +55,7 @@ export function App() {
     },
     duplicateProject: (id) => {
       const from = projects.find((p) => p.id === id)!
-      const copy = { ...from, id: uid(), name: `${from.name} copy`, edited: 'Edited just now', layers: from.layers.map((l) => ({ ...l, id: uid() })) }
+      const copy = { ...from, id: uid(), name: `${from.name} copy`, edited: 'Edited just now', layers: from.layers.map((l) => ({ ...l, id: `${l.instrument}-${uid()}` })) }
       setProjects((ps) => ps.flatMap((p) => (p.id === id ? [p, copy] : [p])))
       toast(`Duplicated “${from.name}”`)
     },
@@ -82,7 +85,8 @@ export function App() {
     setSettings: (patch) => set((s) => ({ ...s, ...patch })),
   }
 
-  const title = useMemo(() => ({ welcome: 'Music Lab', projects: 'Projects, Music Lab', editor: `${project.name}, Music Lab` })[route.screen], [route.screen, project.name])
+  const layerName = project.layers.find((l) => l.id === route.layer)?.name
+  const title = useMemo(() => ({ welcome: 'Music Lab', projects: 'Projects, Music Lab', editor: `${layerName ? `${layerName}, ` : ''}${project.name}, Music Lab` })[route.screen], [route.screen, project.name, layerName])
   useEffect(() => { document.title = title }, [title])
 
   return (

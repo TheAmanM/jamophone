@@ -26,7 +26,7 @@ export const EXAMPLE_ID = 'example'
 export const exampleProject = (): Project => ({
   id: EXAMPLE_ID, name: 'Sunday loop', bpm: 92, bars: 4, chords: ['B', 'G', 'C', 'Cm'], edited: 'Edited just now',
   layers: [
-    layer('piano', blue, comp([B, G, C, Cm], [[0, 5], [6, 3], [10, 5]]), { open: true, volume: 78 }),
+    layer('piano', blue, comp([B, G, C, Cm], [[0, 5], [6, 3], [10, 5]]), { volume: 78 }),
     layer('marimba', orange, bars([
       [[78, 0, 2], [75, 3, 2], [78, 6, 2], [83, 8, 4], [78, 14, 1]],
       [[79, 0, 2], [74, 3, 2], [79, 6, 2], [83, 8, 3], [81, 12, 1], [79, 14, 1]],
@@ -43,7 +43,7 @@ export const exampleProject = (): Project => ({
     layer('drums', red, [
       ...hits(0, [0, 7, 10], 4), ...hits(1, [4, 12], 4), ...hits(4, [0, 2, 4, 6, 8, 10, 12], 4),
       ...hits(5, [14], 4), [6, 0, 1], [2, 60, 1], [3, 61, 1], [3, 63, 1],
-    ], { open: true, volume: 82 }),
+    ], { volume: 82 }),
   ],
 })
 
@@ -54,7 +54,7 @@ export const sampleProjects = (): Project[] => [
   later({
     id: 'paper-boats', name: 'Paper boats', bpm: 74, bars: 4, edited: 'Edited yesterday',
     layers: [
-      layer('guitar', green, arp([[52, 59, 64, 67], [50, 57, 62, 66], [48, 55, 60, 64], [50, 57, 62, 69]], 2, 1, [0, 1, 2, 3, 2, 1]), { open: true }),
+      layer('guitar', green, arp([[52, 59, 64, 67], [50, 57, 62, 66], [48, 55, 60, 64], [50, 57, 62, 69]], 2, 1, [0, 1, 2, 3, 2, 1])),
       layer('flute', pink, bars([[[76, 0, 6], [79, 8, 3], [78, 12, 3]], [[74, 0, 10]], [[72, 0, 4], [74, 5, 2], [76, 8, 7]], [[74, 0, 12]]])),
       layer('maracas', orange, hits(0, [2, 6, 10, 14], 4)),
     ],
@@ -62,7 +62,7 @@ export const sampleProjects = (): Project[] => [
   later({
     id: 'night-bus', name: 'Night bus', bpm: 118, bars: 2, edited: 'Edited Monday',
     layers: [
-      layer('synth', purple, comp([[57, 60, 64, 67], [53, 57, 60, 64]], [[2, 1], [5, 2], [10, 1], [13, 2]]), { open: true }),
+      layer('synth', purple, comp([[57, 60, 64, 67], [53, 57, 60, 64]], [[2, 1], [5, 2], [10, 1], [13, 2]])),
       layer('bass', blue, bars([[[33, 0, 1], [33, 2, 1], [45, 4, 1], [33, 6, 2], [33, 10, 1], [40, 12, 2]], [[29, 0, 1], [29, 2, 1], [41, 4, 1], [29, 6, 2], [36, 12, 3]]])),
       layer('drums', yellow, [...hits(0, [0, 4, 8, 12], 2), ...hits(2, [4, 12], 2), ...hits(4, [2, 6, 10, 14], 2)]),
     ],
@@ -70,7 +70,7 @@ export const sampleProjects = (): Project[] => [
   later({
     id: 'staircase', name: 'Staircase', bpm: 104, bars: 2, edited: '14 December',
     layers: [
-      layer('bells', yellow, Array.from({ length: 16 }, (_, i): N => [72 + [0, 2, 4, 5, 7, 9, 11, 12, 14, 12, 11, 9, 7, 5, 4, 2][i], i * 2, 2]), { open: true }),
+      layer('bells', yellow, Array.from({ length: 16 }, (_, i): N => [72 + [0, 2, 4, 5, 7, 9, 11, 12, 14, 12, 11, 9, 7, 5, 4, 2][i], i * 2, 2])),
       layer('trumpet', red, [[60, 0, 7], [64, 8, 7], [67, 16, 7], [64, 24, 7]]),
       layer('bongos', green, [...hits(0, [0, 6, 8], 2), ...hits(2, [3, 11, 14], 2)]),
     ],
@@ -78,14 +78,14 @@ export const sampleProjects = (): Project[] => [
   later({
     id: 'kitchen-radio', name: 'Kitchen radio', bpm: 88, bars: 4, edited: '9 December',
     layers: [
-      layer('piano', aqua, comp([[60, 64, 67], [57, 60, 64], [53, 57, 60], [55, 59, 62]], [[0, 3], [6, 2], [12, 2]]), { open: true }),
+      layer('piano', aqua, comp([[60, 64, 67], [57, 60, 64], [53, 57, 60], [55, 59, 62]], [[0, 3], [6, 2], [12, 2]])),
       layer('trumpet', orange, bars([[[72, 4, 2], [74, 7, 1], [76, 9, 5]], [[76, 4, 2], [72, 8, 6]], [[69, 4, 3], [72, 8, 2], [74, 11, 4]], [[71, 2, 8]]])),
       layer('drums', green, [...hits(0, [0, 9], 4), ...hits(1, [4, 12], 4)]),
     ],
   }),
   later({
     id: 'first-try', name: 'First try', bpm: 120, bars: 1, edited: '2 December',
-    layers: [layer('marimba', aqua, [[72, 0, 2], [76, 3, 2], [79, 6, 2], [76, 9, 2], [84, 12, 3]], { open: true, low: 72 })],
+    layers: [layer('marimba', aqua, [[72, 0, 2], [76, 3, 2], [79, 6, 2], [76, 9, 2], [84, 12, 3]])],
   }),
 ]
 

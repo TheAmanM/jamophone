@@ -1,0 +1,209 @@
+import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
+import { ArrowDown, ArrowUp, Ellipsis, Eraser, GripVertical, Headphones, PencilLine, Plus, Redo2, SlidersHorizontal, Trash2, Undo2, Volume2, VolumeX } from 'lucide-react'
+import { useApp } from './app-state'
+import { STEPS_PER_BAR, toRuns, type Layer } from './model'
+import { Illustration } from './Illustration'
+import { IconButton, Menu, Pattern, Range, vars } from './ui'
+import { ScreensMenu } from './ScreensMenu'
+import { ZoomControl } from './ZoomControl'
+import { EDGE, Playhead, RULER, Ruler, calm, hop, pulse, useKeys, useTimeline, type Transport, type ViewState } from './timeline'
+
+const ADD_ROW = 60
+
+export function Arrangement({ width, height, view, onZoom, transport, live, activeId, setActiveId, openLayer, moving }: {
+  width: number; height: number; view: ViewState; onZoom: () => void; transport: Transport; live: boolean
+  activeId?: string; setActiveId: (id: string) => void; openLayer: (id: string) => void; moving: RefObject<unknown>
+}) {
+  const { project, setLayers, patchLayer, checkpoint, undo, redo, canUndo, canRedo, settings, openDialog, toast } = useApp()
+  const { layers, bars } = project
+  const steps = bars * STEPS_PER_BAR
+  const side = width < 860 ? 148 : 304
+  const rowH = Math.max(66, Math.min(112, Math.floor((height - RULER - ADD_ROW) / Math.max(1, layers.length)) - 1))
+  const { scroller, gridW, stepW, setZoom, onScroll } = useTimeline({ view, onZoom, width, side, steps, rowH: rowH + 1, transport, follow: settings.follow, live })
+  const anySolo = layers.some((l) => l.solo)
+  const [said, setSaid] = useState('')
+
+  /* A layer that was just added is brought into view. */
+  const count = useRef(layers.length)
+  useEffect(() => {
+    if (layers.length === count.current + 1) scroller.current!.querySelector(`[data-layer="${activeId}"]`)?.scrollIntoView({ block: 'nearest' })
+    count.current = layers.length
+  }, [layers.length])
+
+  useEffect(() => {
+    if (!live || !transport.playing || calm()) return
+    return transport.subscribe((_, struck) => {
+      if (struck === null || moving.current) return
+      const rows = new Set<Element>()
+      scroller.current!.querySelectorAll(`.row:not(.silent) [data-s="${struck}"]`).forEach((n) => { pulse(n); rows.add(n.closest('.row')!) })
+      if (settings.hop) rows.forEach((r) => hop(r.querySelector('.hop')))
+    })
+  }, [live, transport, settings.hop])
+
+  /* ---- Reordering ---- */
+  const moveTo = (id: string, to: number) => {
+    const from = layers.findIndex((l) => l.id === id)
+    if (from < 0 || to < 0 || to >= layers.length || to === from) return
+    checkpoint()
+    setLayers((ls) => { const next = ls.filter((l) => l.id !== id); next.splice(to, 0, ls[from]); return next })
+    setSaid(`${layers[from].name} is now layer ${to + 1} of ${layers.length}`)
+  }
+  const [drag, setDrag] = useState<{ id: string; from: number; dy: number; to: number } | null>(null)
+  const press = useRef<{ id: string; from: number; y: number; scroll: number; on: boolean } | null>(null)
+  const dragged = useRef(false)
+  const dragDown = (e: React.PointerEvent, id: string, from: number) => {
+    const t = e.target as HTMLElement
+    /* The grip only ever moves a layer, so a click on it never opens one. */
+    dragged.current = !!t.closest('.grip')
+    /* Mouse can grab anywhere on the name plate. Touch uses the grip, so swiping still scrolls. */
+    if (e.button || (!t.closest('.grip') && (e.pointerType !== 'mouse' || t.closest('button, input')))) return
+    e.currentTarget.setPointerCapture(e.pointerId)
+    press.current = { id, from, y: e.clientY, scroll: scroller.current!.scrollTop, on: false }
+  }
+  const dragMove = (e: React.PointerEvent) => {
+    const p = press.current
+    if (!p) return
+    const el = scroller.current!, box = el.getBoundingClientRect()
+    if (!p.on && Math.abs(e.clientY - p.y) < 5) return
+    p.on = dragged.current = true
+    if (e.clientY < box.top + RULER + 24) el.scrollTop -= 8
+    else if (e.clientY > box.bottom - 24) el.scrollTop += 8
+    const dy = e.clientY - p.y + el.scrollTop - p.scroll
+    setDrag({ id: p.id, from: p.from, dy, to: Math.max(0, Math.min(layers.length - 1, p.from + Math.round(dy / (rowH + 1)))) })
+  }
+  const dragUp = (cancelled = false) => {
+    if (drag) {
+      const row = scroller.current!.querySelector<HTMLElement>(`[data-layer="${drag.id}"]`)
+      const to = cancelled ? drag.from : drag.to
+      const left = drag.dy - (to - drag.from) * (rowH + 1)
+      moveTo(drag.id, to)
+      if (!calm()) row?.animate([{ translate: `0 ${left}px`, zIndex: 12 }, { translate: '0 0', zIndex: 12 }], { duration: 160, easing: 'ease-out' })
+    }
+    press.current = null
+    setDrag(null)
+  }
+  const shift = (i: number, id: string) => {
+    if (!drag) return 0
+    if (id === drag.id) return drag.dy
+    if (i > drag.from && i <= drag.to) return -(rowH + 1)
+    if (i < drag.from && i >= drag.to) return rowH + 1
+    return 0
+  }
+
+  /* ---- Keyboard ---- */
+  const at = layers.findIndex((l) => l.id === activeId), active = layers[at]
+  const choose = (i: number) => {
+    const l = layers[i]
+    if (!l) return
+    setActiveId(l.id)
+    scroller.current!.querySelector<HTMLElement>(`[data-layer="${l.id}"] .strip`)?.focus()
+  }
+  useKeys(live, (k, _, t) => {
+    const slider = t.matches('input, [role=slider]')
+    if (k === 'escape' && drag) return () => dragUp(true)
+    if (k === 'arrowup' || k === 'arrowdown') return slider ? undefined : () => choose(at + (k === 'arrowup' ? -1 : 1))
+    if ((k === 'alt+arrowup' || k === 'alt+arrowdown') && active) return () => moveTo(active.id, at + (k === 'alt+arrowup' ? -1 : 1))
+    if (k === 'enter' && active && !t.matches('button, input')) return () => openLayer(active.id)
+    return ({
+      m: () => active && patchLayer(active.id, { mute: !active.mute }),
+      s: () => active && patchLayer(active.id, { solo: !active.solo }),
+      a: () => openDialog('add-instrument'),
+      '+': () => setZoom(view.zoom + 0.5), '=': () => setZoom(view.zoom + 0.5), '-': () => setZoom(view.zoom - 0.5), '0': () => setZoom(1),
+    } as Record<string, () => void>)[k]
+  })
+
+  return (
+    <>
+      <div className="scroller" ref={scroller} onScroll={onScroll} style={vars({ '--side': `${side}px`, '--row': `${rowH}px` })} data-narrow={side < 200 || undefined}
+        onWheel={(e) => { if (e.ctrlKey) setZoom(view.zoom + (e.deltaY < 0 ? 0.25 : -0.25)) }}>
+        <div className="canvas" style={{ width: side + gridW + EDGE - 1 }}>
+          <div className="timeline">
+            <div className="corner-cell">
+              <span>Layers</span>
+              <IconButton icon={Undo2} label="Undo" keys="Ctrl+Z" disabled={!canUndo} onClick={undo} />
+              <IconButton icon={Redo2} label="Redo" keys="Ctrl+Shift+Z" disabled={!canRedo} onClick={redo} />
+            </div>
+            <Ruler transport={transport} bars={bars} gridW={gridW} stepW={stepW} chords={settings.chordNames ? project.chords : []} />
+          </div>
+          <div className={`stack${drag ? ' sorting' : ''}`}>
+            {layers.map((l, i) => (
+              <Row key={l.id} layer={l} index={i} count={layers.length} bars={bars} gridW={gridW} rowH={rowH} active={l.id === activeId} silent={l.mute || (anySolo && !l.solo)}
+                dragging={drag?.id === l.id} shift={shift(i, l.id)} onActivate={() => setActiveId(l.id)} onOpen={() => openLayer(l.id)} onMove={(to) => moveTo(l.id, to)}
+                onRemove={() => { checkpoint(); setLayers((ls) => ls.filter((x) => x.id !== l.id)); toast(`Removed ${l.name}. Press Ctrl+Z to bring it back.`) }}
+                wasDragged={() => dragged.current} drag={{ onPointerDown: (e) => dragDown(e, l.id, i), onPointerMove: dragMove, onPointerUp: () => dragUp(), onPointerCancel: () => dragUp(true) }} />
+            ))}
+            {layers.length > 0 && <Playhead transport={transport} stepW={stepW} />}
+          </div>
+          {layers.length ? (
+            <div className="add-row" style={{ height: ADD_ROW }}><button type="button" className="add-btn" onClick={() => openDialog('add-instrument')}><Plus size={18} aria-hidden /><span>Add instrument</span></button></div>
+          ) : (
+            <div className="blank" style={{ width, minHeight: height - RULER }}>
+              <div className="blank-band"><Illustration id="bongos" size={84} color="#ff5261" /><Illustration id="piano" size={108} color="#2999ff" /><Illustration id="guitar" size={100} color="#ff9322" /></div>
+              <h2>Who’s playing?</h2><p>Add an instrument to get a grid you can draw on.</p>
+              <button type="button" className="btn primary big" onClick={() => openDialog('add-instrument')}><Plus size={18} aria-hidden />Add instrument</button>
+            </div>
+          )}
+        </div>
+      </div>
+      <footer className="bottombar">
+        <p>{layers.length ? 'Click a layer to draw its notes. Drag its name to reorder.' : ''}</p>
+        <div className="zoom"><ScreensMenu /><ZoomControl zoom={view.zoom} setZoom={setZoom} /></div>
+      </footer>
+      <span className="sr-only" role="status">{said}</span>
+    </>
+  )
+}
+
+function Row({ layer, index, count, bars, gridW, rowH, active, silent, dragging, shift, drag, wasDragged, onActivate, onOpen, onMove, onRemove }: {
+  layer: Layer; index: number; count: number; bars: number; gridW: number; rowH: number; active: boolean; silent: boolean; dragging: boolean; shift: number
+  drag: Pick<React.DOMAttributes<HTMLDivElement>, 'onPointerDown' | 'onPointerMove' | 'onPointerUp' | 'onPointerCancel'>
+  /** True for a click that ends a drag or lands on the grip. */
+  wasDragged: () => boolean
+  onActivate: () => void; onOpen: () => void; onMove: (to: number) => void; onRemove: () => void
+}) {
+  const { patchLayer, checkpoint, openDialog } = useApp()
+  const patch = (x: Partial<Layer>) => patchLayer(layer.id, x)
+  const steps = bars * STEPS_PER_BAR
+  const n = useMemo(() => toRuns(layer.cells, steps).length, [layer.cells, steps])
+  const lines = useMemo(() => {
+    let bar = '', beat = ''
+    for (let s = 0; s <= steps; s += 4) { const seg = `M${Math.round((s * gridW) / steps) + 0.5} 0V${rowH}`; if (s % 16) beat += seg; else bar += seg }
+    return <svg className="lines" width={gridW + 1} height={rowH} aria-hidden="true"><path className="l-beat" d={beat} /><path className="l-bar" d={bar} /></svg>
+  }, [steps, gridW, rowH])
+
+  return (
+    <section className={`row${active ? ' active' : ''}${silent ? ' silent' : ''}${dragging ? ' dragging' : ''}`} data-layer={layer.id} aria-label={layer.name}
+      style={vars({ '--c': layer.color, translate: shift ? `0 ${shift}px` : undefined! })} onPointerDown={onActivate} onFocus={onActivate}>
+      <div className="plate" {...drag} onClick={(e) => { if (!wasDragged() && !(e.target as HTMLElement).closest('button, input, .vol')) onOpen() }}>
+        <button type="button" className="grip" aria-label={`Move ${layer.name}, layer ${index + 1} of ${count}. Use the up and down arrow keys.`}
+          onKeyDown={(e) => { if (!e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); e.stopPropagation(); onMove(index + (e.key === 'ArrowUp' ? -1 : 1)) } }}><GripVertical size={16} aria-hidden /></button>
+        <span className="hop"><Illustration id={layer.instrument} size={rowH > 84 ? 60 : 46} /></span>
+        <div className="names"><strong>{layer.name}</strong><small>{layer.sound.preset}</small></div>
+        <div className="row-tools">
+          <IconButton icon={PencilLine} label="Edit notes" size={16} onClick={onOpen} />
+          <Menu label={`${layer.name} options`} items={[
+            { label: 'Edit notes', icon: PencilLine, onSelect: onOpen },
+            { label: 'Sound settings', icon: SlidersHorizontal, onSelect: () => openDialog('sound', layer.id) },
+            { label: 'Move up', icon: ArrowUp, disabled: index === 0, onSelect: () => onMove(index - 1) },
+            { label: 'Move down', icon: ArrowDown, disabled: index === count - 1, onSelect: () => onMove(index + 1) },
+            { label: 'Clear notes', icon: Eraser, disabled: !layer.cells.size, onSelect: () => { checkpoint(); patch({ cells: new Set() }) } },
+            'line',
+            { label: 'Remove layer', icon: Trash2, danger: true, onSelect: onRemove },
+          ]}><Ellipsis size={16} aria-hidden /></Menu>
+        </div>
+        <div className="mix">
+          <button type="button" className="mix-btn" aria-pressed={layer.mute} aria-label={`Mute ${layer.name}`} data-tip="Mute  M" onClick={() => patch({ mute: !layer.mute })}>{layer.mute ? <VolumeX size={15} aria-hidden /> : <Volume2 size={15} aria-hidden />}</button>
+          <button type="button" className="mix-btn" aria-pressed={layer.solo} aria-label={`Solo ${layer.name}`} data-tip="Solo  S" onClick={() => patch({ solo: !layer.solo })}><Headphones size={15} aria-hidden /></button>
+          <div className="vol" data-tip={`Volume ${layer.volume}%`}><Range label={`${layer.name} volume`} value={layer.volume} onChange={(volume) => patch({ volume })} text={`${layer.volume}%`} /></div>
+          <button type="button" className="mix-btn" aria-label={`${layer.name} sound settings`} data-tip="Sound settings" onClick={() => openDialog('sound', layer.id)}><SlidersHorizontal size={15} aria-hidden /></button>
+        </div>
+      </div>
+      {/* Click, tap or Enter opens the layer. Space stays play. */}
+      <button type="button" className="strip" style={{ width: gridW + 1 }} aria-label={`Edit ${layer.name}, ${n} ${n === 1 ? 'note' : 'notes'} in this loop`}
+        onClick={onOpen} onKeyUp={(e) => { if (e.key === ' ') e.preventDefault() }}>
+        {lines}
+        {n ? <span className="mini" style={{ width: gridW }}><Pattern layers={[layer]} bars={bars} maxRow={10} /></span> : <em>No notes yet. Open this layer to draw some.</em>}
+      </button>
+    </section>
+  )
+}

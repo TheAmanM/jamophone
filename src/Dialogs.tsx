@@ -8,7 +8,7 @@ import { Dialog, Pattern, Range, Segmented, Switch, vars } from './ui'
 export function Dialogs() {
   const { route, projects, project, closeDialog } = useApp()
   const target = projects.find((p) => p.id === route.arg) ?? project
-  const layer = project.layers.find((l) => l.id === route.arg) ?? project.layers[0]
+  const layer = project.layers.find((l) => l.id === (route.arg ?? route.layer)) ?? project.layers[0]
   switch (route.dialog) {
     case 'add-instrument': return <AddInstrument onClose={closeDialog} />
     case 'sound': return layer ? <SoundSettings layer={layer} onClose={closeDialog} /> : <AddInstrument onClose={closeDialog} />
@@ -34,8 +34,7 @@ function AddInstrument({ onClose }: Close) {
   const add = () => {
     checkpoint()
     const twins = project.layers.filter((l) => l.instrument === picked).length
-    /* Fold the other note grids away so the new one gets the room. */
-    setLayers((ls) => [...ls.map((l) => (instrumentOf(l.instrument).hits ? l : { ...l, open: false })), makeLayer(picked, color, { open: true, name: twins ? `${pick.name} ${twins + 1}` : pick.name })])
+    setLayers((ls) => [...ls, makeLayer(picked, color, { name: twins ? `${pick.name} ${twins + 1}` : pick.name })])
     onClose()
   }
 
@@ -151,9 +150,9 @@ function Export({ p, onClose }: Close & { p: Project }) {
 }
 
 function AppSettings({ onClose }: Close) {
-  const { settings: s, setSettings: set, go } = useApp()
+  const { settings: s, setSettings: set, openDialog } = useApp()
   return (
-    <Dialog title="Settings" onClose={onClose} footer={<><button type="button" className="text-btn" onClick={() => go('editor', 'shortcuts')}>Keyboard shortcuts</button><button type="button" className="btn primary" onClick={onClose}>Done</button></>}>
+    <Dialog title="Settings" onClose={onClose} footer={<><button type="button" className="text-btn" onClick={() => openDialog('shortcuts')}>Keyboard shortcuts</button><button type="button" className="btn primary" onClick={onClose}>Done</button></>}>
       <section className="settings"><h3>Sound</h3>
         <label className="setting"><span>Play through</span><select value={s.output} onChange={(e) => set({ output: e.target.value })}><option>System default</option><option>Headphones</option><option>Built-in speakers</option></select></label>
         <Switch label="Hear notes as I draw" checked={s.previewNotes} onChange={(previewNotes) => set({ previewNotes })} />
@@ -171,10 +170,12 @@ function AppSettings({ onClose }: Close) {
 }
 
 const KEYS: [string, [string, string[]][]][] = [
-  ['Playing', [['Play or pause', ['Space']], ['Back to the start', ['Home']], ['Mute this layer', ['M']], ['Solo this layer', ['S']]]],
-  ['Notes', [['Draw', ['D']], ['Select', ['V']], ['Erase', ['E']], ['Undo', ['Ctrl', 'Z']], ['Redo', ['Ctrl', 'Shift', 'Z']]]],
-  ['Selection', [['Select every note', ['Ctrl', 'A']], ['Move', ['Arrow keys']], ['Delete', ['Delete']], ['Deselect', ['Esc']]]],
-  ['View', [['Zoom in or out', ['+', '−']], ['Fit the loop', ['0']], ['Add instrument', ['A']], ['This list', ['?']]]],
+  ['Playing', [['Play or pause', ['Space']], ['Back to the start', ['Home']], ['Mute the layer', ['M']], ['Solo the layer', ['S']], ['Play one layer or all', ['L']]]],
+  ['Arrangement', [['Choose a layer', ['↑', '↓']], ['Open its notes', ['Enter']], ['Move it up or down', ['Alt', '↑', '↓']], ['Add instrument', ['A']]]],
+  ['Drawing notes', [['Back to the arrangement', ['Esc']], ['Draw', ['D']], ['Select', ['V']], ['Erase', ['E']], ['Ghost notes', ['G']]]],
+  ['Selected notes', [['Select every note', ['Ctrl', 'A']], ['Move', ['Arrow keys']], ['Delete', ['Delete']], ['Deselect', ['Esc']]]],
+  ['Anywhere', [['Undo', ['Ctrl', 'Z']], ['Redo', ['Ctrl', 'Shift', 'Z']]]],
+  ['View', [['Zoom in or out', ['+', '−']], ['Fit the loop', ['0']], ['This list', ['?']]]],
 ]
 
 function Shortcuts({ onClose }: Close) {
@@ -183,7 +184,7 @@ function Shortcuts({ onClose }: Close) {
       <div className="shortcuts">
         {KEYS.map(([group, list]) => <section key={group}><h3>{group}</h3><dl>{list.map(([what, keys]) => <div key={what}><dt>{what}</dt><dd>{keys.map((k) => <kbd key={k}>{k}</kbd>)}</dd></div>)}</dl></section>)}
       </div>
-      <p className="notice">You can draw without a mouse. Tab to a grid, move with the arrow keys, and press Enter to add or remove a note.</p>
+      <p className="notice">Click a layer to open it. To draw without a mouse, move around its grid with the arrow keys and press Enter to add or remove a note.</p>
     </Dialog>
   )
 }
@@ -202,10 +203,10 @@ function Rename({ p, onClose }: Close & { p: Project }) {
 }
 
 function Delete({ p, onClose }: Close & { p: Project }) {
-  const { deleteProject, go } = useApp()
+  const { deleteProject, leaveTo } = useApp()
   return (
     <Dialog title={`Delete “${p.name}”?`} onClose={onClose} className="small"
-      footer={<><button type="button" className="btn" onClick={onClose}>Keep it</button><button type="button" className="btn danger" onClick={() => { deleteProject(p.id); go('projects') }}>Delete</button></>}>
+      footer={<><button type="button" className="btn" onClick={onClose}>Keep it</button><button type="button" className="btn danger" onClick={() => { deleteProject(p.id); leaveTo('projects') }}>Delete</button></>}>
       <p>Its {p.layers.length} {p.layers.length === 1 ? 'layer' : 'layers'} and all the notes go with it.</p>
     </Dialog>
   )
