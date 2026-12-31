@@ -1,4 +1,4 @@
-# Music Lab implementation plan
+# Jamophone implementation plan
 
 [Product spec](spec.md) · Proposed tickets for review
 

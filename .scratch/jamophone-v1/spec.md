@@ -1,4 +1,4 @@
-# Music Lab · From drawing notes to a finished loop
+# Jamophone · From drawing notes to a finished loop
 
 Proposed scope for review. [Ticket index](roadmap.md)
 

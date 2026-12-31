@@ -148,7 +148,7 @@ test('reload a shortened song, back it up and edit an independent restored copy'
   const pending = page.waitForEvent('download')
   await button(page, 'Download project').click()
   const file = await pending
-  expect(file.suggestedFilename()).toBe('Untitled.musiclab.json')
+  expect(file.suggestedFilename()).toBe('Untitled.jamophone.json')
   const path = info.outputPath(file.suggestedFilename())
   await file.saveAs(path)
   await info.attach('backup', { path, contentType: 'application/json' })

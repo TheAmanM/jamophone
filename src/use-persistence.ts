@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { defaultSettings, type Settings } from './app-state'
 import { commitLibrary, Conflict, copyProject, readLibrary, type Library } from './library'
 
-const settingsKey = 'music-lab.settings'
+const settingsKey = 'jamophone.settings'
 
 function readSettings(): Settings {
   try {
@@ -52,7 +52,7 @@ export function useLibrary(initial: Library | null, browsing: boolean, onConflic
   const channel = useRef<BroadcastChannel | null>(null)
   useLayoutEffect(() => {
     try {
-      channel.current = new BroadcastChannel('music-lab.projects')
+      channel.current = new BroadcastChannel('jamophone.projects')
     } catch {
       // Restricted contexts can still refresh on focus.
       return

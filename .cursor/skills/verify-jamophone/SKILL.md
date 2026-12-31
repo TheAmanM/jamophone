@@ -1,6 +1,6 @@
 ---
-name: verify-music-lab
-description: Drive Music Lab's production UI in isolated Playwright browsers when changing the editor, library, timeline, playback or export. Collect Playwright evidence and distinguish covered journeys from remaining acceptance work.
+name: verify-jamophone
+description: Drive Jamophone's production UI in isolated Playwright browsers when changing the editor, library, timeline, playback or export. Collect Playwright evidence and distinguish covered journeys from remaining acceptance work.
 ---
 
 ## Launch
@@ -11,7 +11,7 @@ The Playwright setup runs `npm run build` with an isolated temporary output dire
 
 ## Doctor
 
-Run `npm test -- -c playwright.acceptance.config.ts --list` to check discovery. Each workflow first requests the root of the new preview, checks the HTTP response and waits for the Music Lab heading and enabled New project button. This read-only check runs before editing anything. A build failure, missing browser or broken Welcome screen blocks verification. After a failure rerun the affected journey in a fresh invocation.
+Run `npm test -- -c playwright.acceptance.config.ts --list` to check discovery. Each workflow first requests the root of the new preview, checks the HTTP response and waits for the Jamophone heading and enabled New project button. This read-only check runs before editing anything. A build failure, missing browser or broken Welcome screen blocks verification. After a failure rerun the affected journey in a fresh invocation.
 
 ## Drive
 
@@ -28,7 +28,7 @@ The fixture and UI helpers live in `tests/workflow/editor.ts`. Use roles and acc
 
 ## Evidence
 
-Playwright saves each journey's trace and final screenshot under the printed `test-results/<run-id>/`. The trace contains the actions and intermediate DOM snapshots. Audio journeys retain per-channel measurements in `signal.json`. The restore journey keeps the actual `Untitled.musiclab.json` download. The export journey keeps the downloaded `Untitled.wav` and its decoded measurements in `wav.json`. Open a saved trace with `npx playwright show-trace path/to/trace.zip`. Report the exact command, run directory, test counts and unverified work. UI state alone cannot prove persistence or sound.
+Playwright saves each journey's trace and final screenshot under the printed `test-results/<run-id>/`. The trace contains the actions and intermediate DOM snapshots. Audio journeys retain per-channel measurements in `signal.json`. The restore journey keeps the actual `Untitled.jamophone.json` download. The export journey keeps the downloaded `Untitled.wav` and its decoded measurements in `wav.json`. Open a saved trace with `npx playwright show-trace path/to/trace.zip`. Report the exact command, run directory, test counts and unverified work. UI state alone cannot prove persistence or sound.
 
 ## Cleanup
 

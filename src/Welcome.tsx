@@ -78,7 +78,7 @@ export function Welcome() {
       </div>
 
       <div ref={words} className="welcome-center">
-        <h1><Mark size={92} />Music Lab</h1>
+        <h1><Mark size={92} />Jamophone</h1>
         <p>Draw notes on a grid, stack up instruments, and loop it.</p>
           <button type="button" className="example" onClick={openExample}>
             <span className="example-pattern"><Pattern layers={example.layers.filter((l) => l.instrument !== 'strings' && l.instrument !== 'drums')} bars={2} maxRow={9} /></span>

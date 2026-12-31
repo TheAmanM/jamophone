@@ -12,7 +12,7 @@ export const test = base.extend({
     page.on('pageerror', error => errors.push(error.message))
     const response = await page.goto('/')
     expect(response?.ok()).toBeTruthy()
-    await expect(page.getByRole('heading', { name: 'Music Lab' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Jamophone' })).toBeVisible()
     await expect(button(page, 'New project')).toBeEnabled()
     await use(page)
     expect(errors, 'Uncaught browser exceptions').toEqual([])

@@ -24,7 +24,7 @@ export function Projects() {
   return (
     <div className="projects">
       <header className="topbar">
-        <button type="button" className="brand" onClick={() => go('welcome')} aria-label="Music Lab, welcome screen"><Mark size={30} /><span>Music Lab</span></button>
+        <button type="button" className="brand" onClick={() => go('welcome')} aria-label="Jamophone, welcome screen"><Mark size={30} /><span>Jamophone</span></button>
         <div className="topbar-end">
           <IconButton icon={Settings} label="Settings" onClick={() => openDialog('settings')} />
           <OpenFileButton />

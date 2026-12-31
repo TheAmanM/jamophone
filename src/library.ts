@@ -32,7 +32,7 @@ const stores = ['projects', 'metadata']
 
 function openDatabase(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open('music-lab', 1)
+    const request = indexedDB.open('jamophone', 1)
     request.onupgradeneeded = () => {
       request.result.createObjectStore('projects', { keyPath: 'project.id' })
       request.result.createObjectStore('metadata')
@@ -41,7 +41,7 @@ function openDatabase(): Promise<IDBDatabase> {
     let blocked = false
     request.onblocked = () => {
       blocked = true
-      reject(new Error('Close other Music Lab tabs and retry'))
+      reject(new Error('Close other Jamophone tabs and retry'))
     }
     request.onsuccess = () => {
       const db = request.result

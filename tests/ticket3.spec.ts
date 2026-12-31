@@ -113,7 +113,7 @@ test('open and edit an older saved song with sustained cells and no retrigger fi
     }],
   }
   const indexedDB = [{
-    name: 'music-lab', version: 1, stores: [
+    name: 'jamophone', version: 1, stores: [
       { name: 'projects', keyPath: 'project.id', autoIncrement: false, indexes: [], records: [{ value: { version: 1, project } }] },
       { name: 'metadata', autoIncrement: false, indexes: [], records: [{ key: 'currentId', value: 'old' }] },
     ],

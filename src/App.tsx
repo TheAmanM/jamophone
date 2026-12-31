@@ -129,7 +129,7 @@ function Workspace({ initial }: { initial: Library | null }) {
   }
 
   const layerName = project.layers.find((l) => l.id === route.layer)?.name
-  const title = useMemo(() => ({ welcome: 'Music Lab', projects: 'Projects, Music Lab', editor: `${layerName ? `${layerName}, ` : ''}${project.name}, Music Lab` })[screen], [screen, project.name, layerName])
+  const title = useMemo(() => ({ welcome: 'Jamophone', projects: 'Projects, Jamophone', editor: `${layerName ? `${layerName}, ` : ''}${project.name}, Jamophone` })[screen], [screen, project.name, layerName])
   useEffect(() => { document.title = title }, [title])
 
   return (

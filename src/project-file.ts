@@ -20,7 +20,7 @@ export async function readProjectFile(file: File, projects: Project[]): Promise<
     const bytes = await file.arrayBuffer()
     document = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes))
   } catch {
-    throw new Error('Can’t read this file. Choose a Music Lab project.')
+    throw new Error('Can’t read this file. Choose a Jamophone project.')
   }
   if (Array.isArray(document?.project?.layers)) checkLayers(document.project.layers.length)
   const project = decodeProject(document)
@@ -42,10 +42,10 @@ export function downloadProject(project: Project) {
   checkLayers(project.layers.length)
   const file = new Blob([JSON.stringify(encodeProject(project))], { type: 'application/json' })
   checkSize(file.size)
-  downloadFile(project, file, 'musiclab.json')
+  downloadFile(project, file, 'jamophone.json')
 }
 
-export function downloadFile(project: Project, file: Blob, extension: 'musiclab.json' | 'wav') {
+export function downloadFile(project: Project, file: Blob, extension: 'jamophone.json' | 'wav') {
   const link = document.createElement('a')
   const name = project.name.replace(/[\\/:*?"<>|]/g, '-')
   link.download = `${name}.${extension}`

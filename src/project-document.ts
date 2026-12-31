@@ -19,7 +19,7 @@ export function encodeProject(project: Project): ProjectDocument {
 }
 
 function check(valid: unknown): asserts valid {
-  if (!valid) throw new Error('Invalid Music Lab project')
+  if (!valid) throw new Error('Invalid Jamophone project')
 }
 
 function record(value: unknown): asserts value is Record<string, unknown> {
@@ -83,7 +83,7 @@ function decodeLayer(value: unknown, version: number): Layer {
 export function decodeProject(document: unknown): Project {
   record(document)
   const { version, project } = document
-  if (version !== 1 && version !== 2) throw new Error('Unsupported Music Lab project version')
+  if (version !== 1 && version !== 2) throw new Error('Unsupported Jamophone project version')
   record(project)
   check(Array.isArray(project.layers))
   const layers = project.layers.map((layer) => decodeLayer(layer, version))

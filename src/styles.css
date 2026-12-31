@@ -402,7 +402,7 @@ legend { padding: 0; margin-bottom: 8px; font-weight: 500; }
 @media (max-width: 1099px) { .welcome-clear { padding: 80px 90px; filter: blur(46px); } }
 @media (max-width: 700px) {
   .welcome-clear { padding: 24px; border-radius: 0; filter: blur(18px); } .welcome-grid > i { border-radius: 8px; } .welcome-actions { flex-wrap: wrap; justify-content: center; }
-  .welcome h1 { font-size: 46px; } .welcome h1 img { width: 54px; height: 54px; } .welcome-center { padding: 20px 16px; } .example-pattern { width: 96px; } .welcome-actions .btn { min-width: 0; } .welcome p { font-size: 16px; }
+  .welcome h1 { font-size: min(46px, 11vw); } .welcome h1 img { width: 54px; height: 54px; } .welcome-center { padding: 20px 16px; } .example-pattern { width: 96px; } .welcome-actions .btn { min-width: 0; } .welcome p { font-size: 16px; }
   .bottombar > p, .bottombar .range, .readout, .topbar-end .icon-btn[aria-label=Shortcuts], .topbar .hop, .editor .topbar-end .btn span { display: none; } .bottombar { justify-content: flex-end; } .transport { gap: 4px; } .stepper label { min-width: 54px; } .topbar-end { gap: 2px; } .back-btn { margin-right: 2px; }
   .keys.drum span { gap: 6px; padding-left: 4px; font-size: 12px; } .keys.drum svg { width: 26px; }
   .deck-bar { gap: 8px; padding: 0 8px; } .deck-end { gap: 2px; } .octave span, .deck.open .deck-toggle span { display: none; } .rec { padding-right: 11px; } .ribbon { width: 56px; } .deck:not(.open) .idea ~ .deck-end .deck-toggle span { display: none; }
@@ -414,7 +414,7 @@ legend { padding: 0; margin-bottom: 8px; font-weight: 500; }
 }
 /* Phones held sideways */
 @media (max-height: 520px) {
-  .welcome-center { gap: 7px; padding-block: 4px; } .welcome h1 { font-size: 40px; } .welcome h1 img { width: 46px; height: 46px; } .welcome p { font-size: 15px; margin: 0; }
+  .welcome-center { gap: 7px; padding-block: 4px; } .welcome h1 { font-size: min(40px, 11vw); } .welcome h1 img { width: 46px; height: 46px; } .welcome p { font-size: 15px; margin: 0; }
   .editor:has(.deck.open) ~ .toast-area { bottom: 146px; } .pads button > span { display: none; }
   .example { padding-block: 8px; } .example-pattern { height: 54px; } .welcome-actions .btn { height: 38px; } .welcome-center > small { max-width: none; } .welcome-clear { padding: 24px 60px; filter: blur(24px); }
 }

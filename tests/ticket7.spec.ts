@@ -15,7 +15,7 @@ async function download(page: Page, tile?: string) {
   const pending = page.waitForEvent('download')
   await button(page, 'Download project').click()
   const file = await pending
-  expect(file.suggestedFilename()).toMatch(/\.musiclab\.json$/)
+  expect(file.suggestedFilename()).toMatch(/\.jamophone\.json$/)
   const buffer = await readFile(await file.path())
   await expect(dialog).toHaveCount(0)
   return { buffer, doc: JSON.parse(buffer.toString()) as ProjectDocument }
@@ -24,7 +24,7 @@ async function download(page: Page, tile?: string) {
 async function openFile(page: Page, buffer: Buffer) {
   const pending = page.waitForEvent('filechooser')
   await button(page, 'Open a file').press('Enter')
-  await (await pending).setFiles({ name: 'song.musiclab.json', mimeType: 'application/json', buffer })
+  await (await pending).setFiles({ name: 'song.jamophone.json', mimeType: 'application/json', buffer })
 }
 
 test('restore an empty download from Welcome in a clean browser profile', async ({ page, browser, baseURL }) => {
@@ -100,8 +100,8 @@ test('reject corrupt, oversized and unsupported files without changing the libra
   crowded.project.layers = Array.from({ length: 129 }, (_, i) => ({ ...doc.project.layers[0], id: `piano-${i}` }))
   const cases: [Buffer, string][] = [
     [buffer.subarray(0, -1), 'Can’t read this file'],
-    [Buffer.from(JSON.stringify(invalid)), 'Invalid Music Lab project'],
-    [Buffer.from(JSON.stringify({ ...doc, version: 99 })), 'Unsupported Music Lab project version'],
+    [Buffer.from(JSON.stringify(invalid)), 'Invalid Jamophone project'],
+    [Buffer.from(JSON.stringify({ ...doc, version: 99 })), 'Unsupported Jamophone project version'],
     [Buffer.from(JSON.stringify(crowded)), 'up to 128 layers'],
     [Buffer.concat([buffer, Buffer.alloc(5 * 1024 * 1024, ' ')]), 'up to 5 MB'],
   ]

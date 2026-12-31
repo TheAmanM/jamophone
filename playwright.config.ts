@@ -2,12 +2,12 @@ import { defineConfig } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 
 // Workers reload this file. Keep their evidence with this invocation only.
-if (!process.env.TEST_WORKER_INDEX) process.env.MUSIC_LAB_RUN_ID = randomUUID()
+if (!process.env.TEST_WORKER_INDEX) process.env.JAMOPHONE_RUN_ID = randomUUID()
 
 export default defineConfig({
   testDir: './tests',
   globalSetup: './tests/serve.ts',
-  outputDir: `test-results/${process.env.MUSIC_LAB_RUN_ID}`,
+  outputDir: `test-results/${process.env.JAMOPHONE_RUN_ID}`,
   workers: 1,
   forbidOnly: true,
   use: {
