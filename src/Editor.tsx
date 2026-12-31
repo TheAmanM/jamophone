@@ -73,6 +73,22 @@ export function Editor() {
   const opening = useRef(false)
   opening.current = !!open
 
+  const dialogOrigin = useRef<HTMLElement | null>(null)
+  useLayoutEffect(() => {
+    if (route.dialog) {
+      if (document.activeElement instanceof HTMLElement && sheet.current?.contains(document.activeElement))
+        dialogOrigin.current = document.activeElement
+      return
+    }
+    const origin = dialogOrigin.current
+    dialogOrigin.current = null
+    if (!origin) return
+    const frame = requestAnimationFrame(() => {
+      if (document.activeElement === document.body) origin.focus({ preventScroll: true })
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [route.dialog])
+
   useLayoutEffect(() => {
     const before = was.current
     was.current = open
@@ -84,7 +100,15 @@ export function Editor() {
       m?.anims.forEach((a) => a.cancel())
       moving.current = null
       if (opening.current) sheet.current?.querySelector<HTMLElement>('.grid')?.focus({ preventScroll: true })
-      else arrangement.current?.querySelector<HTMLElement>(`[data-layer="${id}"] .strip`)?.focus({ preventScroll: true })
+      else {
+        // Even reduced motion transitions inherited visibility on the strip.
+        const target = arrangement.current?.querySelector<HTMLElement>(`[data-layer="${id}"] .strip`)
+        if (!target) return
+        const show = target.getAnimations().filter((a) => a instanceof CSSTransition && a.transitionProperty === 'visibility')
+        void Promise.allSettled(show.map((a) => a.finished)).then(() => {
+          if (!opening.current && document.activeElement === document.body) target.focus({ preventScroll: true })
+        })
+      }
     }
     /* Changed our mind halfway: turn the same movement around. */
     if (moving.current?.id === id) { moving.current.anims.forEach((a) => a.reverse()); return }

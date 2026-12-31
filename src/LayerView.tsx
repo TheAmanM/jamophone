@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { ArrowDown, ArrowUp, BoxSelect, Eraser, Ghost, Pencil, Redo2, Undo2 } from 'lucide-react'
 import { useApp } from './app-state'
-import { HIGHEST, STEPS_PER_BAR, instrumentOf, isBlackKey, isDrum, noteName, pitchOf, pitchRange, stepOf, type Layer } from './model'
-import { moveCells, removeCells, toRuns } from './notes'
+import { HIGHEST, STEPS_PER_BAR, instrumentOf, isBlackKey, isDrum, noteName, pitchOf, pitchRange, type Layer } from './model'
+import type { Phrase } from './note-edits'
+import { toRuns } from './notes'
 import { DrumPiece, Illustration } from './Illustration'
 import { Grid, type Tool } from './Grid'
 import { IconButton, Segmented, vars } from './ui'
@@ -18,7 +19,7 @@ const TOOLS = [
 export type Scope = 'layer' | 'all'
 
 /** What stays the same when you leave one layer and open another. */
-export interface Desk { tool: Tool; snap: number; scope: Scope; ghosts: boolean }
+export interface Desk { tool: Tool; snap: number; scope: Scope; ghosts: boolean; clipboard?: Phrase }
 
 const roll = (height: number) => Math.max(17, Math.floor((height - TOOLBAR - RULER) / 36))
 
@@ -34,7 +35,7 @@ export function LayerView({ layer, width, height, view, onZoom, transport, live,
   layer: Layer; width: number; height: number; view: ViewState; onZoom: () => void; transport: Transport; live: boolean
   desk: Desk; setDesk: (d: Partial<Desk>) => void; onBack: () => void; onSwitch: (id: string) => void; moving: RefObject<unknown>
 }) {
-  const { project, patchLayer, checkpoint, undo, redo, canUndo, canRedo, settings } = useApp()
+  const { project, patchLayer, undo, redo, canUndo, canRedo, settings } = useApp()
   const { bars, layers } = project
   const { tool, snap, scope, ghosts } = desk
   const steps = bars * STEPS_PER_BAR
@@ -43,9 +44,7 @@ export function LayerView({ layer, width, height, view, onZoom, transport, live,
   const room = height - TOOLBAR - RULER
   const rowH = drum ? Math.max(30, Math.floor((room - (view.zoom > 1 ? EDGE : 0)) / rows)) : roll(height)
   const { scroller, gridW, stepW, setZoom, onScroll } = useTimeline({ view, onZoom, width, side, steps, rowH, transport, follow: settings.follow, live })
-  const [selection, setSelection] = useState<Set<number> | null>(null)
   const [hover, setHover] = useState<number | null>(null)
-  const picked = selection?.size ? selection : null
   const band = useRef<HTMLDivElement>(null)
 
   const anySolo = layers.some((l) => l.solo)
@@ -82,36 +81,15 @@ export function LayerView({ layer, width, height, view, onZoom, transport, live,
     })
   }, [live, transport, scope, starts, layer.id, settings.hop, anySolo])
 
-  /* ---- Selection ---- */
-  const moveSelection = (dSteps: number, dPitch: number) => {
-    if (!picked) return
-    const from = [...picked], at = from.map(stepOf), pitch = from.map(pitchOf)
-    /* Stop at the edges rather than losing notes. */
-    const ds = Math.max(-Math.min(...at), Math.min(steps - 1 - Math.max(...at), dSteps))
-    const dp = Math.max(low - Math.min(...pitch), Math.min(high - Math.max(...pitch), dPitch))
-    if (!ds && !dp) return
-    checkpoint()
-    const { moved, cells, retriggers } = moveCells(layer, picked, ds, dp)
-    patchLayer(layer.id, { cells, retriggers })
-    setSelection(moved)
-  }
-  const choose = (t: Tool) => { setDesk({ tool: t }); if (t !== 'select') setSelection(null) }
-
-  useKeys(live, (k, _, t) => {
-    const arrows: Record<string, [number, number]> = { arrowleft: [-snap, 0], arrowright: [snap, 0], arrowup: [0, 1], arrowdown: [0, -1] }
-    if (arrows[k]) return picked && !t.matches('input, [role=slider]') ? () => moveSelection(...arrows[k]) : undefined
-    if (k === 'delete' || k === 'backspace') return picked ? () => { checkpoint(); patchLayer(layer.id, removeCells(layer, picked)); setSelection(null) } : undefined
+  const choose = (tool: Tool) => setDesk({ tool })
+  useKeys(live, (k) => {
     return ({
-      escape: () => (picked ? setSelection(null) : onBack()),
-      'mod+a': () => { setDesk({ tool: 'select' }); setSelection(new Set([...layer.cells].filter((c) => stepOf(c) < steps))) },
       d: () => choose('draw'), v: () => choose('select'), e: () => choose('erase'),
       g: () => setDesk({ ghosts: !ghosts }), l: () => setDesk({ scope: scope === 'all' ? 'layer' : 'all' }),
       m: () => patchLayer(layer.id, { mute: !layer.mute }), s: () => patchLayer(layer.id, { solo: !layer.solo }),
       '+': () => setZoom(view.zoom + 0.5), '=': () => setZoom(view.zoom + 0.5), '-': () => setZoom(view.zoom - 0.5), '0': () => setZoom(1),
     } as Record<string, () => void>)[k]
   })
-  /* Undo can take back the very notes that are selected. */
-  useEffect(() => { if (picked && [...picked].some((c) => !layer.cells.has(c))) setSelection(null) }, [layer.cells])
 
   return (
     <>
@@ -150,7 +128,8 @@ export function LayerView({ layer, width, height, view, onZoom, transport, live,
                 return <span key={pitch} className={`${kind}${hover === pitch ? ' lit' : ''}`} style={{ height: rowH }}>{pitch % 12 === 0 || settings.allNoteNames || hover === pitch ? noteName(pitch) : ''}</span>
               })}
             </div>
-            <Grid layer={layer} bars={bars} rowH={rowH} gridW={gridW} tool={tool} snap={snap} selection={picked} ghosts={ghostLayers} onHover={setHover} onSelect={setSelection} onMoveSelection={moveSelection} />
+            <Grid layer={layer} bars={bars} rowH={rowH} gridW={gridW} tool={tool} snap={snap} ghosts={ghostLayers} onHover={setHover}
+              active={live} onBack={onBack} onSelectTool={() => choose('select')} clipboard={desk.clipboard} onCopy={clipboard => setDesk({ clipboard })} />
             <Playhead transport={transport} stepW={stepW} />
           </div>
         </div>

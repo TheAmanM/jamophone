@@ -153,7 +153,8 @@ const KEYS: [string, [string, string[]][]][] = [
   ['Playing', [['Play or pause', ['Space']], ['Back to the start', ['Home']], ['Mute the layer', ['M']], ['Solo the layer', ['S']], ['Play one layer or all', ['L']]]],
   ['Arrangement', [['Choose a layer', ['↑', '↓']], ['Open its notes', ['Enter']], ['Move it up or down', ['Alt', '↑', '↓']], ['Add instrument', ['A']]]],
   ['Drawing notes', [['Back to the arrangement', ['Esc']], ['Draw', ['D']], ['Select', ['V']], ['Erase', ['E']], ['Ghost notes', ['G']]]],
-  ['Selected notes', [['Select every note', ['Ctrl', 'A']], ['Move', ['Arrow keys']], ['Delete', ['Delete']], ['Deselect', ['Esc']]]],
+  ['Selected notes', [['Select every note', ['Ctrl', 'A']], ['Move', ['Arrow keys']], ['Copy', ['Ctrl', 'C']], ['Paste at cursor', ['Ctrl', 'V']], ['Duplicate', ['Ctrl', 'D']], ['Delete', ['Delete']], ['Deselect or cancel drag', ['Esc']]]],
+  ['Resize one note', [['Move the start', ['Alt', 'Shift', '← / →']], ['Move the end', ['Shift', '← / →']]]],
   ['Anywhere', [['Undo', ['Ctrl', 'Z']], ['Redo', ['Ctrl', 'Shift', 'Z']]]],
   ['View', [['Zoom in or out', ['+', '−']], ['Fit the loop', ['0']], ['This list', ['?']]]],
 ]
@@ -164,7 +165,7 @@ function Shortcuts({ onClose }: Close) {
       <div className="shortcuts">
         {KEYS.map(([group, list]) => <section key={group}><h3>{group}</h3><dl>{list.map(([what, keys]) => <div key={what}><dt>{what}</dt><dd>{keys.map((k) => <kbd key={k}>{k}</kbd>)}</dd></div>)}</dl></section>)}
       </div>
-      <p className="notice">Click a layer to open it. Move with the arrow keys and press Enter to add or remove a note. In Draw mode, Shift-click or press Shift+Enter inside a pitched note to split it at that step. Repeat to join it.</p>
+      <p className="notice">Use the arrows to move the cursor. Press Enter to draw, select or erase with the active tool. Drag either edge of a pitched note to resize it. In Draw mode, Shift-click or press Shift+Enter inside a note to split it. Repeat to join it. In Select mode, click an empty step to place the paste cursor.</p>
     </Dialog>
   )
 }

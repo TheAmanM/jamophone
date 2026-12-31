@@ -1,7 +1,9 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import { useApp } from './app-state'
-import { STEPS_PER_BAR, cell, instrumentOf, isBlackKey, isDrum, pitchRange, rowLabel, type Layer } from './model'
-import { paintNotes, toggleRetrigger, toRuns, type Run } from './notes'
+import { STEPS_PER_BAR, cell, instrumentOf, isBlackKey, isDrum, pitchRange, rowLabel, stepOf, type Cells, type Layer } from './model'
+import { useKeys } from './timeline'
+import { cellsOf, clamp, copyPhrase, movePhrase, pastePhrase, resizeNote, sameCells, type Edge, type Phrase } from './note-edits'
+import { paintNotes, removeCells, toggleRetrigger, toRuns, type Run } from './notes'
 
 export type Tool = 'draw' | 'select' | 'erase'
 
@@ -31,10 +33,22 @@ const Lines = memo(function Lines({ rows, rowH, steps, stepW, low, drum, snap }:
   )
 })
 
-type Drag =
-  | { kind: 'paint'; on: boolean; last: [number, number] }
-  | { kind: 'box'; from: [number, number]; to: [number, number] }
-  | { kind: 'move'; from: [number, number]; by: [number, number] }
+type Point = [pitch: number, step: number]
+type Notes = Pick<Layer, 'cells' | 'retriggers'>
+type Edit = Notes & { picked: Cells | null }
+type Drag = { pointer: number; edit: Edit } & (
+  | { kind: 'paint'; on: boolean; last: Point }
+  | { kind: 'split' }
+  | { kind: 'box'; from: Point; to: Point; add: Cells }
+  | { kind: 'move'; from: Point; source: Cells }
+  | { kind: 'resize'; run: Run; edge: Edge; x: number }
+)
+
+/** Fill the gaps between two pointer positions so quick strokes stay unbroken. */
+function between(a: Point, b: Point) {
+  const n = Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]), 1)
+  return Array.from({ length: n + 1 }, (_, i): Point => [Math.round(a[0] + ((b[0] - a[0]) * i) / n), Math.round(a[1] + ((b[1] - a[1]) * i) / n)])
+}
 
 export interface GridProps {
   layer: Layer
@@ -43,122 +57,189 @@ export interface GridProps {
   gridW: number
   tool: Tool
   snap: number
-  selection: Set<number> | null
-  /** Other layers to show faintly behind this one. */
   ghosts: Layer[]
   onHover: (pitch: number | null) => void
-  onSelect: (cells: Set<number>) => void
-  onMoveSelection: (dSteps: number, dPitch: number) => void
+  active: boolean
+  onBack: () => void
+  onSelectTool: () => void
+  clipboard?: Phrase
+  onCopy: (phrase: Phrase) => void
 }
 
-export function Grid({ layer, bars, rowH, gridW, tool, snap, selection, ghosts, onHover, onSelect, onMoveSelection }: GridProps) {
-  const { setLayers, patchLayer, checkpoint } = useApp()
+export function Grid({ layer, bars, rowH, gridW, tool, snap, ghosts, onHover, active, onBack, onSelectTool, clipboard, onCopy }: GridProps) {
+  const { patchLayer, checkpoint, toast } = useApp()
   const drum = isDrum(layer), [low, top] = pitchRange(layer), rows = top - low + 1
   const steps = bars * STEPS_PER_BAR, stepW = gridW / steps
   const box = useRef<HTMLDivElement>(null)
   const drag = useRef<Drag | null>(null)
   const [live, setLive] = useState<Drag | null>(null)
-  const [hover, setHover] = useState<[number, number] | null>(null)
+  const [hover, setHover] = useState<Point | null>(null)
   const runs = useMemo(() => toRuns(layer, steps), [layer, steps])
-  const [cursor, setCursor] = useState<[number, number]>(() => [runs[0]?.pitch ?? (drum ? 0 : instrumentOf(layer.instrument).low + 12), 0])
+  const [cursor, setCursor] = useState<Point>(() => [runs[0]?.pitch ?? (drum ? 0 : instrumentOf(layer.instrument).low + 12), 0])
+  const [selection, setSelection] = useState<Cells | null>(null)
+  // Undo and loop changes can remove selected notes from the visible grid.
+  if (selection && (tool !== 'select' || [...selection].some(c => !layer.cells.has(c) || stepOf(c) >= steps))) setSelection(null)
+  const snapped = (s: number) => Math.floor(s / snap) * snap
+  if (cursor[1] >= steps || snapped(cursor[1]) !== cursor[1]) setCursor([cursor[0], Math.min(steps - snap, snapped(cursor[1]))])
   const [keyed, setKeyed] = useState(false)
   const cursorBox = useRef<HTMLDivElement>(null)
-  /* Only a key press that moves the cursor may scroll the view. */
   useEffect(() => { cursorBox.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' }) }, [cursor])
   const shadows = useMemo(() => ghosts.map((l) => ({ id: l.id, runs: toRuns(l, steps) })), [ghosts, steps])
+  const runAt = ([p, s]: Point) => runs.find((r) => r.pitch === p && s >= r.start && s < r.start + r.len)
+  const held = useRef<{ key: string; cells: Cells } | null>(null)
+  const commit = ({ cells, retriggers }: Notes, picked: Cells | null = null, key?: KeyboardEvent) => {
+    setSelection(picked?.size ? picked : null)
+    if (sameCells(layer.cells, cells) && sameCells(layer.retriggers, retriggers)) return
+    // Holding an arrow down is one gesture, even across many repeat events.
+    if (!key?.repeat || held.current?.key !== key.key || held.current.cells !== layer.cells) checkpoint()
+    held.current = key ? { key: key.key, cells } : null
+    patchLayer(layer.id, { cells, retriggers })
+  }
 
-  /** [pitch, step] under the pointer */
-  const at = (e: React.PointerEvent): [number, number] => {
+  /* Preview gestures locally. Only pointer-up commits an edit to playback and undo. */
+  const preview = (next: Drag | null) => {
+    drag.current = next
+    setLive(next)
+  }
+  const cancel = () => {
+    const d = drag.current
+    if (!d) return
+    preview(null)
+    if (box.current?.hasPointerCapture(d.pointer)) box.current.releasePointerCapture(d.pointer)
+  }
+  useEffect(() => {
+    cancel()
+    window.addEventListener('blur', cancel)
+    return () => window.removeEventListener('blur', cancel)
+  }, [active, steps, snap, tool, layer.cells, layer.retriggers])
+
+  const at = (e: React.PointerEvent): Point => {
     const b = box.current!.getBoundingClientRect()
-    return [top - Math.min(rows - 1, Math.max(0, Math.floor((e.clientY - b.top) / rowH))), Math.min(steps - 1, Math.max(0, Math.floor((e.clientX - b.left) / stepW)))]
+    return [top - clamp(Math.floor((e.clientY - b.top) / rowH), 0, rows - 1), clamp(Math.floor((e.clientX - b.left) / stepW), 0, steps - 1)]
   }
-  const snapped = (s: number) => Math.floor(s / snap) * snap
-
-  const put = (points: [number, number][], on: boolean) => setLayers((ls) =>
-    ls.map((l) => l.id === layer.id ? paintNotes(l, points, snap, on) : l))
-  const splitOrJoin = (point: [number, number]) => {
-    const next = toggleRetrigger(layer, cell(...point))
-    if (next === layer) return
-    checkpoint()
-    patchLayer(layer.id, { retriggers: next.retriggers })
-  }
-  /** Fill the gaps between two pointer positions so quick strokes stay unbroken. */
-  const between = (a: [number, number], b: [number, number]) => {
-    const n = Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]), 1)
-    return Array.from({ length: n + 1 }, (_, i): [number, number] => [Math.round(a[0] + ((b[0] - a[0]) * i) / n), Math.round(a[1] + ((b[1] - a[1]) * i) / n)])
-  }
-  const runAt = ([p, s]: [number, number]) => runs.find((r) => r.pitch === p && s >= r.start && s < r.start + r.len)
-  const cellsOf = (r: Run) => Array.from({ length: r.len }, (_, i) => cell(r.pitch, r.start + i))
-
   const down = (e: React.PointerEvent) => {
-    if (e.button) return
-    box.current!.setPointerCapture(e.pointerId)
+    if (e.button || drag.current || !active) return
+    const pointer = e.pointerId
+    box.current!.setPointerCapture(pointer)
     setKeyed(false)
-    const p = at(e)
+    const p = at(e), hit = runAt(p)
+    const point: Point = [p[0], snapped(p[1])]
+    setCursor(point)
+    const edge = (e.target as HTMLElement).dataset.edge as Edge | undefined
     if (tool === 'draw' && !drum && e.shiftKey) {
-      setCursor(p)
-      splitOrJoin(p)
-      return
-    }
-    setCursor([p[0], snapped(p[1])])
-    if (tool !== 'select') {
-      checkpoint()
+      preview({ kind: 'split', pointer, edit: { ...toggleRetrigger(layer, cell(...point)), picked: null } })
+    } else if (hit && edge && !e.shiftKey) {
+      const picked = tool === 'select' ? new Set(cellsOf(hit)) : null
+      preview({ kind: 'resize', pointer, run: hit, edge, x: e.clientX, edit: { ...layer, picked } })
+    } else if (tool !== 'select') {
       const on = tool === 'draw' && !layer.cells.has(cell(...p))
-      put([p], on)
-      drag.current = { kind: 'paint', on, last: p }
-      return
-    }
-    const hit = runAt(p)
-    if (hit) {
-      if (!selection?.has(cell(...p))) onSelect(new Set([...(e.shiftKey && selection ? selection : []), ...cellsOf(hit)]))
-      drag.current = { kind: 'move', from: p, by: [0, 0] }
+      preview({ kind: 'paint', pointer, on, last: p, edit: { ...paintNotes(layer, [p], snap, on), picked: null } })
+    } else if (hit) {
+      const source = selection?.has(cell(...p)) ? selection : new Set([...(e.shiftKey && selection ? selection : []), ...cellsOf(hit)])
+      preview({ kind: 'move', pointer, from: p, source, edit: { ...layer, picked: source } })
     } else {
-      onSelect(new Set())
-      drag.current = { kind: 'box', from: p, to: p }
+      const add = e.shiftKey && selection ? selection : new Set<number>()
+      preview({ kind: 'box', pointer, from: p, to: p, add, edit: { ...layer, picked: add } })
     }
-    setLive(drag.current)
   }
   const move = (e: React.PointerEvent) => {
     const p = at(e), d = drag.current
+    if (d && e.pointerId !== d.pointer) return
     onHover(p[0])
     setHover((h) => (h && h[0] === p[0] && h[1] === p[1] ? h : p))
     if (d?.kind === 'paint') {
       if (p[0] === d.last[0] && p[1] === d.last[1]) return
-      put(between(d.last, p), d.on)
-      d.last = p
+      const next = paintNotes({ ...layer, ...d.edit }, between(d.last, p), snap, d.on)
+      preview({ ...d, last: p, edit: { ...next, picked: null } })
+    } else if (d?.kind === 'resize') {
+      const delta = Math.round((e.clientX - d.x) / stepW / snap) * snap
+      const edit = resizeNote(layer, d.run, d.edge, delta, steps, snap)
+      preview({ ...d, edit: { ...edit, picked: tool === 'select' ? edit.picked : null } })
     } else if (d?.kind === 'move') {
-      drag.current = { ...d, by: [p[0] - d.from[0], Math.round((p[1] - d.from[1]) / snap) * snap] }
-      setLive(drag.current)
+      const ds = Math.round((p[1] - d.from[1]) / snap) * snap
+      preview({ ...d, edit: movePhrase(layer, d.source, steps, ds, p[0] - d.from[0]) })
     } else if (d?.kind === 'box') {
-      drag.current = { ...d, to: p }
-      setLive(drag.current)
       const [p1, p2] = [d.from[0], p[0]].sort((a, b) => a - b), [s1, s2] = [d.from[1], p[1]].sort((a, b) => a - b)
-      onSelect(new Set(runs.filter((r) => r.pitch >= p1 && r.pitch <= p2 && r.start <= s2 && r.start + r.len > s1).flatMap(cellsOf)))
+      const hits = runs.filter(r => r.pitch >= p1 && r.pitch <= p2 && r.start <= s2 && r.start + r.len > s1)
+      preview({ ...d, to: p, edit: { ...layer, picked: new Set([...d.add, ...hits.flatMap(cellsOf)]) } })
     }
   }
-  const up = () => {
+  const up = (e: React.PointerEvent) => {
     const d = drag.current
-    if (d?.kind === 'move' && (d.by[0] || d.by[1])) onMoveSelection(d.by[1], d.by[0])
-    drag.current = null
-    setLive(null)
+    if (!d || d.pointer !== e.pointerId) return
+    preview(null)
+    if (d.kind === 'box' && !d.edit.picked?.size && clipboard) setKeyed(true)
+    commit(d.edit, d.edit.picked)
   }
+  const abort = (e: React.PointerEvent) => { if (drag.current?.pointer === e.pointerId) cancel() }
+
+  const paste = (phrase: Phrase, step: number) => {
+    const edit = pastePhrase(layer, phrase, step, steps, snap)
+    if (!edit) { toast('This phrase needs a compatible instrument and enough bars.'); return }
+    onSelectTool()
+    commit(edit, edit.picked)
+  }
+  useKeys(active, (k, e, t) => {
+    if (drag.current) return k === 'escape' ? cancel : undefined
+    if (k === 'escape') return selection ? () => setSelection(null) : onBack
+    if (k === 'mod+a') return () => {
+      onSelectTool()
+      const all = new Set([...layer.cells].filter(c => stepOf(c) < steps))
+      setSelection(all.size ? all : null)
+    }
+    if (k === 'mod+v' && clipboard) return () => paste(clipboard, cursor[1])
+    if (!selection) return
+    if (k === 'delete' || k === 'backspace') return () => commit(removeCells(layer, selection))
+    if (k === 'mod+c') return () => {
+      onCopy(copyPhrase(layer, selection))
+      toast(`Copied notes. Paste at the grid cursor with ${e.metaKey ? '⌘' : 'Ctrl'}+V.`)
+    }
+    if (k === 'mod+d') return () => {
+      if (e.repeat) return
+      const phrase = copyPhrase(layer, selection)
+      const start = Math.ceil(phrase.end / snap) * snap
+      if (start + phrase.end - phrase.start > steps) { toast('No room to duplicate after these notes.'); return }
+      paste(phrase, start)
+    }
+    if (t.matches('input, [role=slider]')) return
+    const arrows: Record<string, [number, number]> = { arrowleft: [-snap, 0], arrowright: [snap, 0], arrowup: [0, 1], arrowdown: [0, -1] }
+    const by = arrows[k.replace(/^alt\+/, '')]
+    if (!by || (e.altKey && !e.shiftKey)) return
+    return () => {
+      if (e.shiftKey && by[0]) {
+        if (drum) return
+        const notes = toRuns(layer, steps, selection)
+        if (notes.length !== 1) { toast('Select one note to resize it.'); return }
+        const edit = resizeNote(layer, notes[0], e.altKey ? 'start' : 'end', by[0], steps, snap)
+        commit(edit, edit.picked, e)
+      } else {
+        const edit = movePhrase(layer, selection, steps, ...by)
+        commit(edit, edit.picked, e)
+      }
+    }
+  })
 
   const key = (e: React.KeyboardEvent) => {
+    if (drag.current || e.ctrlKey || e.metaKey || e.altKey) return
     const by = { ArrowUp: [1, 0], ArrowDown: [-1, 0], ArrowLeft: [0, -snap], ArrowRight: [0, snap] }[e.key]
-    if (by || e.key === 'Enter') setKeyed(true)
-    if (by && !selection?.size) {
-      e.preventDefault(); e.stopPropagation()
-      const to: [number, number] = [Math.min(top, Math.max(low, cursor[0] + by[0])), Math.min(steps - snap, Math.max(0, snapped(cursor[1]) + by[1]))]
+    if (by && !selection) {
+      e.preventDefault()
+      setKeyed(true)
+      const to: Point = [clamp(cursor[0] + by[0], low, top), clamp(cursor[1] + by[1], 0, steps - snap)]
       setCursor(to)
       onHover(to[0])
     } else if (e.key === 'Enter') {
       e.preventDefault()
-      if (tool === 'draw' && !drum && e.shiftKey) {
-        if (!e.repeat) splitOrJoin(cursor)
-        return
+      if (e.repeat) return
+      setKeyed(true)
+      if (tool === 'select') {
+        const hit = runAt(cursor)
+        setSelection(hit ? new Set(cellsOf(hit)) : null)
+      } else if (tool === 'draw' && !drum && e.shiftKey) {
+        commit(toggleRetrigger(layer, cell(...cursor)))
+      } else {
+        commit(paintNotes(layer, [cursor], snap, tool === 'draw' && !layer.cells.has(cell(...cursor))))
       }
-      checkpoint()
-      put([cursor], !layer.cells.has(cell(...cursor)))
     }
   }
 
@@ -168,28 +249,32 @@ export function Grid({ layer, bars, rowH, gridW, tool, snap, selection, ghosts, 
     const left = xAt(start, stepW)
     return { left: left + 1, width: Math.max(2, xAt(start + len, stepW) - left - 1), top: (top - pitch) * rowH + 1 + air, height: rowH - 1 - air * 2 }
   }
-  /* While a selection is dragged, its notes are lifted out and drawn at their new spot. */
-  const lifted = live?.kind === 'move' && selection?.size ? selection : null
-  const still = lifted ? toRuns(layer, steps, [...layer.cells].filter((c) => !lifted.has(c))) : runs
-  const flying = lifted && live?.kind === 'move' ? toRuns(layer, steps, lifted).flatMap((r) => {
-    const shifted = r.start + live.by[1], start = Math.max(0, shifted)
-    const len = Math.min(steps, shifted + r.len) - start
-    return len > 0 ? [{ pitch: r.pitch + live.by[0], start, len }] : []
-  }) : []
+  const shown = live ? { ...layer, cells: live.edit.cells, retriggers: live.edit.retriggers } : layer
+  const visible = live ? toRuns(shown, steps) : runs
+  const picked = live ? live.edit.picked : selection
   const inRange = (r: { pitch: number }) => r.pitch >= low && r.pitch <= top
   const cursorRow = Math.min(top, Math.max(low, cursor[0]))
   const spot = `${rowLabel(layer, cursorRow)}, bar ${Math.floor(cursor[1] / 16) + 1}, beat ${Math.floor((cursor[1] % 16) / 4) + 1}${cursor[1] % 4 ? `, step ${(cursor[1] % 4) + 1}` : ''}`
 
   return (
     <div className={`grid tool-${tool}${drum ? ' drum' : ''}`} ref={box} style={{ width: gridW, height: rows * rowH }} tabIndex={0} role="application" aria-roledescription="note grid"
-      aria-label={`${layer.name} notes, ${runs.length} in this loop. Arrow keys move, Enter adds or removes a note, Escape goes back.${!drum && tool === 'draw' ? ' Shift+Enter splits or joins at this step.' : ''}`}
-      onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onPointerLeave={() => { setHover(null); onHover(null) }} onFocus={(e) => setKeyed(e.currentTarget.matches(':focus-visible'))} onBlur={() => setKeyed(false)} onKeyDown={key}>
+      aria-label={`${layer.name} notes, ${runs.length} in this loop. Arrow keys move, Enter ${tool === 'select' ? 'selects a note' : tool === 'erase' ? 'erases a note' : 'adds or removes a note'}, Escape goes back.${!drum && tool === 'draw' ? ' Shift+Enter splits or joins at this step.' : ''}`}
+      onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={abort} onLostPointerCapture={abort} onPointerLeave={() => { setHover(null); onHover(null) }} onFocus={(e) => setKeyed(e.currentTarget.matches(':focus-visible'))} onBlur={() => setKeyed(false)} onKeyDown={key}>
       <Lines rows={rows} rowH={rowH} steps={steps} stepW={stepW} low={low} drum={drum} snap={snap} />
       {hover && <div className="hover-row" style={{ top: (top - hover[0]) * rowH, height: rowH }} />}
-      {hover && tool === 'draw' && !drag.current && !layer.cells.has(cell(...hover)) && <i className="note ghost" style={place(hover[0], snapped(hover[1]), drum ? 1 : snap)} />}
+      {hover && tool === 'draw' && !live && !layer.cells.has(cell(...hover)) && <i className="note ghost" style={place(hover[0], snapped(hover[1]), drum ? 1 : snap)} />}
       {shadows.flatMap((l) => l.runs.filter(inRange).map((r) => <i key={`${l.id}:${r.pitch}:${r.start}`} data-ghost={`${l.id} ${r.start}`} className="note shadow" style={place(r.pitch, r.start, r.len)} />))}
-      {still.filter(inRange).map((r) => <i key={`${r.pitch}:${r.start}`} data-s={r.start} data-n={`${r.pitch}:${r.start}`} className={`note own${selection?.has(cell(r.pitch, r.start)) ? ' picked' : ''}`} style={place(r.pitch, r.start, r.len)} />)}
-      {flying.filter(inRange).map((r) => <i key={`f${r.pitch}:${r.start}`} className="note picked flying" style={place(r.pitch, r.start, r.len)} />)}
+      {visible.filter(inRange).map((r) => (
+        <i key={`${r.pitch}:${r.start}`} data-s={r.start} data-n={`${r.pitch}:${r.start}`} className="note own" style={place(r.pitch, r.start, r.len)}>
+          {!drum && tool !== 'erase' && (['start', 'end'] as const).map(edge => (
+            <span key={edge} data-edge={edge} style={{ position: 'absolute', top: 0, bottom: 0, [edge === 'start' ? 'left' : 'right']: 0, width: 'min(6px, 25%)', cursor: 'ew-resize' }} />
+          ))}
+        </i>
+      ))}
+      {picked && toRuns(shown, steps, picked).map(r => (
+        <i key={`p${r.pitch}:${r.start}`} className={`note picked${live?.kind === 'move' ? ' flying' : ''}`}
+          style={{ ...place(r.pitch, r.start, r.len), background: 'transparent', pointerEvents: 'none' }} />
+      ))}
       {live?.kind === 'box' && <div className="marquee" style={place(Math.max(live.from[0], live.to[0]), Math.min(live.from[1], live.to[1]), Math.abs(live.from[1] - live.to[1]) + 1)}
         ref={(el) => { if (el) el.style.height = `${(Math.abs(live.from[0] - live.to[0]) + 1) * rowH - 1}px` }} />}
       {keyed && <div className="cursor" ref={cursorBox} style={place(cursorRow, cursor[1], drum ? 1 : snap)} />}
