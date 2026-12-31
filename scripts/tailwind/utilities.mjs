@@ -10,8 +10,6 @@ const stock = await load(themeCss)
 const system = await load(themeCss + '\n' + semanticTheme)
 const rem = 16
 const spacing = parseFloat(theme.get('--spacing')) * rem
-// Tailwind v4 accepts any numeric multiplier. Keep the traditional scale
-// as a separate contract for both conversion and verification.
 const steps = [
   0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 5, 6, 7, 8, 9, 10, 11, 12, 14, 16, 20, 24, 28, 32, 36, 40, 44, 48, 52,
   56, 60, 64, 72, 80, 96,
@@ -27,7 +25,6 @@ function closeEnough(px, target) {
 function spacingToken(px) {
   if (px === 1) return 'px'
   const units = px / spacing
-  // Prefer the larger step at an exact midpoint.
   const step = steps.reduce((a, b) => (Math.abs(a - units) < Math.abs(b - units) ? a : b))
   return closeEnough(px, step * spacing) ? String(step) : null
 }
@@ -48,8 +45,6 @@ const containers = scale('container'),
   radii = scale('radius'),
   sizes = scale('text')
 
-// Index only utilities that compile to a single, unconditional declaration.
-// Composite and scale-based utilities are checked separately before emitting.
 const index = new Map()
 const candidates = system
   .getClassList()
@@ -86,7 +81,6 @@ export function ordered(classes) {
   const css = system.candidatesToCss(all)
   for (const [i, c] of all.entries()) {
     const base = c.split(':').at(-1).replace(/^!|!$/g, '')
-    // Tailwind expands stock shadow dimensions with its own fallback paint.
     const stockShadow = base === 'shadow-none' || (base.startsWith('shadow-') && theme.has('--' + base))
     if (
       /(?:^|-)(?:current|transparent|inherit)(?:\/.*)?!?$/.test(c.split(':').at(-1)) ||
@@ -353,8 +347,6 @@ export function compact(utilities) {
   return [...set]
 }
 
-// Approximate auto-fill using the default breakpoints only when the available
-// width is known from a centered, capped content area. Always allow one column.
 function centeredPadding(padding) {
   return /^max\((\d+)px,\s*calc\(\(100vw - (\d+)px\) \/ 2\)\)$/.exec(padding)
 }
@@ -392,7 +384,6 @@ export function responsiveColumns(template, gap, padding) {
   return result
 }
 
-// Inspect actual utility declarations, including variants and opacity modifiers.
 export function utilityCss(classes) {
   return system.candidatesToCss(classes).join('\n')
 }

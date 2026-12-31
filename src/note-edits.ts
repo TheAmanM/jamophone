@@ -23,7 +23,6 @@ export function copyPhrase(layer: Layer, picked: Cells): Phrase {
   }
 }
 
-/** Slide the whole phrase back from the loop edge. Overlaps share cells and keep explicit strikes. */
 export function pastePhrase(layer: Layer, phrase: Phrase, step: number, steps: number, snap: number) {
   const width = phrase.end - phrase.start
   if (width > steps || phrase.kit !== (isDrum(layer) ? layer.instrument : null)) return null
@@ -45,7 +44,6 @@ export function movePhrase(layer: Layer, picked: Cells, steps: number, ds: numbe
   return { cells, retriggers, picked: moved }
 }
 
-/** Keep the opposite edge fixed and stop at the next note. Touching fills the gap. */
 export function resizeNote(layer: Layer, run: Run, edge: Edge, delta: number, steps: number, snap: number) {
   let { start } = run
   let end = start + run.len

@@ -14,7 +14,6 @@ interface Monitor extends Pick<Settings, 'master' | 'preview' | 'metronome' | 'c
 
 type Listener = (pos: number, struck: number | null) => void
 
-/** One audio session per open editor. Only a user gesture can open the device. */
 function createTransport(project: Project, monitor: Monitor, setPlaying: (playing: boolean) => void, toast: (message: string) => void, resetOutput: () => void) {
   const pos = { current: 0 }, held = { current: false }
   const listeners = new Set<Listener>()
@@ -34,8 +33,6 @@ function createTransport(project: Project, monitor: Monitor, setPlaying: (playin
     ? { step: scheduler.elapsed, beats: scheduler.beatsLeft, running: true }
     : { step: pos.current, beats: 0, running: false }
 
-  // A key can come up before resume() resolves. Give quick taps a short
-  // audible attack, but discard pending voices when leaving the layer.
   function strike(layerId: string, pitch: number) {
     let released = false, cancelled = false
     let voice: Voice | undefined
@@ -83,7 +80,6 @@ function createTransport(project: Project, monitor: Monitor, setPlaying: (playin
   function restart(countIn = false) {
     if (!playing || held.current) return
     scheduler!.start(project, pos.current, monitor.metronome, countIn)
-    // Wait until the playing views have subscribed before pulsing step zero.
     firstStrike = Number.isInteger(pos.current)
   }
 
@@ -101,8 +97,6 @@ function createTransport(project: Project, monitor: Monitor, setPlaying: (playin
     else restart()
   }
 
-  // The grid marks only a new strike. Resolve it against the committed edit
-  // after the scheduler has reconciled any notes under the playhead.
   function onDraw(pitch: number, step: number) {
     if (monitor.preview) drawn = { pitch, step }
   }
@@ -162,7 +156,6 @@ function createTransport(project: Project, monitor: Monitor, setPlaying: (playin
     if (context) {
       const audio = context
       audio.onstatechange = null
-      // Let cancellation fades reach the destination when leaving the editor.
       const close = () => void audio.close().catch(() => {})
       if (audio.state === 'running') window.setTimeout(close, 40)
       else close()
@@ -211,7 +204,6 @@ function createTransport(project: Project, monitor: Monitor, setPlaying: (playin
     let audio: AudioContext
     try { audio = context ??= new AudioContext() }
     catch { return interrupted() }
-    // Some autoplay policies leave resume() pending indefinitely.
     pending ??= window.setTimeout(interrupted, 2000)
     try {
       if (audio.state !== 'running') await audio.resume()

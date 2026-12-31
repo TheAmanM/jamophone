@@ -24,7 +24,6 @@ export default async function serve({ projects }: FullConfig) {
     })
     const address = server.httpServer.address()
     if (!address || typeof address === 'string') throw new Error('No Jamophone preview listener')
-    // Playwright's baseURL fixture reads this when the worker starts.
     process.env.PLAYWRIGHT_TEST_BASE_URL = `http://127.0.0.1:${address.port}`
     console.log('Preview', process.env.PLAYWRIGHT_TEST_BASE_URL, 'Evidence', projects[0].outputDir)
     return cleanup

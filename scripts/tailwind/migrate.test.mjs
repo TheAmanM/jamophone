@@ -202,7 +202,7 @@ test('CLI dry runs, folder blocking, replay and protecting edits', async (t) => 
   assert.equal(run('verify', entry).status, 1)
   assert.equal(run('migrate', entry).status, 1)
   assert.match(readFileSync(file, 'utf8'), /leftover grid/)
-  writeFileSync(file, '// user edit\n' + dry.stdout)
+  writeFileSync(file, 'const label = "user edit"\n' + dry.stdout)
   const refused = run('migrate', entry, '--replay')
   assert.match(refused.stderr, /Edited since migration/)
   assert.match(readFileSync(file, 'utf8'), /user edit/)

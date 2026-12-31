@@ -18,14 +18,9 @@ interface Scheduled {
 
 const rowKey = (event: MusicalEvent) => `${event.layerId}:${event.kind}:${event.kind === 'note' ? event.pitch : event.hit}`
 const LOOKAHEAD = 0.15
-// Leave time to construct the first voices before Chromium renders the attack.
 export const START_LEAD = 0.015
 
-/** The timer only fills the queue. Every boundary, including a wrap, is
- * calculated directly from the same audio-clock origin as the playhead. */
 export class Scheduler {
-  // Uncommitted strikes enter the ordinary lookahead queue on the next
-  // pass. Keep their first eligible beat when the same key is played again.
   private overdubs = new Map<number, OverdubSlot>()
 
   overdub(event?: MusicalEvent, eligible = 0) {
@@ -51,7 +46,6 @@ export class Scheduler {
 
   constructor(private context: AudioContext, private mixer: Mixer) {}
 
-  // An edit under the playhead can already have its own scheduled attack.
   covers(event: MusicalEvent) {
     for (const queued of this.voices) {
       if (!queued.voice.ended && rowKey(queued.event) === rowKey(event) && queued.event.start === event.start) return true
@@ -64,7 +58,6 @@ export class Scheduler {
     return ((now - this.origin) / this.stepSeconds) % this.starts.length
   }
 
-  // Keep the recording clock continuous across wraps and pattern/tempo edits.
   get elapsed() {
     return this.offset + (Math.max(this.startTime, this.context.currentTime) - this.origin) / this.stepSeconds
   }
@@ -73,8 +66,6 @@ export class Scheduler {
   get waiting() { return this.context.currentTime < this.startTime }
   get step() { return this.position(this.context.currentTime) }
 
-  // Only the live scheduler creates monitor clicks. They share the master
-  // level and peak protection, but never pass through an instrument or room.
   private click(when: number, accent: boolean) {
     const { source, level, voice } = oscillator(this.mixer.bus, when)
     source.frequency.value = accent ? 1500 : 1000
@@ -112,8 +103,6 @@ export class Scheduler {
     const step = (seek ?? this.position(now)) % starts.length
     this.offset = seek === undefined ? this.elapsed - step : 0
     const beat = 60 / project.bpm
-    // Preserve fractional beats remaining on a tempo edit during the count.
-    // Only explicit Play requests a new count, never a seek or loop wrap.
     if (seek !== undefined) this.startTime = now + START_LEAD + (countIn ? STEPS_PER_BAR * beat / 4 : 0)
     else if (now < this.startTime) this.startTime = now + (this.startTime - now) * beat / (4 * this.stepSeconds)
     this.startStep = step
@@ -133,8 +122,6 @@ export class Scheduler {
     this.origin = at - step * this.stepSeconds
     this.next = Math.floor(step) + 1
 
-    // Keep sounding pitches through edits and tempo changes. Discard lookahead
-    // and rebuild it from the committed pattern, never replaying elapsed hits.
     const sustained = new Map<string, MusicalEvent>()
     for (const event of events) {
       if (event.kind === 'note' && event.start <= step && step < event.start + event.duration) {
@@ -185,7 +172,6 @@ export class Scheduler {
     for (const voice of this.clicks.keys()) if (voice.ended) this.clicks.delete(voice)
     for (const entry of this.voices) if (entry.voice.ended) this.voices.delete(entry)
     const now = this.context.currentTime
-    // After a throttled tab wakes, skip expired steps instead of firing a burst.
     this.next = Math.max(this.next, Math.floor((now - this.origin) / this.stepSeconds))
     while (this.origin + this.next * this.stepSeconds < now + LOOKAHEAD) {
       const when = Math.max(now, this.origin + this.next * this.stepSeconds)

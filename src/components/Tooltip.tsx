@@ -1,6 +1,5 @@
 import { useEffect, useRef } from 'react'
 
-// The top layer keeps tips visible inside scrolling toolbars and modal dialogs.
 export function Tooltip() {
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {

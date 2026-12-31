@@ -2,7 +2,6 @@ import { STEPS_PER_BAR, cell, isDrum, pitchOf, stepOf, type Cells, type Layer, t
 
 export interface Run { pitch: number; start: number; len: number }
 
-/** The same grouping drives note blocks, selections, previews and sound. */
 export function toRuns(layer: Layer, steps: number, cells: Iterable<number> = layer.cells): Run[] {
   const sorted = [...cells].filter((c) => stepOf(c) < steps).sort((a, b) => a - b)
   const drum = isDrum(layer)
@@ -16,13 +15,11 @@ export function toRuns(layer: Layer, steps: number, cells: Iterable<number> = la
   return runs
 }
 
-/** Zero-based sixteenth steps. Pitch is MIDI, hit is the instrument's zero-based row. */
 export type MusicalEvent = { layerId: string; start: number; duration: number } & (
   | { kind: 'note'; pitch: number }
   | { kind: 'hit'; hit: number }
 )
 
-/** One active loop before mix or audition filtering. Ties retain layer order, then ascending row. */
 export function musicalEvents({ layers, bars }: Pick<Project, 'layers' | 'bars'>): MusicalEvent[] {
   const events: MusicalEvent[] = []
   for (const layer of layers) {
@@ -37,7 +34,6 @@ export function musicalEvents({ layers, bars }: Pick<Project, 'layers' | 'bars'>
 
 const adjacent = (cells: Cells, c: number) => stepOf(c) > 0 && cells.has(c) && cells.has(c - 1)
 
-/** A boundary belongs to the join between two filled cells. Invalid gestures do nothing. */
 export function toggleRetrigger(layer: Layer, c: number): Layer {
   if (isDrum(layer) || !adjacent(layer.cells, c)) return layer
   const retriggers = new Set(layer.retriggers)
@@ -52,7 +48,6 @@ export function removeCells(layer: Layer, removed: Cells) {
   return { cells, retriggers }
 }
 
-/** Snap sets the spacing of percussion strikes. Each strike occupies just one cell. */
 export function paintNotes(layer: Layer, points: [number, number][], snap: number, on: boolean): Layer {
   const drum = isDrum(layer)
   const touched = new Set<number>()
@@ -65,7 +60,6 @@ export function paintNotes(layer: Layer, points: [number, number][], snap: numbe
   return { ...layer, cells: new Set([...layer.cells, ...touched]) }
 }
 
-/** Only joins internal to the moved phrase travel with it. */
 export function moveCells(layer: Layer, picked: Cells, ds: number, dp: number) {
   const shift = (c: number) => cell(pitchOf(c) + dp, stepOf(c) + ds)
   const moved = new Set([...picked].map(shift))
@@ -75,7 +69,6 @@ export function moveCells(layer: Layer, picked: Cells, ds: number, dp: number) {
   return { cells, retriggers, moved }
 }
 
-/** Undo and redo restore the pattern and order while retaining current mix and sound. */
 export const restoreLayers = (saved: Layer[], now: Layer[]) => saved.map((s) => {
   const n = now.find((l) => l.id === s.id)
   return n ? { ...n, cells: s.cells, retriggers: s.retriggers } : s

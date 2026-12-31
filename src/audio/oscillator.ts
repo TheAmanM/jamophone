@@ -1,6 +1,5 @@
 import type { Voice } from './voice'
 
-/** A separate fade keeps cancellation independent of the voice's own envelope. */
 export function oscillator(output: AudioNode, when: number) {
   const context = output.context
   const source = context.createOscillator()

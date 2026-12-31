@@ -11,7 +11,6 @@ const SWEEP = 2300
 export function Welcome() {
   const { projects, openExample, newProject, go } = useApp()
   const [layout, setLayout] = useState<Layout | null>(null)
-  /* Cells the visitor filled or cleared, on top of the opening picture. */
   const [drawn, setDrawn] = useState(() => new Map<number, boolean>())
   const stroke = useRef<boolean | null>(null)
   const grid = useRef<HTMLDivElement>(null)
@@ -49,7 +48,6 @@ export function Welcome() {
   const midX = Math.round((layout?.width ?? 0) / 2),
     midY = Math.round((layout?.height ?? 0) / 2)
 
-  /* One pass of the playhead when the page opens: notes light up and instruments hop as it goes by. */
   const playhead = useRef<HTMLElement>(null)
   const ready = layout !== null
   useEffect(() => {

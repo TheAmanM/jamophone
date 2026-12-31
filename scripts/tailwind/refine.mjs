@@ -1,4 +1,3 @@
-// Resolve remaining scoped selectors against the generated component trees.
 import { globSync, readFileSync, writeFileSync } from 'node:fs'
 import { parse } from '@babel/parser'
 import { format } from 'prettier'
@@ -49,7 +48,6 @@ function tree(s, components) {
   return elements
 }
 
-// Match only the selector forms whose state can be represented by stock variants.
 function match(chain, subject) {
   const prefix = [],
     markers = []
@@ -59,7 +57,6 @@ function match(chain, subject) {
     const direct = i === chain.length - 1 || chain[i + 1] === '>'
     if (part === '>') continue
     if (i === 0 && /^\[data-[\w-]+\]$/.test(part)) {
-      // A component boundary may separate a state provider from its consumers.
       const flag = part.slice(1, -1)
       const providers = subject.scope.filter((x) => attr(x, flag))
       if (providers.length !== 1) return
@@ -148,7 +145,6 @@ function utilities(d, variables) {
   const pieces = expand(prop, v).map(([k, x]) => convert(k, x, variables))
   if (pieces.every(Boolean)) return compact(pieces.flat())
 }
-// Tailwind's in-* variant lets the rendered DOM resolve a parent across JSX files.
 function scoped(chain, elements) {
   if (chain.length < 2 || chain.includes('>')) return []
   const markers = [],
@@ -192,7 +188,6 @@ function apply(rule, elements, variables) {
   const matched = []
   for (const selector of rule.selectors.flatMap(alternatives)) {
     const chain = words(selector)
-    // Discard impossible descendant selectors for non-nestable HTML elements.
     const tag = /^(label|button|a|form)(?::[\w-]+)?$/.exec(chain[1])?.[1]
     if (chain.length === 2 && tag && rule.selectors.length === 1) {
       const anchors = elements.filter((el) => match([chain[0]], el))
@@ -226,7 +221,6 @@ function apply(rule, elements, variables) {
   if (rule.selector.includes(':is(') && rule.nodes.some((d) => !utilities(d, variables))) return
   for (const d of [...rule.nodes]) {
     if (d.type !== 'decl') continue
-    // A scoped state layer overrides any utility. Keep overlapping dynamic paint together.
     if (
       d.prop === 'background' &&
       rule.selector.includes(':hover') &&
@@ -316,8 +310,6 @@ export async function refine(dry) {
     if (!r.nodes.length) r.remove()
   })
   const outputs = new Map()
-  // Prefer an existing boolean marker when it identifies every occurrence
-  // and the token isn't a DOM or test hook.
   const references = files.map((f) => inputs.get(f)).join('\n')
   const markerKeys = new Set(elements.flatMap((e) => [...e.flags.keys()]))
   const css = root

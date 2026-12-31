@@ -1,8 +1,6 @@
 import { expect, type Page } from '@playwright/test'
 import { addLayer, button, createSong, draw, grid, ruler, setNumber, test } from './workflow/editor'
 
-// Attach a silent meter to Chromium's real Web Audio output before adding layers.
-// No application imports, synthetic clock, or replacement audio APIs.
 async function listen(page: Page, stereo = false) {
   await createSong(page)
   await setNumber(page, 'Loop', 1)
@@ -77,8 +75,6 @@ async function listen(page: Page, stereo = false) {
 for (const bpm of [150, 220]) {
   test(`20 audible wraps at ${bpm} bpm`, async ({ page }) => {
     test.setTimeout(60_000)
-    // Meter the instruments separately. A kick tail can still be ringing
-    // when the piano attacks at 220 bpm, leaving no gap in a mono mix.
     const audio = await listen(page, true)
     await setNumber(page, 'Tempo', bpm)
     for (const [instrument, key, start, pan] of [['Piano', 'C4', 0, 'Home'], ['Drum kit', 'Kick', 4, 'End']] as const) {
@@ -100,7 +96,6 @@ for (const bpm of [150, 220]) {
     expect(worst).toBeLessThan(0.015)
     const steps = await audio.steps()
     expect(steps.length).toBeGreaterThanOrEqual(81)
-    // The UI can trail the rendering thread by a frame at a beat boundary.
     const matched = steps.filter((step, i) => [15, 0, 1].includes((step + 16 - i % 4 * 4) % 16))
     expect(matched.length / steps.length).toBeGreaterThan(0.95)
   })

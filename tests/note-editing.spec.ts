@@ -8,7 +8,6 @@ async function open(page: Page, instrument = 'Piano') {
   await expect(grid(page)).toBeFocused()
 }
 
-// Compare the actual widths and positions on the one-bar roll, including partial selections.
 async function blocks(page: Page, expected: number[][], selector = '[data-ui~="own"]') {
   const roll = (await grid(page).boundingBox())!
   const notes = grid(page).locator(selector)

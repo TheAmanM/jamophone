@@ -107,7 +107,6 @@ test('Back, Forward and reload retain the project addressed by each arrangement'
 })
 
 test('retry after quota failure preserves both the newer song and later local edits', async ({ page, context }) => {
-  // Restrict the first write. Chromium can cache quota after a successful write.
   const cdp = await context.newCDPSession(page)
   const origin = new URL(page.url()).origin
   await cdp.send('Storage.overrideQuotaForOrigin', { origin, quotaSize: 1 })

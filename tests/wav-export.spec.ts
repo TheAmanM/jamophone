@@ -53,7 +53,6 @@ test('decode two four-bar loops with stereo attacks, ringing joins and silent be
 
   await button(page, 'Export').click()
   const file = await download(page, 2, 16)
-  // Decode the browser's actual download at its native rate.
   const result = await page.evaluate(async base64 => {
     const input = Uint8Array.from(atob(base64), c => c.charCodeAt(0))
     const audio = await new OfflineAudioContext(2, 1, 48000).decodeAudioData(input.buffer)
@@ -111,8 +110,6 @@ test('round only the final sample frame and honor mute, solo and master level', 
   for (let i = 0; i < 5; i++) await master.press('PageUp')
   await expect(master).toHaveValue('50')
   await button(page, 'Done').click()
-  // Open the same dialog by address over the auditioning layer. Its snare
-  // should stay silent in the file because the arrangement solos Piano.
   await button(page, 'Edit Drum kit, 1 note in this loop').click()
   await expect(page.getByRole('radio', { name: 'Layer', exact: true })).toBeChecked()
   await page.goto(page.url() + exportPath)

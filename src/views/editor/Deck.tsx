@@ -12,7 +12,6 @@ import { IconButton, Keycap, TipButton } from '../../components/ui'
 const LAST = PIANO.length - 1
 const [LOWEST_C, HIGHEST_C] = [24, 84]
 
-/** The octave that puts the typing keys closest to the middle of this layer's notes. */
 export const homeOctave = (mid: number) => clamp(Math.round((mid - LAST / 2) / 12) * 12, LOWEST_C, HIGHEST_C)
 export const zoneMiddle = (base: number) => base + LAST / 2
 
@@ -20,7 +19,6 @@ const BAR = 48
 const body = (height: number) => (height < 420 ? 84 : 136)
 export const deckHeight = (open: boolean, height: number) => BAR + (open ? body(height) : 0)
 
-/* ---------- The deck ---------- */
 
 export function Deck({
   layer,
@@ -101,7 +99,6 @@ export function Deck({
     layer,
   )
 
-  /* The instrument in the top bar hops along with every strike. */
   useEffect(() => {
     let before = jam.state().held
     return jam.subscribe(() => {
@@ -199,7 +196,6 @@ export function Deck({
   )
 }
 
-/** One slot that says the most useful thing: what was just played, or how the recording is going. */
 function Status({ layer, jam }: { layer: Layer; jam: Jam }) {
   const phase = useJamState(jam, (s) => s.phase),
     idea = useJamState(jam, (s) => s.idea),
@@ -235,7 +231,6 @@ function Status({ layer, jam }: { layer: Layer; jam: Jam }) {
   return null
 }
 
-/** The last few seconds of playing, squeezed into a small picture that grows while a note is held. */
 function Ribbon({ idea, drum }: { idea: readonly Stroke[]; drum: boolean }) {
   const [now, setNow] = useState(() => performance.now() / 1000)
   const holding = !drum && idea.some((s) => s.end === null)
@@ -276,7 +271,6 @@ function Ribbon({ idea, drum }: { idea: readonly Stroke[]; drum: boolean }) {
   )
 }
 
-/* ---------- Keys and pads ---------- */
 
 function Playing({
   layer,
@@ -307,7 +301,6 @@ function Playing({
     fingers.current.set(e.pointerId, pitch)
     if (pitch !== null) jam.press(pitch)
   }
-  // Release held notes on window blur or when the deck unmounts.
   const releasePointer = useEffectEvent(lift)
   useEffect(() => {
     const all = () => [...fingers.current.keys()].forEach((id) => releasePointer(id))
@@ -318,7 +311,6 @@ function Playing({
     }
   }, [])
 
-  /* Out of the tab order, since the letters already play. Assistive tech can still activate each one. */
   const key = (pitch: number, code: string | undefined) => ({
     type: 'button' as const,
     tabIndex: -1,
@@ -428,7 +420,6 @@ function Playing({
   )
 }
 
-/* ---------- Live playing, shown on the note grid ---------- */
 
 export function LiveNotes({
   jam,

@@ -5,7 +5,6 @@ import {
 
 type LayerDocument = Omit<Layer, 'cells' | 'retriggers'> & { cells: number[]; retriggers: number[] }
 
-/** The same JSON-compatible value goes in IndexedDB and in editable backups. */
 export interface ProjectDocument {
   version: 2
   project: Omit<Project, 'layers'> & { layers: LayerDocument[] }
@@ -71,7 +70,6 @@ function decodeLayer(value: unknown, version: number): Layer {
   check(typeof mute === 'boolean' && typeof solo === 'boolean')
   check(typeof color === 'string' && /^#[0-9a-f]{6}$/i.test(color))
   const notes = instrument.hits ? cells(value.cells, 0, instrument.hits.length - 1) : cells(value.cells, LOWEST, HIGHEST)
-  // Version 1 stored only filled cells. Adjacent pitched cells were always sustained.
   const retriggers = version === 1 ? new Set<number>() : cells(value.retriggers, LOWEST, HIGHEST)
   for (const c of retriggers) check(!instrument.hits && stepOf(c) > 0 && notes.has(c) && notes.has(c - 1))
   return {

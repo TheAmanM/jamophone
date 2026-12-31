@@ -1,7 +1,5 @@
 import { useEffect, useState } from 'react'
 
-// Browsers may expose sink selection on media elements only. The editor
-// needs AudioContext support and an already-authorized device with a label.
 type Routable = AudioContext & { setSinkId?: (id: string) => Promise<void> }
 export function useOutputs(enabled: boolean) {
   const [outputs, setOutputs] = useState<MediaDeviceInfo[]>()

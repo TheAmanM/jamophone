@@ -2,7 +2,6 @@ import { uid, type Project } from './model'
 import { decodeProject, encodeProject } from './project-document'
 
 const MAX_BYTES = 5 * 1024 * 1024
-// Even a small document can contain thousands of empty instrument strips.
 const MAX_LAYERS = 128
 
 function checkSize(bytes: number) {
@@ -30,7 +29,6 @@ export async function readProjectFile(file: File, projects: Project[]): Promise<
     const suffix = n === 1 ? ' copy' : ` copy ${n}`
     name = project.name.slice(0, 40 - suffix.length).trimEnd() + suffix
   }
-  // Layer links are global, so a fresh project ID alone would still point into the original.
   return {
     ...project, id: uid(), name, editedAt: Date.now(),
     layers: project.layers.map((layer) => ({ ...layer, id: `${layer.instrument}-${uid()}` })),
@@ -50,6 +48,5 @@ export function downloadFile(project: Project, file: Blob, extension: 'jamophone
   link.download = `${name}.${extension}`
   link.href = URL.createObjectURL(file)
   link.click()
-  // Let the browser start the download before releasing the backing blob.
   setTimeout(() => URL.revokeObjectURL(link.href), 30_000)
 }

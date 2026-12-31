@@ -1,9 +1,7 @@
-/** Sixteenth notes are the smallest cell. Four per beat, sixteen per bar. */
 export const STEPS_PER_BAR = 16
 export const MAX_BARS = 16
 export const MIN_BPM = 40, MAX_BPM = 220
 
-/** One color per layer. The first six are the brand colors. */
 export const COLORS = [
   { name: 'Blue', hex: '#2999ff' },
   { name: 'Orange', hex: '#ff9322' },
@@ -26,14 +24,11 @@ export interface Instrument {
   name: string
   family: Family
   about: string
-  /** Where an empty note grid starts out scrolled to. */
   low: number
   sounds: string[]
-  /** Present on drum instruments: one named row per hit, lowest first. */
   hits?: string[]
 }
 
-// Picker order by estimated popularity, also used within each family.
 export const INSTRUMENTS: Instrument[] = [
   { id: 'piano', name: 'Piano', family: 'Keys', about: 'Warm, good for chords', low: 48, sounds: ['Upright', 'Grand', 'Felt', 'Electric'] },
   { id: 'guitar', name: 'Guitar', family: 'Strings', about: 'Picked and strummed', low: 48, sounds: ['Nylon', 'Steel', 'Muted'] },
@@ -60,7 +55,6 @@ export interface Sound {
   pan: number
 }
 
-/** Encoded (MIDI pitch or drum row, sixteenth step) pairs, including inactive steps. */
 export type Cells = ReadonlySet<number>
 
 export interface Layer {
@@ -69,7 +63,6 @@ export interface Layer {
   name: string
   color: string
   cells: Cells
-  /** Pitched cells that start a new strike despite a filled left neighbour. Empty for drums. */
   retriggers: Cells
   mute: boolean
   solo: boolean
@@ -83,7 +76,6 @@ export interface Project {
   bpm: number
   bars: number
   layers: Layer[]
-  /** When it was made or last changed. Missing for the untouched example. */
   editedAt?: number
 }
 
@@ -95,7 +87,6 @@ const NAMES = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A�
 export const noteName = (p: number) => `${NAMES[p % 12]}${Math.floor(p / 12) - 1}`
 export const isBlackKey = (p: number) => [1, 3, 6, 8, 10].includes(p % 12)
 
-/** Every note grid spans C1 to B7. */
 export const LOWEST = 24, HIGHEST = 107
 export const isDrum = (l: Layer) => !!instrumentOf(l.instrument).hits
 export const pitchRange = (l: Layer): [low: number, high: number] => {
@@ -104,7 +95,6 @@ export const pitchRange = (l: Layer): [low: number, high: number] => {
 }
 export const rowLabel = (l: Layer, pitch: number) => instrumentOf(l.instrument).hits?.[pitch] ?? noteName(pitch)
 
-/** New IDs must remain distinct from layers and projects loaded from earlier sessions. */
 export const uid = () => crypto.getRandomValues(new Uint32Array(4)).join('-')
 
 export function makeLayer(instrument: InstrumentId, color: string, over: Partial<Layer> = {}): Layer {

@@ -55,7 +55,6 @@ export const semanticTheme =
   [...tokens].map(([k, v]) => '--color-' + k + ':' + v + ';').join(' ') +
   ' }'
 
-// These literals are legacy input keys only. The values returned are roles.
 const legacy = new Map(
   Object.entries({
     '#fff': 'background',
@@ -142,8 +141,6 @@ export function validatePaint(source) {
     if (style && node.type === 'SpreadElement') throw Error('Cannot verify spread style')
     if (key && paint.test(key)) {
       const role = value?.type === 'StringLiteral' && token.exec(value.value)?.[1]
-      // Only direct data properties may supply runtime paint. Do not accept
-      // arbitrary expressions, literal fallbacks or undefined custom properties.
       const data =
         value?.type === 'MemberExpression' &&
         !value.computed &&
@@ -191,7 +188,6 @@ export function checkColorUsage(css) {
 
 export const tailwindImport = '"tailwindcss" source(".")'
 
-// Keep the application entry point closed to extra selectors, imports and directives.
 export function assertStyleContract(source) {
   const expected = [
     `@import ${tailwindImport};`,

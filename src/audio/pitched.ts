@@ -6,7 +6,6 @@ import type { Strike, Voice } from './voice'
 
 type Note = Extract<MusicalEvent, { kind: 'note' }>
 
-// Reuse each band-limited wavetable within its live or offline context.
 const waves = new WeakMap<BaseAudioContext, Map<number[], PeriodicWave>>()
 function waveform(context: BaseAudioContext, harmonics: number[]) {
   let bank = waves.get(context)
@@ -34,12 +33,10 @@ export function playNote({ output, layer, event, when, end }: Strike<Note>): Voi
     const node = oscillator(gate, when)
     const { source, level } = node
     source.frequency.value = hz
-    // Even the slowest pad needs a clear attack on a single fast sixteenth.
     const peak = when + Math.min(attackTime(layer.sound.attack, rise), (end - when) / 2)
     level.setValueAtTime(0, when)
     level.linearRampToValueAtTime(gain, peak)
     level.setTargetAtTime(gain * hold, peak, fall)
-    // Stop a spent strike at -78 dB even if the key is held for many bars.
     parts.push({ ...node, expires: hold === 0 ? peak + 9 * fall : undefined })
     return source
   }
@@ -66,13 +63,11 @@ export function playNote({ output, layer, event, when, end }: Strike<Note>): Voi
     body.addEventListener('ended', () => depth.disconnect())
   }
   for (const [ratio, gain, fall] of preset.strikes ?? []) {
-    // High notes can put a tine or mallet resonance above Nyquist.
     if (frequency * ratio < context.sampleRate / 2) {
       part(frequency * ratio, .095 * gain, .002, fall, 0)
     }
   }
 
-  // Retime only key-up. Attack, decay and modulation continue through edits.
   function endAt(time: number, value = layer.sound.release) {
     const tail = releaseTime(value, release)
     gate.gain.cancelScheduledValues(when)

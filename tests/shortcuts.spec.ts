@@ -17,7 +17,6 @@ async function open(page: Page, name: string) {
 test('layer keys set the note size, tempo and loop, and stop at the limits', async ({ page }) => {
   await song(page, 'Piano')
   const bpm = Number(await field(page, 'Tempo').inputValue())
-  // The new keys belong to the layer editor.
   for (const key of [',', 'Shift+Period', 'Shift+O', 'i']) await page.keyboard.press(key)
   await expect(field(page, 'Tempo')).toHaveValue(String(bpm))
   await expect(field(page, 'Loop')).toHaveValue('4')
@@ -46,7 +45,6 @@ test('layer keys set the note size, tempo and loop, and stop at the limits', asy
 
   await page.keyboard.press('Shift+T')
   await expect(field(page, 'Tempo')).toBeFocused()
-  // Typing in the field never reaches the editor.
   await page.keyboard.type('219')
   await page.keyboard.press('.')
   await expect(field(page, 'Tempo')).toHaveValue('219')
@@ -71,7 +69,6 @@ test('brackets step through the layers without leaving a note held', async ({ pa
   await page.keyboard.press(']')
   await expect(title).toHaveText('Drum kit')
   await expect(grid(page)).toBeFocused()
-  // Still physically down, so it repeats, but it no longer belongs to anything.
   await page.keyboard.down('a')
   await expect(page.locator('[data-ui~="held-row"]')).toHaveCount(0)
   await page.keyboard.up('a')
@@ -124,7 +121,6 @@ test('every playable key still plays with the deck hidden', async ({ page }) => 
 
 test('hints, tooltips and help agree on when Shift is needed', async ({ page }) => {
   await song(page, 'Piano', 'Bongos')
-  // Only the chosen row answers to M and S.
   await expect(hint(button(page, 'Mute Bongos'))).toHaveText('M')
   await expect(hint(button(page, 'Mute Piano'))).toHaveCount(0)
   await expect(hint(button(page, 'Solo Bongos'))).toHaveText('S')
@@ -139,7 +135,7 @@ test('hints, tooltips and help agree on when Shift is needed', async ({ page }) 
   await check('Select', 'V', 'V', 'V')
   await check('Erase', '⇧E', 'Shift+E', 'Shift+E')
   await check('Solo Piano', '⇧S', 'Shift+S', 'Shift+S')
-  await check('Redo', /* thin space */ 'Ctrl\u2009⇧Z', 'Ctrl+Shift+Z', 'Control+Shift+Z')
+  await check('Redo',   'Ctrl\u2009⇧Z', 'Ctrl+Shift+Z', 'Control+Shift+Z')
   await page.keyboard.press('?')
   const row = (name: string) => page.locator('[data-ui~="shortcuts"] dl > div').filter({ has: page.getByText(name, { exact: true }) }).locator('kbd')
   await expect(row('Erase')).toHaveText(['Shift', 'E'])
@@ -161,7 +157,6 @@ test('hints pass clicks through, can be turned off for good and hide on touch', 
   const box = (await hint(draw).boundingBox())!, edge = (await draw.boundingBox())!
   expect(box.x + box.width).toBeGreaterThan(edge.x + edge.width)
   await select.click()
-  // The part of the keycap past the button is not the button.
   await page.mouse.click(box.x + box.width / 2, edge.y + edge.height + 3)
   await expect(select).toHaveAttribute('aria-pressed', 'true')
   await page.mouse.click(box.x + 3, edge.y + edge.height - 3)
@@ -176,7 +171,6 @@ test('hints pass clicks through, can be turned off for good and hide on touch', 
   await page.reload()
   await expect(draw).toHaveAttribute('data-tip', 'Draw  Shift+D')
   await expect(page.locator('[data-ui~="key-hint"]')).toHaveCount(0)
-  // The keys on the piano are not hints.
   await expect(page.locator('[data-ui~="piano"] kbd')).toHaveCount(18)
 
   const phone = await browser.newContext({ baseURL, viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })

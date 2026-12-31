@@ -4,8 +4,6 @@ import { addLayer, button, createSong, draw, ruler, setNumber, test } from './wo
 const slider = (page: Page, name: string) => page.getByRole('slider', { name, exact: true })
 const toggle = (page: Page, name: string) => page.getByRole('switch', { name, exact: true })
 
-// Branch from the empty project's only gain, leaving the real speakers
-// connected. Collect peak, energy and sample-to-sample jumps per audio block.
 type Block = { time: number; peak: number; rms: number; jump: number }
 async function meter(page: Page) {
   await createSong(page)

@@ -2,8 +2,6 @@ import { writeFile } from 'node:fs/promises'
 import { expect, type Page } from '@playwright/test'
 import { addLayer, button, createSong, draw, setNumber, test } from './workflow/editor'
 
-// Tap the real output on an empty song, before any instruments create gain
-// nodes. Measure frames from the Play click, independently of UI frame rates.
 async function recorder(page: Page) {
   await createSong(page)
   await button(page, 'Play').click()
@@ -74,8 +72,6 @@ async function recorder(page: Page) {
   }
 }
 
-// Allow the transport a short lead on Play. Measure the rhythm from the
-// first audible attack so startup latency cannot mask drift between hits.
 function firstStrike(samples: Int16Array, rate: number, step: number) {
   const first = samples.findIndex(v => Math.abs(v) > 260)
   expect(first).toBeGreaterThanOrEqual(Math.floor(step))
@@ -110,7 +106,6 @@ for (const { name, presets, rows } of instruments) {
         const from = beat - Math.round(0.05 * rate)
         const start = from + samples.subarray(from).findIndex(v => Math.abs(v) > 260)
         expect(Math.abs(start - beat) / rate, label).toBeLessThan(0.005)
-        // Compare amplitude, high frequencies and drum pitch in 10 ms slices.
         const shape: number[] = []
         for (let j = 0; j < 35; j++) {
           const window = samples.subarray(start + Math.round(j * rate / 100), start + Math.round((j + 1) * rate / 100))
@@ -165,7 +160,6 @@ test('fast kicks retrigger under overlapping cymbals at 220 bpm', async ({ page 
   const { samples, rate } = await record('Fast repeats', 1)
   const step = rate * 15 / 220
   const onset = firstStrike(samples, rate, step)
-  // Match the initial kick against every expected attack in the mixed signal.
   const first = samples.subarray(onset, onset + Math.round(rate * 0.02))
   const energy = first.reduce((s, v) => s + v * v, 0)
   for (let i = 1; i <= 12; i++) {

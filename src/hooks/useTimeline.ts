@@ -1,7 +1,6 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import type { Transport } from '../audio/transport'
 
-/** Room kept clear after the last bar. A scrollbar fits inside it. */
 export const EDGE = 14
 
 export class ViewState {
@@ -18,10 +17,6 @@ export class ViewState {
   }
 }
 
-/**
- * Keeps zoom and scroll for one view. Position is stored in steps and rows rather than
- * pixels, so it survives leaving the view, zooming and resizing the window.
- */
 export function useTimeline({ view, onZoom, width, side, steps, rowH, transport, follow, live }: {
   view: ViewState; onZoom: (view: ViewState) => void; width: number; side: number; steps: number; rowH: number; transport: Transport; follow: boolean; live: boolean
 }) {
@@ -40,7 +35,6 @@ export function useTimeline({ view, onZoom, width, side, steps, rowH, transport,
     const el = scroller.current!
     view.scroll(el.scrollLeft / stepW, el.scrollTop / rowH)
   }
-  /** Zoom around the middle of what is showing. */
   const setZoom = (z: number) => {
     const next = Math.min(4, Math.max(1, Math.round(z * 4) / 4)), shown = (width - side - EDGE) / stepW
     if (next === zoom) return

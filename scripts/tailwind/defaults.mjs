@@ -1,4 +1,3 @@
-// Without Preflight, reset native margins and controls at their point of use.
 import { globSync, readFileSync, writeFileSync } from 'node:fs'
 import { format } from 'prettier'
 import { sourceTree } from './analyze.mjs'

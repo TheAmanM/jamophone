@@ -18,7 +18,6 @@ test('save a stereo song, reload and decode two loops from the downloaded WAV', 
     await button(page, 'Done').click()
     await button(page, 'Back to the arrangement').click()
   }
-  // Place a muted kick in the rest. Monitoring clicks must also stay out of the file.
   await (await addLayer(page, 'Drum kit')).click()
   await expect(grid(page)).toBeFocused()
   await draw(page, 'Kick', 12)
@@ -51,7 +50,7 @@ test('save a stereo song, reload and decode two loops from the downloaded WAV', 
   const wav = await readFile(path)
   expect(wav.toString('ascii', 0, 4)).toBe('RIFF')
   expect(wav.toString('ascii', 8, 12)).toBe('WAVE')
-  expect(wav.readUInt16LE(20)).toBe(1) // integer PCM
+  expect(wav.readUInt16LE(20)).toBe(1)
   expect(wav.readUInt32LE(24)).toBe(48000)
   expect(wav.readUInt16LE(34)).toBe(16)
 
@@ -62,7 +61,6 @@ test('save a stereo song, reload and decode two loops from the downloaded WAV', 
     function peak(samples: Float32Array) {
       return samples.reduce((max, value) => Math.max(max, Math.abs(value)), 0)
     }
-    // Goertzel power at each Hz in the register of the two notes.
     function pitch(samples: Float32Array) {
       let best = 0, hz = 0
       for (let f = 150; f <= 600; f++) {

@@ -1,8 +1,6 @@
 import postcss from 'postcss'
 import { convert, ordered } from './utilities.mjs'
 
-// A repeating vertical hairline can be drawn with equal flex tracks. Only
-// consume a sole numeric binding, with no other inline properties or effects.
 export function stripes(el, background, variables, source) {
   if (el.tag.selfClosing || !['div', 'span'].includes(el.name)) return null
   const style = el.tag.attributes.find((a) => a.name?.name === 'style')

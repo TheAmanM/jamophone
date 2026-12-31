@@ -1,16 +1,10 @@
 import { COLORS, type InstrumentId } from '../model'
 
-/*
- * The opening picture. Cells are counted from the middle of the screen, so a bigger
- * window uncovers more of the same pattern instead of stretching or reshuffling it.
- */
 type Run = { r: number; c: number; len: number }
 type Stage = {
   cell: number
-  /** Space kept free around the words, and how far past it notes take to reach full strength, in cells. */
   clear: [x: number, y: number]
   ramp: [x: number, y: number]
-  /** Cells between instruments. */
   spread: number
 }
 export type Layout = { width: number; height: number; textWidth: number; textHeight: number }
@@ -23,13 +17,11 @@ export const stageFor = ({ width, height }: Pick<Layout, 'width' | 'height'>) =>
 const ROW_COLORS = [0, 3, 0, 2, 5, 1, 4, 0, 5, 2, 1, 4, 3, 4, 1, 0, 2]
 const colorIndex = (r: number) => ROW_COLORS[(((r + 8) % 17) + 17) % 17]
 export const rowColor = (r: number) => COLORS[colorIndex(r)].hex
-/* Instruments that match each row color. */
 const PLAYERS: Record<number, InstrumentId[]> = { 0: ['trumpet'], 1: ['guitar'], 2: ['piano'], 4: ['drums', 'bells'], 5: ['marimba'] }
 
 const ROWS = 40, COLS = 80
 export const keyOf = (r: number, c: number) => (r + 500) * 1000 + c + 500
 
-/* Seeded, so the picture is the same on every visit. */
 function random(seed: number) {
   let a = Math.imul(seed, 2654435761)
   return () => {
@@ -52,7 +44,6 @@ for (let r = -ROWS; r < ROWS; r++) {
   }
 }
 
-/** 0 at the edge of the clear space, 1 where notes are at full strength, below 0 behind the words. */
 function distance({ r, c, len }: Run, { textWidth, textHeight }: Layout, { cell, clear, ramp }: Stage) {
   const halfW = textWidth / 2 / cell + clear[0], halfH = textHeight / 2 / cell + clear[1]
   const x = Math.max(c - halfW, -halfW - c - len) / ramp[0]
@@ -60,7 +51,6 @@ function distance({ r, c, len }: Run, { textWidth, textHeight }: Layout, { cell,
   return x < 0 && y < 0 ? Math.max(x, y) : Math.hypot(Math.max(0, x), Math.max(0, y))
 }
 
-/** The notes and instruments that fit this screen before anyone draws on it. */
 export function compose(layout: Layout) {
   const stage = stageFor(layout)
   const right = layout.width / 2 / stage.cell, bottom = layout.height / 2 / stage.cell
@@ -68,7 +58,6 @@ export function compose(layout: Layout) {
   const removed = new Set<Run>()
   const players: { r: number; c: number; id: InstrumentId; on: Run }[] = []
 
-  /* Instruments stand on a note, and a note in that spot makes room. One of each first, then repeats where there is space. */
   const order = [...notes].sort((a, b) => a.order - b.order)
   for (const repeats of [false, true]) {
     for (const on of order) {

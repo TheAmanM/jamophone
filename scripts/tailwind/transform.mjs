@@ -73,8 +73,6 @@ function emit(el, variables, report, issues, source, edits) {
     const pattern =
       !state && !val('position') && val('background') && stripes(el, val('background'), variables, source)
     if (pattern) edits.push(...pattern)
-    // A row of intrinsically unbreakable children must be able to reflow
-    // when space runs out. Respect explicit wrap, size and alignment choices.
     if (
       !state &&
       val('display') === 'flex' &&
@@ -102,8 +100,6 @@ function emit(el, variables, report, issues, source, edits) {
       list.push('flex')
       el.children[1].utilities.add('flex-1')
       el.children[1].skipColumn = true
-      // Shared controls may keep their full intrinsic width after their
-      // ancestor's compact overrides retire. Allow the flexible track to grow.
       const track = el.children[1]
       if (
         track.states.get('')?.get('display')?.value === 'flex' &&
@@ -139,7 +135,6 @@ function emit(el, variables, report, issues, source, edits) {
         if (padding === parent?.get('padding-right')?.value)
           result = responsiveColumns(value, val('column-gap'), padding)
       }
-      // No-op resets on bare elements already covered by the application base.
       if (value === '0' && /^(margin|padding)-/.test(p)) {
         const base = el.states.get('')?.get(p)
         if (
@@ -189,7 +184,6 @@ export async function transform(source, sheet, references = new Set(), file = 's
       if (props.length) resets.push([rule.selector, props])
     }
   })
-  // Resolve class ownership from the actual CSS and stock Tailwind compiler.
   const legacy = new Set(sheet.rules.flatMap((rule) => [...rule.classes]))
   const native = nativeUtilities(elements.flatMap((el) => el.classes).filter((c) => !legacy.has(c)))
   const words = (el) => el.classes.filter((c) => !native.has(c))
@@ -211,7 +205,6 @@ export async function transform(source, sheet, references = new Set(), file = 's
         issues.add('Replace runtime or test selector .' + c + ' before migration')
       if (!rules.length && c.includes(':')) issues.add('Unrecognized utility or variant: ' + c)
       if (!rules.length) report.decisions.push({ line: location(el), selector: '.' + c, status: 'unused' })
-      // Descendants produced by an imported component are outside this rewrite.
       if (hasComponent(el)) {
         for (const r of rules) {
           if (!r.ancestorClasses.has(c) || (r.anchors.get(c) && !is(el, r.anchors.get(c)))) continue
@@ -269,8 +262,6 @@ export async function transform(source, sheet, references = new Set(), file = 's
   return { output, report }
 }
 
-// Validate the complete generated tree, including inserted children and
-// previously migrated nodes. Never filter away a non-Tailwind class.
 export function validateOutput(output, sheet) {
   validatePaint(output)
   const { elements, blockers } = sourceTree(output)

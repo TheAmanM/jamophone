@@ -11,8 +11,6 @@ interface Channel {
   panner: StereoPannerNode
 }
 
-/** For offline rendering, omit auditionId and call play for each timed event.
- * Live voices stay in phase behind closed faders when switching Layer / All. */
 export class Mixer {
   readonly master: GainNode
   readonly bus: WaveShaperNode
@@ -57,7 +55,6 @@ export class Mixer {
     }
     for (const [id, channel] of this.channels) {
       if (next.has(id)) continue
-      // Scheduler cancels the sources. Let their gates finish before detaching.
       ramp(channel.fader.gain, 0, now)
       setTimeout(() => channel.panner.disconnect(), 40)
     }

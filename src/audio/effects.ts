@@ -7,8 +7,6 @@ export function ramp(param: AudioParam, value: number, now: number) {
   param.linearRampToValueAtTime(value, now + .008)
 }
 
-// Leave headroom at the summing node. Restore unity below the knee and
-// smoothly bound dense chords without a compressor's lookahead latency.
 export const HEADROOM = 8
 const curve = Float32Array.from({ length: 16385 }, (_, i) => {
   const x = (i / 8192 - 1) * HEADROOM
@@ -23,8 +21,6 @@ export function mixBus(context: BaseAudioContext, master: GainNode) {
   return bus
 }
 
-// Early reflections grow into a larger room as the send increases. Fixed,
-// uneven delay times avoid pitch bends while dragging the Room slider.
 const reflections = [.007, .013, .019, .043, .071, .113, .173]
 function amount(space: number, index: number) {
   return (index < 3 ? (space / 100) ** 2 : Math.max(0, (space - 25) / 75)) * .25 * .87 ** index
@@ -62,7 +58,6 @@ export function effects(context: BaseAudioContext, output: GainNode, sound: Soun
       sound = next
     },
     dispose() {
-      // Fade the old returns on pause/seek, leaving the new ones empty.
       for (const wet of taps) ramp(wet.gain, 0, context.currentTime)
       setTimeout(() => {
         shelf.disconnect()

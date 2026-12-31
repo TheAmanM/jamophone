@@ -26,10 +26,8 @@ import { useKeys, useShortcuts } from '../../hooks/useKeys'
 import { EDGE, useTimeline, type ViewState } from '../../hooks/useTimeline'
 import { Playhead, RULER, Ruler, calm, hop, pulse, type Transport } from './timeline'
 
-/** The add section fills what is left under the layers, but never gets smaller than this. */
 const ADD_MIN = 164
 
-/** A little band huddled together: [instrument, color, size, tilt]. Drums sit up front in the middle. */
 const BAND: [InstrumentId, string, number, number][] = [
   ['maracas', COLORS[5].hex, 0.62, -8],
   ['guitar', COLORS[1].hex, 1, -14],
@@ -143,7 +141,6 @@ export function Arrangement({
   const anySolo = layers.some((l) => l.solo)
   const [said, setSaid] = useState('')
 
-  /* A layer that was just added is brought into view. */
   const count = useRef(layers.length)
   useEffect(() => {
     if (layers.length === count.current + 1)
@@ -166,7 +163,6 @@ export function Arrangement({
     })
   }, [live, transport, settings.hop, moving, scroller])
 
-  /* ---- Reordering ---- */
   const moveTo = (id: string, to: number) => {
     const from = layers.findIndex((l) => l.id === id)
     if (from < 0 || to < 0 || to >= layers.length || to === from) return
@@ -183,9 +179,7 @@ export function Arrangement({
   const dragged = useRef(false)
   const dragDown = (e: React.PointerEvent, id: string, from: number) => {
     const t = e.target as HTMLElement
-    /* The grip only ever moves a layer, so a click on it never opens one. */
     dragged.current = !!t.closest('[data-ui~="grip"]')
-    /* Mouse can grab anywhere on the name plate. Touch uses the grip, so swiping still scrolls. */
     if (
       e.button ||
       (!t.closest('[data-ui~="grip"]') && (e.pointerType !== 'mouse' || t.closest('button, input')))
@@ -237,7 +231,6 @@ export function Arrangement({
     return 0
   }
 
-  /* ---- Keyboard ---- */
   const at = layers.findIndex((l) => l.id === activeId),
     active = layers[at]
   const choose = (i: number) => {
@@ -389,7 +382,6 @@ function Row({
     React.DOMAttributes<HTMLDivElement>,
     'onPointerDown' | 'onPointerMove' | 'onPointerUp' | 'onPointerCancel'
   >
-  /** True for a click that ends a drag or lands on the grip. */
   wasDragged: () => boolean
   onActivate: () => void
   onOpen: () => void
@@ -564,7 +556,6 @@ function Row({
           </button>
         </div>
       </div>
-      {/* Click, tap or Enter opens the layer. Space stays play. */}
       <button
         type="button"
         data-ui="strip"

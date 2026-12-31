@@ -3,8 +3,6 @@ import { addLayer, button, createSong, draw, grid, setNumber, test } from './wor
 
 const slider = (page: Page, name: string) => page.getByRole('slider', { name, exact: true })
 
-// Tap the only gain in an empty project, before opening any instruments.
-// Measure the real stereo samples without replacing any browser or app APIs.
 async function listen(page: Page) {
   await createSong(page)
   await setNumber(page, 'Loop', 1)
@@ -29,7 +27,6 @@ async function listen(page: Page) {
             const peak = [0, 0]
             for (let i = 0; i < 128; i++) {
               const left = Math.abs(channels[0]?.[i] || 0), right = Math.abs(channels[1]?.[i] || 0)
-              // Measure discontinuities into and out of digital silence.
               for (let channel = 0; channel < 2; channel++) {
                 const value = channel === 0 ? left : right
                 peak[channel] = Math.max(peak[channel], value)

@@ -1,5 +1,3 @@
-// A selector can be retired only if a class is exclusively owned by the
-// migrated scope. Keep shared rules, including descendants in opaque components.
 export function prune(sheet, reports, remaining, references) {
   const retired = new Set()
   for (const report of reports)
@@ -8,7 +6,6 @@ export function prune(sheet, reports, remaining, references) {
     }
   const remove = new Map()
   for (const r of sheet.rules) {
-    // Don't infer that a negated or optional selector is dead from one token.
     if (![...r.ancestorClasses, ...r.descendantClasses].some((c) => retired.has(c))) continue
     if (!remove.has(r.rule)) remove.set(r.rule, new Set())
     remove.get(r.rule).add(r.text)
@@ -21,9 +18,6 @@ export function prune(sheet, reports, remaining, references) {
   sheet.root.walkAtRules('media', (rule) => {
     if (!rule.nodes.length) rule.remove()
   })
-  const heading = (node) => node?.type === 'comment' && /^-{3,} .* -{3,}$/.test(node.text)
-  sheet.root.walkComments((comment) => {
-    if (heading(comment) && heading(comment.next())) comment.remove()
-  })
+  sheet.root.walkComments((comment) => comment.remove())
   return sheet.root.toString()
 }

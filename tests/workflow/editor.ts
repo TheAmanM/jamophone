@@ -2,19 +2,18 @@ import { expect, test as base, type Page } from '@playwright/test'
 
 export const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: true })
 export const grid = (page: Page) => page.getByRole('application')
-// The arrangement stays mounted under a layer, including during visibility transitions.
 export const ruler = (page: Page) => page.locator('[data-ui~="view"]:not([inert])').getByRole('slider', { name: 'Playhead' })
 export const saved = (page: Page) => expect(page.getByText('Saved in this browser', { exact: true })).toHaveCount(1)
 
 export const test = base.extend({
-  page: async ({ page }, use) => {
+  page: async ({ page }, runTest) => {
     const errors: string[] = []
     page.on('pageerror', error => errors.push(error.message))
     const response = await page.goto('/')
     expect(response?.ok()).toBeTruthy()
     await expect(page.getByRole('heading', { name: 'Jamophone' })).toBeVisible()
     await expect(button(page, 'New project')).toBeEnabled()
-    await use(page)
+    await runTest(page)
     expect(errors, 'Uncaught browser exceptions').toEqual([])
   },
 })
@@ -48,7 +47,6 @@ export async function expectNotes(page: Page, ...notes: string[]) {
   for (const id of notes) await expect(grid(page).locator(`[data-ui~="own"][data-n="${id}"]`)).toBeVisible()
 }
 
-// The piano roll is one pointer surface. Use its rendered ruler and labelled keys.
 export async function draw(page: Page, key: string, start: number, end = start) {
   const row = page.locator('[data-ui~="keys"]').getByText(key, { exact: true })
   await expect(row).toBeInViewport()

@@ -28,7 +28,6 @@ import { paintNotes, removeCells, toggleRetrigger, toRuns, type Run } from '../.
 
 export type Tool = 'draw' | 'select' | 'erase'
 
-/** Notes land on whole pixels so grid lines and blocks stay crisp at any zoom. */
 const xAt = (step: number, stepW: number) => Math.round(step * stepW)
 
 const Lines = memo(function Lines({
@@ -101,7 +100,6 @@ type Drag = { pointer: number; edit: Edit } & (
   | { kind: 'resize'; run: Run; edge: Edge; x: number }
 )
 
-/** Fill the gaps between two pointer positions so quick strokes stay unbroken. */
 function between(a: Point, b: Point) {
   const n = Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]), 1)
   return Array.from({ length: n + 1 }, (_, i): Point => [
@@ -161,7 +159,6 @@ export function Grid({
     0,
   ])
   const [selection, setSelection] = useState<Cells | null>(null)
-  // Undo and loop changes can remove selected notes from the visible grid.
   if (
     selection &&
     (tool !== 'select' || [...selection].some((c) => !layer.cells.has(c) || stepOf(c) >= steps))
@@ -181,13 +178,11 @@ export function Grid({
   const commit = ({ cells, retriggers }: Notes, picked: Cells | null = null, key?: KeyboardEvent) => {
     setSelection(picked?.size ? picked : null)
     if (sameCells(layer.cells, cells) && sameCells(layer.retriggers, retriggers)) return
-    // Holding an arrow down is one gesture, even across many repeat events.
     if (!key?.repeat || held.current?.key !== key.key || held.current.cells !== layer.cells) checkpoint()
     held.current = key ? { key: key.key, cells } : null
     patchLayer(layer.id, { cells, retriggers })
   }
 
-  /* Preview gestures locally. Only pointer-up commits an edit to playback and undo. */
   const preview = (next: Drag | null) => {
     drag.current = next
     setLive(next)
@@ -378,7 +373,6 @@ export function Grid({
     }
   }
 
-  /* Drum lanes are tall, so hits sit inside them with a little air. */
   const air = drum ? Math.round(rowH * 0.12) : 0
   const place = (pitch: number, start: number, len: number) => {
     const left = xAt(start, stepW)

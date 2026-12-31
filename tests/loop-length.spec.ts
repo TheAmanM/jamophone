@@ -41,7 +41,6 @@ test('all 16 labels fit their own bars on a narrow ruler', async ({ page }) => {
   }
 })
 
-// Measure only the displayed notes. Each entry is [start, duration] in sixteenths.
 async function expectNotes(page: Page, steps: number, expected: number[][]) {
   const roll = await grid(page).isVisible()
   const surface = roll ? grid(page) : page.locator('[data-ui~="strip"] [data-ui~="pattern-rows"]')

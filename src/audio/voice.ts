@@ -3,7 +3,6 @@ import type { MusicalEvent } from '../notes'
 import { playNote } from './pitched'
 import { playHit } from './percussion'
 
-/** All times are seconds on output.context (live or offline). */
 export interface Strike<E extends MusicalEvent = MusicalEvent> {
   output: AudioNode
   layer: Layer
@@ -14,9 +13,7 @@ export interface Strike<E extends MusicalEvent = MusicalEvent> {
 
 export interface Voice {
   readonly ended: boolean
-  /** Silence a queued or sounding voice, including any release tail. */
   cancel: () => void
-  /** Move the note-off without a fresh attack. One-shot hits can omit this. */
   endAt?: (time: number, release: number) => void
 }
 

@@ -172,7 +172,6 @@ async function run() {
   const remaining = new Set(
     selected.flatMap((f) => sourceTree(writes[f] ?? originals[f]).elements.flatMap((el) => el.classes)),
   )
-  // Limit scanning to migrated files so legacy tokens never opt into utilities accidentally.
   sheet.root.walkAtRules('import', (rule) => {
     if (!rule.params.includes('tailwindcss/utilities.css') || !rule.params.includes('source(none)')) return
     const registered = new Set()
@@ -192,7 +191,6 @@ async function run() {
     )
   }
   if (!flags.includes('--dry-run')) {
-    // Validate the complete scope again before changing any file.
     for (const [file, content] of Object.entries(onDisk)) {
       if (read(file) !== content) throw Error('Edited during migration: ' + file)
       if (replay && !(file in writes)) writes[file] = originals[file]

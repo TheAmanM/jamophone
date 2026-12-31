@@ -17,7 +17,6 @@ async function addLayer(page: Page, name: string) {
   await expect(page.getByRole('application')).toBeVisible()
 }
 
-// Locate a step from the drawn grid and a visible key or drum label.
 async function stroke(page: Page, label: string, start: number, end = start, shift = false) {
   const grid = await page.getByRole('application').boundingBox()
   const key = await page.locator('[data-ui~="keys"]').getByText(label, { exact: true }).boundingBox()
@@ -32,7 +31,6 @@ async function stroke(page: Page, label: string, start: number, end = start, shi
   if (shift) await page.keyboard.up('Shift')
 }
 
-// Measure the displayed blocks in stream order as [row, start, duration] in sixteenths.
 async function expectPattern(container: Locator, steps: number, expected: number[][]) {
   const pattern = container.locator('[data-ui~="pattern-rows"]')
   await expect(pattern).toBeVisible()

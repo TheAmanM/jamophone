@@ -1,4 +1,3 @@
-// Run on every build, including edits made after the migration.
 import { globSync, readFileSync } from 'node:fs'
 import { assertStyleContract, checkColorUsage } from './colors.mjs'
 import { utilityCss } from './utilities.mjs'

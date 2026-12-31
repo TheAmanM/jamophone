@@ -51,7 +51,6 @@ test('draw two notes, move them and undo each gesture', async ({ page }) => {
   await expectNotes(page, '60:0')
   await button(page, 'Redo').click()
   await expectNotes(page, '60:0', '72:0')
-  // Duplicate touches the original notes. Moving just the copy must separate them again.
   await page.keyboard.press('Control+a')
   await page.keyboard.press('Control+d')
   await page.keyboard.press('ArrowUp')
@@ -94,7 +93,6 @@ test('navigate the sample project with reduced motion, focus and browser history
   await button(page, 'Sunday loop Open sample project').click()
   await expect(button(page, 'Sunday loop, project options')).toBeVisible()
   const piano = button(page, /^Edit Piano, [1-9]/)
-  // Observe insertion, before a full-motion transition could finish and disappear.
   const motion = await page.evaluateHandle(() => {
     const samples: number[] = []
     const observer = new MutationObserver(() => {

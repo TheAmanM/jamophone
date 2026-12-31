@@ -1,4 +1,3 @@
-// Whole-program pass for shared components, DOM hooks and conditional states.
 import { globSync, readFileSync, writeFileSync } from 'node:fs'
 import { parse } from '@babel/parser'
 import { is } from 'css-select'
@@ -58,8 +57,6 @@ export function rewriteHooks(s, hooks) {
           return '[data-ui~="' + k + '"]'
         }),
       )
-    // Embedded browser code can also contain normal property access and asset paths.
-    // Only rewrite selector arguments inside it, never the entire program.
     const next = text.includes('querySelector(')
       ? text.replace(/querySelector\('([^']+)'\)/g, (_, arg) => "querySelector('" + selector(arg) + "')")
       : /^['"`]?(?:[.#[\]]|\w*[, >]|"\])/.test(text) && !text.includes('/')
@@ -119,7 +116,6 @@ function plan(rule, els) {
   const prefix = variant({ ...rule, states })
   if (prefix === null || !match || match.includes('[')) return
   const targets = els.filter((el) => is(el, match)).map((el) => ({ el, prefix }))
-  // A conditional class on the subject can be expressed as a data variant.
   for (const el of els) {
     if (!el.conditions.size) continue
     for (const [name, expr] of el.conditions) {
@@ -133,7 +129,6 @@ function plan(rule, els) {
       el.attribs.class = old
     }
   }
-  // Descendants of a conditional ancestor use a group state.
   if (!targets.length && !rule.group && !rule.media.length) {
     for (const parent of els)
       for (const [name, expr] of parent.conditions) {
@@ -166,7 +161,6 @@ export async function workspace(dry) {
   const files = globSync('src/**/*.tsx')
     .filter((f) => !registered.has(f))
     .sort()
-  // A component whose only root spreads its rest props forwards the caller's classes.
   const forwarded = new Map()
   for (const f of files)
     walk(parseCode(originals.get(f)), (n) => {
@@ -229,7 +223,6 @@ export async function workspace(dry) {
     for (const m of originals.get(f).matchAll(/(?:querySelector|locator)\(['"`]([^'"`]+)/g))
       for (const c of m[1].matchAll(/\.([\w-]+)/g)) hooks.add(c[1])
   }
-  // Keep template families such as a literal prefix followed by an expression.
   const code = [...originals]
     .filter(([f]) => f.endsWith('.tsx'))
     .map(([, s]) => s)
@@ -246,7 +239,6 @@ export async function workspace(dry) {
     if (!rest.has(rule)) rest.set(rule, [])
     if (!r.text.includes(':') && [...r.classes].some((c) => !possible(c))) continue
     const dest = plan(r, els)
-    // Screen-reader-only content has a stock composite utility, independent of its source class.
     const declarations = new Map(rule.nodes.map((d) => [d.prop, d.value]))
     if (
       dest &&
@@ -397,15 +389,12 @@ export async function workspace(dry) {
     if (!layer.nodes) return
     layer.raws.afterName = ' '
     layer.raws.between = ' '
-    for (const n of [...layer.nodes]) {
-      if (n.type === 'comment' && (!n.next() || n.next().type === 'comment')) n.remove()
-    }
   })
+  sheet.root.walkComments((comment) => comment.remove())
   results[path] = sheet.root
     .toString()
     .replace('theme, legacy, utilities', 'theme, base, utilities, states')
     .replace('@layer legacy', '@layer base')
-    .replace('/* Keep legacy controls independent of Preflight until all views are migrated. */\n', '')
     .replace(/max-width: (\d+)px/g, (_, w) => 'width < ' + breakpointFor(+w)[1] / 16 + 'rem')
     .replace(/\n{3,}/g, '\n\n')
   console.log(

@@ -1,8 +1,6 @@
 import { expect, type Page } from '@playwright/test'
 import { ruler } from './editor'
 
-// Observe the final connections. Always forward the original call and return
-// value, leaving the actual destination and playback path intact.
 export async function observeOutput(page: Page) {
   const tap = await page.evaluateHandle(() => {
     const meters = new Map<AudioContext, { input: ChannelSplitterNode; left: AnalyserNode; right: AnalyserNode }>()
@@ -32,8 +30,6 @@ export async function observeOutput(page: Page) {
 
   return async function measure(steps: RegExp) {
     const playhead = ruler(page)
-    // Measure only samples rendered after this action and its short fader ramp.
-    // The audio clock must advance through an entire new FFT window.
     const earliest = await tap.evaluate(meters => {
       for (const [context, meter] of meters) {
         if (context.state === 'running') return context.currentTime + 0.025 + meter.left.fftSize / context.sampleRate

@@ -5,8 +5,6 @@ import postcss from 'postcss'
 import selectorParser from 'postcss-selector-parser'
 import { selectorSpecificity, compare } from '@csstools/selector-specificity'
 
-// A conditional's test is code, never a class token. Keep literal fragments
-// from either branch for conservative cross-file reference checks.
 function classFragments(node) {
   if (!node) return []
   switch (node.type) {
@@ -26,7 +24,6 @@ function classFragments(node) {
   }
 }
 
-// Preserve source offsets. Opaque React components are boundaries, not DOM tags.
 export function sourceTree(source, forwarded = new Map()) {
   const ast = parse(source, { sourceType: 'module', plugins: ['typescript', 'jsx'] })
   const elements = [],
@@ -118,7 +115,7 @@ export function stylesheet(source) {
       selector.walkClasses((n) => {
         classes.add(n.value)
       })
-      if (!classes.size) continue // Global defaults stay in force during incremental migration.
+      if (!classes.size) continue
       const ancestorClasses = new Set(),
         descendantClasses = new Set()
       const boundary = selector.nodes.findLastIndex((n) => n.type === 'combinator')

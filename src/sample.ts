@@ -2,12 +2,10 @@ import { COLORS, STEPS_PER_BAR, cell, makeLayer, uid, type Cells, type Instrumen
 
 const [blue, orange, green, purple, red] = COLORS.map((c) => c.hex)
 
-/** [pitch, start step, length] */
 type N = [number, number, number]
 const fill = (notes: N[]): Cells =>
   new Set(notes.flatMap(([p, s, len]) => Array.from({ length: len }, (_, i) => cell(p, s + i))))
 const bars = (list: N[][]): N[] => list.flatMap((b, i) => b.map(([p, s, l]): N => [p, s + i * STEPS_PER_BAR, l]))
-/** Play every pitch of a bar's chord on the same rhythm. */
 const comp = (chords: number[][], rhythm: [number, number][]) =>
   bars(chords.map((ch) => ch.flatMap((p) => rhythm.map(([s, l]): N => [p, s, l]))))
 const hits = (row: number, steps: number[], n: number): N[] =>
@@ -18,7 +16,6 @@ const layer = (i: InstrumentId, color: string, notes: N[], over: Partial<Layer> 
 
 const B = [59, 63, 66], G = [59, 62, 67], C = [60, 64, 67], Cm = [60, 63, 67]
 
-/** The song every visit starts with. */
 export const EXAMPLE: Project = {
   id: 'example', name: 'Sunday loop', bpm: 92, bars: 4,
   layers: [

@@ -33,10 +33,6 @@ import { useShortcuts } from '../../hooks/useKeys'
 import { ViewState } from '../../hooks/useTimeline'
 import { barBeat, calm } from './timeline'
 
-/**
- * The arrangement stays mounted under an open layer, so it keeps its place and the
- * miniature notes are always there to grow from and shrink back to.
- */
 export function Editor() {
   const app = useApp()
   const { project, patchProject, patchLayer, route, go, leaveTo, openDialog, toast, undo, redo } = app
@@ -64,7 +60,6 @@ export function Editor() {
   if (current && activeId !== current.id) setActiveId(current.id)
   const active = layers.find((l) => l.id === activeId) ?? layers[0]
 
-  /* Keep the closing layer mounted until the animation finishes. */
   const [shownId, setShownId] = useState(route.layer)
   if (route.layer && current?.id !== shownId) setShownId(current?.id)
   const shown = layers.find((l) => l.id === shownId)
@@ -84,7 +79,6 @@ export function Editor() {
     ro.observe(el)
     return () => ro.disconnect()
   }, [])
-  /* Zoom and scroll for the arrangement and for each layer, kept for as long as the project is open. */
   const [arrangementView, setArrangementView] = useState(() => new ViewState())
   const [views, setViews] = useState(() => new Map<string, ViewState>())
   const layerView = shown && views.get(shown.id)
@@ -93,7 +87,6 @@ export function Editor() {
     setViews(new Map(views).set(shown.id, view))
   }
 
-  /* ---- Growing a miniature into its editor, and back ---- */
   const arrangement = useRef<HTMLDivElement>(null),
     sheet = useRef<HTMLDivElement>(null)
   const moving = useRef<{ id: string; anims: Animation[] } | null>(null)
@@ -123,7 +116,6 @@ export function Editor() {
     was.current = open
     if (before === open) return
     if (before && open) {
-      /* Switching layers replaces the grid, so the new one takes over the arrow keys. */
       if (document.activeElement === document.body)
         sheet.current?.querySelector<HTMLElement>('[data-ui~="note-grid"]')?.focus({ preventScroll: true })
       return
@@ -142,7 +134,6 @@ export function Editor() {
           ?.focus({ preventScroll: true })
       }
     }
-    /* Changed our mind halfway: turn the same movement around. */
     if (moving.current?.id === id) {
       moving.current.anims.forEach((a) => a.reverse())
       return
@@ -244,7 +235,6 @@ export function Editor() {
   const openLayer = (id: string) => go(`editor/layer/${id}`)
   const back = () => leaveTo('editor')
 
-  /* ---- Top bar ---- */
   const readout = useRef<HTMLSpanElement>(null)
   useLayoutEffect(
     () =>
@@ -266,7 +256,6 @@ export function Editor() {
     const from = document.activeElement as HTMLElement | null,
       field = tempoField.current!
     field.focus()
-    /* Enter and Escape leave the field without choosing where to go next. */
     field.addEventListener(
       'blur',
       (e) => {
@@ -305,9 +294,7 @@ export function Editor() {
       className="flex h-full flex-col select-none"
       onDragStart={(e) => e.preventDefault()}
       onMouseDown={(e) => {
-        /* A leftover text selection would otherwise be picked up and dragged like a picture. */
         if (!(e.target as HTMLElement).closest('input, select')) getSelection()?.removeAllRanges()
-        /* Mouse clicks leave focus alone, so Space keeps meaning play. Keyboard focus is untouched. */
         if ((e.target as HTMLElement).closest('button')) {
           e.preventDefault()
           ;(document.activeElement as HTMLElement | null)?.blur()
@@ -503,8 +490,6 @@ export function Editor() {
       </header>
 
       <main className="relative min-h-0 flex-1 overflow-hidden" ref={stage}>
-        {/* Without the reveal animation the opaque layer covers the inert arrangement.
-            Transitioning inherited visibility here can blur the returning strip in WebKit. */}
         <div
           data-under={current && !calm() ? '' : undefined}
           data-ui="view"

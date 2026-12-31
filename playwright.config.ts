@@ -1,7 +1,6 @@
 import { defineConfig } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 
-// Workers reload this file. Keep their evidence with this invocation only.
 if (!process.env.TEST_WORKER_INDEX) process.env.JAMOPHONE_RUN_ID = randomUUID()
 
 export default defineConfig({

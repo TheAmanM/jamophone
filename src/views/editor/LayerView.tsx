@@ -38,7 +38,6 @@ const SIZES: { value: number; label: string; tip: string; keys: ShortcutId }[] =
 ]
 export type Scope = 'layer' | 'all'
 
-/** What stays the same when you leave one layer and open another. */
 export interface Desk {
   tool: Tool
   snap: number
@@ -50,14 +49,12 @@ export interface Desk {
 
 const roll = (height: number) => Math.max(17, Math.floor((height - TOOLBAR - RULER) / 36))
 
-/** The middle of the notes in use, or of where this instrument usually plays. */
 function middle(layer: Layer) {
   const pitches = [...layer.cells].map(pitchOf)
   if (!pitches.length) return instrumentOf(layer.instrument).low + 12
   return (pitches.reduce((a, b) => Math.min(a, b)) + pitches.reduce((a, b) => Math.max(a, b))) / 2
 }
 
-/** First visit: same stretch of time as the arrangement, with this layer's notes centered. */
 export function firstView(layer: Layer, height: number, from: ViewState, deck: number): ViewState {
   const row = isDrum(layer)
     ? 0
@@ -128,7 +125,6 @@ export function LayerView({
     [ghosts, drum, layers, layer.id],
   )
 
-  /* Notes scrolled out of sight are counted at the edge they are past. */
   const runs = useMemo(() => toRuns(layer, steps), [layer, steps])
   const [seen, setSeen] = useState<[number, number]>([0, 999])
   const look = () => {
@@ -143,7 +139,6 @@ export function LayerView({
   const reveal = (row: number) =>
     scroller.current!.scrollTo({ top: (row + 0.5) * rowH - room / 2, behavior: calm() ? 'auto' : 'smooth' })
 
-  /* Opening or closing the deck keeps the middle of the grid where it was. */
   const wasDeck = useRef(deck)
   useLayoutEffect(() => {
     scroller.current!.scrollBy(0, (deck - wasDeck.current) / 2)
@@ -158,7 +153,6 @@ export function LayerView({
   }
   const phase = useJamState(jam, (s) => s.phase)
 
-  /* ---- Playback ---- */
   const starts = useMemo(
     () => layers.map((l) => ({ l, at: new Set(toRuns(l, steps).map((r) => r.start)) })),
     [layers, steps],
@@ -402,7 +396,6 @@ export function LayerView({
   )
 }
 
-/** Row names down the side. A row lights up under the pointer and while its note is played. */
 function Keys({
   layer,
   jam,

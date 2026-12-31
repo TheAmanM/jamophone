@@ -1,15 +1,10 @@
 import { instrumentOf, type Layer } from '../model'
 
 interface Preset {
-  /** Sine amplitudes, beginning with the fundamental. Web Audio normalizes the peak. */
   harmonics: number[]
-  /** Seconds to the peak, decay time constant, fraction held, seconds after key-up. */
   envelope: [attack: number, decay: number, sustain: number, release: number]
-  /** Independently decaying resonances of hammers, bars, tines and picks. */
   strikes?: [frequencyRatio: number, gain: number, decay: number][]
-  /** A second player or string, offset in cents. */
   unison?: number
-  /** Bend into the pitch, then add a delayed vibrato (both in cents). */
   bend?: number
   vibrato?: number
 }

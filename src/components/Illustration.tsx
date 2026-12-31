@@ -1,10 +1,6 @@
 import type { ReactElement } from 'react'
 import type { InstrumentId } from '../model'
 
-/*
- * Every instrument is cut from the same few tones of its layer color,
- * plus white and ink, so an icon always reads as part of its layer.
- */
 const c = 'var(--c)'
 const d = 'color-mix(in srgb, var(--c) 75%, var(--color-foreground))'
 const l = 'color-mix(in srgb, var(--c) 40%, var(--color-background))'
@@ -149,7 +145,6 @@ export function Illustration({ id, size = 40, color, className }: { id: Instrume
   )
 }
 
-/* ---------- Drum pieces, one per row of a drum grid ---------- */
 
 const pad = (fill: string) => <><path d="M7 15v11c0 4 6 7 13 7s13-3 13-7V15z" fill={fill} /><ellipse cx="20" cy="15" rx="13" ry="6" fill="var(--color-background)" stroke={d} strokeWidth="2" /></>
 const cymbal = (y: number, tilt = 0) => <g transform={`rotate(${tilt} 20 ${y})`}><ellipse cx="20" cy={y} rx="16" ry="4" fill={c} /><path d={`M15 ${y - 2.500}q5-5 10 0z`} fill={d} /></g>

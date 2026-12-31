@@ -25,8 +25,6 @@ export function Dialogs() {
   const { route, go, projects, project, closeDialog, settings, setSettings } = useApp()
   const open = route.dialog,
     inEditor = route.screen === 'editor' && projects.length > 0
-  // Keep watching the chosen output after the sheet closes, so unplugging
-  // it also returns an active transport to the system default.
   const outputs = useOutputs(open === 'settings' || !!settings.output)
   useEffect(() => {
     if (settings.output && outputs && !outputs.some((d) => d.deviceId === settings.output))
@@ -54,7 +52,6 @@ export function Dialogs() {
       <Delete p={target} onClose={closeDialog} />
     ) : null
 
-  /* An address can name something that is gone, such as after a refresh. */
   const stale = !!open && !dialog
   useEffect(() => {
     if (stale) go(route.base, true)
@@ -393,7 +390,6 @@ function AppSettings({ onClose, outputs }: Close & { outputs: MediaDeviceInfo[] 
   )
 }
 
-/** Rows list shortcuts, or spell out keys that only make sense as a group. */
 const HELP: { title: string; arrangement?: boolean; rows: [string, ShortcutId[] | string][] }[] = [
   {
     title: 'Playing',
@@ -489,7 +485,6 @@ const HELP: { title: string; arrangement?: boolean; rows: [string, ShortcutId[] 
 ]
 
 function Shortcuts({ layer, onClose }: Close & { layer?: Layer }) {
-  /* Shared modifiers are shown once: Alt ↑ ↓. */
   const caps = (keys: ShortcutId[] | string, open?: Layer) => [
     ...new Set(typeof keys === 'string' ? keycaps(keys) : keys.flatMap((id) => keycaps(keysFor(id, open)))),
   ]

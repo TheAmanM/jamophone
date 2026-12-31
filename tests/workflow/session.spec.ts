@@ -50,7 +50,6 @@ test('hear a repeating piano note before and after editing pitch and volume', as
     expect(Math.abs(after[side].hz - 523.25)).toBeLessThan(5)
     expect(after[side].rms / before[side].rms).toBeLessThan(0.5)
   }
-  // Compare matching musical positions, allowing one sixteenth for sampling within a step.
   const elapsed = repeat.seconds - before.seconds - (repeat.step - before.step) * 0.125
   expect(Math.abs(elapsed - 2)).toBeLessThan(0.15)
 })
@@ -65,8 +64,6 @@ test('mute, solo and restore a stereo mix while playing', async ({ page }, info)
     await expect(grid(page)).toBeFocused()
     await draw(page, key, 0, 15)
     await button(page, 'Sound').click()
-    // Square has a stable fundamental. Soft saw's detuned voices can make its
-    // second harmonic the largest FFT bin partway through a held note.
     if (name === 'Synth') await page.getByRole('radio', { name: 'Square', exact: true }).check()
     await page.getByRole('slider', { name: 'Left / right' }).press(pan)
     await button(page, 'Done').click()
@@ -74,7 +71,6 @@ test('mute, solo and restore a stereo mix while playing', async ({ page }, info)
   }
   await button(page, 'Play').click()
   const full = await measure(/^[345]$/)
-  // Stay in the arrangement and keep playback running through every mix change.
   async function toggle(name: string) {
     await button(page, name).click()
     await expect(button(page, 'Pause')).toBeVisible()
@@ -111,7 +107,6 @@ test('return focus after shortcuts, Escape, the Back button and browser Back', a
   await page.keyboard.press('Escape')
   await expect(grid(page)).toBeFocused()
   async function reopenFromKeyboard() {
-    // A strip can briefly receive focus, then lose it as visibility changes.
     await expect(strip).toBeVisible()
     await expect.poll(() => strip.evaluate(el => el.getAnimations().length)).toBe(0)
     await expect(strip).toBeFocused()

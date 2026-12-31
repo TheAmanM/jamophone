@@ -30,9 +30,7 @@ export const Mark = ({ size = 26 }: { size?: number }) => (
   />
 )
 
-/* ---------- Buttons ---------- */
 
-/** A tooltip that ends with the shortcut, if there is one. */
 export const tipText = (tip: string, keys?: string) => (keys ? `${tip}  ${readable(keys)}` : tip)
 
 export function Keycap({ children, hint = false }: { children: string; hint?: boolean }) {
@@ -48,13 +46,11 @@ export function Keycap({ children, hint = false }: { children: string; hint?: bo
   )
 }
 
-/** A tiny keycap over the corner of a control. Its parent needs a position. */
 export function KeyHint({ keys }: { keys?: string }) {
   const { settings } = useApp()
   return keys && settings.shortcutHints ? <Keycap hint>{compact(keys)}</Keycap> : null
 }
 
-/** A button with a tooltip. Given shortcut keys, it teaches them in the tooltip and a keycap. */
 export function TipButton({
   tip,
   keys,
@@ -286,7 +282,6 @@ export function Segmented<T extends string | number>({
   options: { value: T; label: string; color?: string; tip?: string; keys?: string }[]
   value: T
   onChange: (v: T) => void
-  /** Keys that switch between the options. An option can have its own keys instead. */
   tip?: string
   keys?: string
 }) {
@@ -355,7 +350,6 @@ export function Switch({
   )
 }
 
-/* ---------- Menu ---------- */
 
 export type MenuItem =
   { label: string; icon?: LucideIcon; onSelect: () => void; danger?: boolean; disabled?: boolean } | 'line'
@@ -483,7 +477,6 @@ export function Menu({
   )
 }
 
-/* ---------- Dialog ---------- */
 
 export function Dialog({
   title,
@@ -508,7 +501,6 @@ export function Dialog({
   useEffect(() => {
     const d = ref.current!
     if (!d.open) d.showModal()
-    /* Start on the title, unless the dialog opens straight into a text field. */
     if (!d.querySelector('input:not([type]):focus')) heading.current!.focus()
     return () => d.close()
   }, [])
@@ -552,12 +544,7 @@ export function Dialog({
   )
 }
 
-/* ---------- Pattern preview ---------- */
 
-/**
- * A picture of the notes in one or more layers. Only the pitches in use get a row, so
- * a sparse pattern still fills the frame. Drums sit underneath.
- */
 export function Pattern({ layers, bars, maxRow = 7 }: { layers: Layer[]; bars: number; maxRow?: number }) {
   const steps = bars * STEPS_PER_BAR
   const events = musicalEvents({ layers, bars })

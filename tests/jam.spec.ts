@@ -11,8 +11,6 @@ async function piano(page: Page) {
   await expect(grid(page)).toBeFocused()
 }
 
-// Watch every rendered frame. Playwright's default assertion backoff can
-// skip an entire beat, especially during a parallel run.
 async function atStep(page: Page, step: number) {
   await page.waitForFunction(({ ruler, step }) => Number(ruler.getAttribute('aria-valuenow')) === step,
     { ruler: (await ruler(page).elementHandle())!, step }, { polling: 'raf', timeout: 6000 })

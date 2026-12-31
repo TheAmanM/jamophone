@@ -1,5 +1,3 @@
-// Map the original slider defaults to each preset's natural articulation.
-// A tiny minimum ramp prevents hard edges, even at zero.
 export function attackTime(value: number, natural: number) {
   return value <= 8 ? .001 + (natural - .001) * value / 8 : natural + (2 - natural) * ((value - 8) / 92) ** 2
 }

@@ -4,41 +4,30 @@ import { cell, isDrum, STEPS_PER_BAR, type Layer } from '../model'
 import { toRuns } from '../notes'
 import type { Transport } from '../audio/transport'
 
-/** One played note. End is null for as long as it is held. */
 export interface Stroke { id: number; pitch: number; start: number; end: number | null }
 
 export interface JamState {
-  /** MIDI pitches, or drum rows, that are down right now. */
   held: ReadonlySet<number>
   phase: 'idle' | 'count' | 'recording'
-  /** Beats left before recording starts. Only meaningful while counting in. */
   beat: number
-  /** Notes in the current recording, in loop steps. A note held over the loop end is split there. */
   take: readonly Stroke[]
-  /** What was just played without recording, in seconds. Only relative times matter. */
   idea: readonly Stroke[]
 }
 
-/** Everything the deck and the grid need from live playing. */
 export interface Jam {
   subscribe: (fn: () => void) => () => void
   state: () => JamState
   press: (pitch: number) => void
   release: (pitch: number) => void
-  /** Start recording into the open layer, or finish the recording in progress. */
   record: () => void
   cancelRecording: () => void
-  /** Put the recent idea into the open layer. */
   capture: () => void
 }
 
-/** Rerenders only when the picked value changes. Pick existing fields rather than building new ones. */
 export const useJamState = <T,>(jam: Jam, pick: (s: JamState) => T) => useSyncExternalStore(jam.subscribe, () => pick(jam.state()))
 
 const REST: JamState = { held: new Set(), phase: 'idle', beat: 0, take: [], idea: [] }
 
-// Round only at commit. Preserve both sides of a join when overdubbing
-// against an existing note, including notes beyond a shortened loop.
 function aligned({ start, end }: Stroke, steps: number, snap: number, drum: boolean) {
   const round = (value: number) => Math.round(value / snap) * snap
   const from = round(start)
@@ -92,7 +81,6 @@ function session(transport: Transport['controls'], steps: number, layerId?: stri
     const { layer, snap } = inputs
     if (!layer) return
     const timing = { layerId: layer.id, ...aligned(s, steps, snap, isDrum(layer)) }
-    // A strike rounded forward is still live on this pass.
     const eligible = (cycle + 1) * steps + Math.round(s.start / snap) * snap
     transport.overdub(isDrum(layer) ? { ...timing, kind: 'hit', hit: s.pitch } : { ...timing, kind: 'note', pitch: s.pitch }, eligible)
   }
@@ -228,7 +216,6 @@ function session(transport: Transport['controls'], steps: number, layerId?: stri
 export function useJam(transport: Transport, layer: Layer | undefined, snap: number): Jam {
   const app = useApp()
   const steps = app.project.bars * STEPS_PER_BAR
-  // Starting playback changes transport.playing. Keep the recording session alive across that change.
   const { controls } = transport
   const store = useMemo(() => session(controls, steps, layer?.id), [controls, steps, layer?.id])
   useLayoutEffect(() => store.update({ app, layer, snap }))

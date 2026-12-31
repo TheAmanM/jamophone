@@ -4,8 +4,6 @@ import type { Strike, Voice } from './voice'
 
 type Hit = Extract<MusicalEvent, { kind: 'hit' }>
 
-// Synthesize each one-shot once. Buffer sources resample the same waveform for
-// the device and OfflineAudioContext, even when their sample rates differ.
 const rate = 44100
 const samples = new Map<string, AudioBuffer>()
 
@@ -15,10 +13,8 @@ class Drum {
 
   constructor(private attack: number, private release: number) {}
 
-  // Times in milliseconds. Fade the last few samples to true silence.
   private mix(ms: number, level: number, sample: () => number, delay = 0, attack = 0.6) {
     const start = Math.round(delay * rate / 1000)
-    // Stretch the decay, keeping tuning and the timing of rolls intact.
     const length = Math.round(ms * rate / 1000 * (.2 + this.release * .02))
     if (this.pcm.length < start + length) {
       const longer = new Float32Array(start + length)
@@ -34,7 +30,6 @@ class Drum {
     }
   }
 
-  // A head starts under tension, then drops rapidly towards its resting pitch.
   tone(hz: number, ms: number, level: number, bend = 0) {
     let phase = 0
     const fall = Math.exp(-1 / (0.012 * rate))
@@ -45,8 +40,6 @@ class Drum {
     })
   }
 
-  // Seeded white noise through a band-pass biquad. Compensate for bandwidth
-  // so narrow rattles and broad splashes have comparable energy.
   noise(hz: number, q: number, ms: number, level: number, delay = 0, attack = 0.6) {
     const angle = 2 * Math.PI * hz / rate
     const alpha = Math.sin(angle) / (2 * q)
@@ -97,7 +90,6 @@ function kit(d: Drum, row: string, preset: string) {
       const length = crash ? 1350 : row === 'Open hat' ? 543 : 89
       d.noise(8100 * brightness, 1.8, length, 0.06)
       d.noise((crash ? 2900 : 5580) * brightness, 2.6, length * 0.7, 0.048)
-      // Inharmonic metal resonances, more prominent on the drum machine.
       for (const hz of [3161, 4283, 5747, 7321]) {
         d.tone(hz * brightness, length * 0.65, electronic ? 0.024 : 0.009)
       }
@@ -105,7 +97,6 @@ function kit(d: Drum, row: string, preset: string) {
     }
   }
   if (dusty) {
-    // Darken and saturate the whole kit like an overdriven tape recording.
     let previous = 0
     for (let i = 0; i < d.pcm.length; i++) {
       previous = 0.58 * previous + 0.42 * d.pcm[i]
@@ -124,7 +115,6 @@ function bongo(d: Drum, row: string, preset: string) {
   d.tone(hz * 2.14, 93 * sustain, slap ? 0.094 : 0.032, 83)
   d.noise(hz * 6, 1.1, (slap ? 98 : 37) * sustain, slap ? 0.096 : 0.048)
   if (preset === 'Room') {
-    // Short, uneven reflections of the actual strike.
     const dry = d.pcm
     const room = new Float32Array(dry.length + Math.ceil(rate * 0.19))
     room.set(dry)
@@ -168,7 +158,6 @@ function sampleFor(layer: Layer, hit: number) {
   else kit(drum, row, preset)
   const buffer = new AudioBuffer({ length: drum.pcm.length, sampleRate: rate, numberOfChannels: 1 })
   buffer.copyToChannel(drum.pcm, 0)
-  // Bound the cache even when sweeping a slider while playing.
   if (samples.size >= 96) samples.delete(samples.keys().next().value!)
   samples.set(key, buffer)
   return buffer
@@ -186,7 +175,6 @@ export function playHit({ output, layer, event, when }: Strike<Hit>): Voice {
     source.disconnect()
     gate.disconnect()
   }
-  // The cell locates the attack. Let the tail overlap later strikes.
   source.start(when)
   return {
     get ended() { return ended },

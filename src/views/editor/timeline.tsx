@@ -58,10 +58,6 @@ export function Ruler({
       }),
     [transport],
   )
-  /*
-   * Scrubbing follows the captured pointer wherever it goes. Held past either end of a
-   * zoomed-in view, it scrolls on, faster the further out the pointer is.
-   */
   const latest = useRef(stepW)
   useLayoutEffect(() => {
     latest.current = stepW
@@ -109,7 +105,7 @@ export function Ruler({
       }}
       onPointerMove={(e) => {
         if (e.buttons) x.current = e.clientX
-        else release() /* let go where we couldn’t see it */
+        else release()
       }}
       onPointerUp={release}
       onPointerCancel={release}
@@ -156,7 +152,6 @@ export function Ruler({
   )
 }
 
-/* ---------- Shared behaviour ---------- */
 
 export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 

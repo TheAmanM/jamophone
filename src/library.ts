@@ -7,8 +7,6 @@ export interface Library {
   revisions: Map<string, string>
 }
 
-// Only the stored envelope carries a revision. Backups stay portable, and a
-// pre-revision document ('') is distinct from a missing project (undefined).
 function revisionOf(doc: unknown) {
   if (doc === undefined) return undefined
   if (doc && typeof doc === 'object' && 'revision' in doc && typeof doc.revision === 'string') return doc.revision
@@ -82,8 +80,6 @@ export async function readLibrary(): Promise<Library> {
   }
 }
 
-/** Check and write each touched row in the same serialized transaction.
- * A stale edit or delete aborts the whole batch, including the selection. */
 export async function commitLibrary(previous: Library, next: Omit<Library, 'revisions'>): Promise<Library> {
   const before = new Map(previous.projects.map((p) => [p.id, p]))
   const after = new Map(next.projects.map((p) => [p.id, p]))

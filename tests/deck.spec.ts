@@ -10,7 +10,7 @@ const down = (page: Page) => page.locator('[data-ui~="deck"] [data-ui~="down"]')
 
 test('letters play the open keyboard, Shift keeps the tool shortcuts', async ({ page }) => {
   await openLayer(page, 'Piano')
-  await page.mouse.move(0, 0) // The grid also lights the row under the pointer.
+  await page.mouse.move(0, 0)
   await page.keyboard.down('a')
   await page.keyboard.down('d')
   await expect(down(page)).toHaveCount(2)
@@ -20,7 +20,6 @@ test('letters play the open keyboard, Shift keeps the tool shortcuts', async ({ 
   await page.keyboard.up('d')
   await expect(down(page)).toHaveCount(0)
 
-  // A held note must end on the pitch it started, even when the octave moves.
   await page.keyboard.down('a')
   await page.keyboard.press('x')
   await expect(page.getByText('C4 to F5')).toBeVisible()
