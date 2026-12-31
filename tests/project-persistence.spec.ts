@@ -21,7 +21,6 @@ test('a real quota failure keeps later edits and project switches pending until 
   await button(page, 'Lower tempo').click()
   await expect(tempo(page)).toHaveValue('99')
   await cdp.send('Storage.overrideQuotaForOrigin', { origin })
-  // Check the committed state from a separate page before attempting recovery.
   const observer = await context.newPage()
   await observer.goto('/#/projects')
   await expect(observer.getByRole('heading', { name: 'No projects yet' })).toBeVisible()
@@ -93,7 +92,6 @@ test('reload restores a layer link, hidden strikes, mix, sound, layer order and 
   await button(page, 'Done').click()
   await saved(page)
 
-  // Clearing only preferences should leave the composition intact.
   const cdp = await context.newCDPSession(page)
   await cdp.send('Storage.clearDataForOrigin', { origin: new URL(page.url()).origin, storageTypes: 'local_storage' })
   await page.reload()
@@ -131,4 +129,28 @@ test('open and edit an older saved song with sustained cells and no retrigger fi
   await saved(page)
   await page.reload()
   await expectNotes(page, '60:0', '60:2')
+})
+
+test('retry saves every preference changed while local storage was unavailable', async ({ page }) => {
+  await page.goto('/')
+  await button(page, 'New project').click()
+  await button(page, 'Settings').click()
+  const restore = await page.evaluateHandle(() => {
+    const write = Storage.prototype.setItem
+    Storage.prototype.setItem = () => { throw new DOMException('Storage full', 'QuotaExceededError') }
+    return () => { Storage.prototype.setItem = write }
+  })
+  await page.getByText('Name every key').click()
+  await page.getByText('Follow the playhead').click()
+  await button(page, 'Done').click()
+  const retry = button(page, 'Retry')
+  await expect(retry).toBeVisible()
+  await restore.evaluate(resume => resume())
+  await retry.click()
+  await expect(retry).toHaveCount(0)
+  await saved(page)
+  await page.reload()
+  await button(page, 'Settings').click()
+  await expect(page.getByRole('switch', { name: /Name every key/ })).toBeChecked()
+  await expect(page.getByRole('switch', { name: /Follow the playhead/ })).not.toBeChecked()
 })

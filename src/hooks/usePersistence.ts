@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import { defaultSettings, type Settings } from '../app-state'
 import { commitLibrary, Conflict, copyProject, readLibrary, type Library } from '../library'
 
@@ -22,24 +22,29 @@ function readSettings(): Settings {
 }
 
 export function usePreferences() {
-  const [settings, set] = useState(readSettings)
+  const [settings, setSettings] = useState(readSettings)
   const [failed, setFailed] = useState(false)
-  const saved = useRef(settings)
+  const latest = useRef(settings)
 
   function save() {
-    if (settings === saved.current) return
     try {
-      localStorage.setItem(settingsKey, JSON.stringify(settings))
-      saved.current = settings
-      // oxlint-disable-next-line react/set-state-in-effect -- Report the synchronous localStorage write result.
+      localStorage.setItem(settingsKey, JSON.stringify(latest.current))
       setFailed(false)
     } catch {
       setFailed(true)
     }
   }
-  useLayoutEffect(save, [settings])
+
+  function set(patch: Partial<Settings>) {
+    latest.current = { ...latest.current, ...patch }
+    setSettings(latest.current)
+    save()
+  }
+
   return { settings, set, failed, retry: save }
 }
+
+type Write = { previous: Library; next: Omit<Library, 'revisions'> }
 
 const empty: Library = { projects: [], currentId: '', revisions: new Map() }
 
@@ -47,18 +52,20 @@ export function useLibrary(initial: Library | null, browsing: boolean, onConflic
   const [projects, setProjects] = useState((initial ?? empty).projects)
   const [currentId, setCurrentId] = useState((initial ?? empty).currentId)
   const [committed, setCommitted] = useState(initial)
-  const [phase, setPhase] = useState<'idle' | 'writing' | 'failed' | Conflict>(initial ? 'idle' : 'failed')
+  const [phase, setPhase] = useState<'idle' | 'failed' | Write>(initial ? 'idle' : 'failed')
   const baseline = committed ?? empty
   const dirty = projects !== baseline.projects || currentId !== baseline.currentId
-  const pending = dirty || phase === 'writing'
+  const pending = dirty || typeof phase === 'object'
 
-  // Refresh a resting library, never an open editor, active dialog or unsaved draft.
+  if (phase === 'idle' && committed && dirty) {
+    setPhase({ previous: committed, next: { projects, currentId } })
+  }
+
   const channel = useRef<BroadcastChannel | null>(null)
   useLayoutEffect(() => {
     try {
       channel.current = new BroadcastChannel('jamophone.projects')
     } catch {
-      // Restricted contexts can still refresh on focus.
       return
     }
     return () => { channel.current?.close(); channel.current = null }
@@ -87,44 +94,41 @@ export function useLibrary(initial: Library | null, browsing: boolean, onConflic
     }
   }, [watching])
 
-  // Resolve against the latest local render, including edits made during the
-  // failed transaction. A stale delete must leave the newer version intact.
-  useLayoutEffect(() => {
-    if (!(phase instanceof Conflict) || !committed) return
-    const { id, latest, revision } = phase
+  const resolveConflict = useEffectEvent((conflict: Conflict, previous: Library) => {
+    const { id, latest, revision } = conflict
     const local = projects.find((p) => p.id === id)
-    const copy = local && local !== committed.projects.find((p) => p.id === id)
+    const copy = local && local !== previous.projects.find((p) => p.id === id)
       ? copyProject(local, projects, 'recovered') : undefined
     const replace = (list: Library['projects']) => list.filter((p) => p.id !== id).concat(latest ?? [])
-    const revisions = new Map(committed.revisions)
+    const revisions = new Map(previous.revisions)
     if (revision === undefined) revisions.delete(id)
     else revisions.set(id, revision)
-    // oxlint-disable-next-line react/set-state-in-effect -- Reconcile the failed transaction with edits made while it was pending.
-    setCommitted({ ...committed, projects: replace(committed.projects), revisions })
+    setCommitted({ ...previous, projects: replace(previous.projects), revisions })
     setProjects(replace(projects).concat(copy ?? []))
     if (copy && currentId === id) setCurrentId(copy.id)
     setPhase('idle')
     onConflict(id, copy?.id)
-  }, [phase, committed, projects, currentId, onConflict])
+  })
 
-  // One transaction at a time. While it runs the editor may keep changing any project.
-  // Advancing the baseline on completion flushes just the remaining differences.
   useLayoutEffect(() => {
-    if (phase !== 'idle' || !committed || !dirty) return
-    // oxlint-disable-next-line react/set-state-in-effect -- Lock the write queue before another edit can start a transaction.
-    setPhase('writing')
-    const next = { projects, currentId }
-    commitLibrary(committed, next).then((saved) => {
-      setCommitted(saved)
-      setPhase('idle')
-      if (projects !== committed.projects) channel.current?.postMessage(null)
-    }, (error) => setPhase(error instanceof Conflict ? error : 'failed'))
-  }, [projects, currentId, phase, committed, dirty])
+    if (typeof phase !== 'object') return
+    const { previous, next } = phase
+    commitLibrary(previous, next).then(
+      (saved) => {
+        setCommitted(saved)
+        setPhase('idle')
+        if (next.projects !== previous.projects) channel.current?.postMessage(null)
+      },
+      (error: unknown) => {
+        if (error instanceof Conflict) resolveConflict(error, previous)
+        else setPhase('failed')
+      },
+    )
+  }, [phase])
 
   async function retry() {
     setPhase('idle')
     if (committed) return
-    // After a failed initial read, recover the existing library before writing any new songs.
     try {
       const loaded = await readLibrary()
       setCommitted(loaded)

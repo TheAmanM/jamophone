@@ -25,7 +25,6 @@ export function App() {
   useEffect(() => {
     readLibrary().then(setInitial, () => setInitial(null))
   }, [])
-  // Resolve layer links and dialogs only once their projects have loaded.
   if (initial === undefined)
     return (
       <span className="sr-only" role="status">
@@ -57,8 +56,6 @@ function Workspace({ initial }: { initial: Library | null }) {
   })
   const { projects, setProjects, currentId, setCurrentId } = library
 
-  // Older links named only the layer or the last selection. Pin them to a
-  // project before navigating away so history never follows another song.
   const current = projects.find((p) => p.id === currentId) ?? projects[0]
   const target =
     route.projectId !== undefined
@@ -124,7 +121,6 @@ function Workspace({ initial }: { initial: Library | null }) {
     settings,
     saveStatus: library.failed ? 'Unsaved changes' : library.saving ? 'Saving…' : 'Saved in this browser',
     openExample: () => {
-      // A failed read may be hiding an edited example. Keep temporary IDs distinct.
       const example = library.unavailable
         ? {
             ...EXAMPLE,
@@ -178,7 +174,7 @@ function Workspace({ initial }: { initial: Library | null }) {
     },
     canUndo: history.past.length > 0,
     canRedo: history.future.length > 0,
-    setSettings: (patch) => set((s) => ({ ...s, ...patch })),
+    setSettings: set,
   }
 
   const layerName = project.layers.find((l) => l.id === route.layer)?.name
