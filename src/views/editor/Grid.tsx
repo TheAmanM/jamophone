@@ -268,7 +268,7 @@ export function Grid({ layer, bars, rowH, gridW, tool, snap, ghosts, onHover, on
   const spot = `${rowLabel(layer, cursorRow)}, bar ${Math.floor(cursor[1] / 16) + 1}, beat ${Math.floor((cursor[1] % 16) / 4) + 1}${cursor[1] % 4 ? `, step ${(cursor[1] % 4) + 1}` : ''}`
 
   return (
-    <div className={`grid tool-${tool}${drum ? ' drum' : ''}`} ref={box} style={{ width: gridW, height: rows * rowH }} tabIndex={0} role="application" aria-roledescription="note grid"
+    <div className={`note-grid tool-${tool}${drum ? ' drum' : ''}`} ref={box} style={{ width: gridW, height: rows * rowH }} tabIndex={0} role="application" aria-roledescription="note grid"
       aria-label={`${layer.name} notes, ${runs.length} in this loop. Arrow keys move, Enter ${tool === 'select' ? 'selects a note' : tool === 'erase' ? 'erases a note' : 'adds or removes a note'}, Escape ${onCancelRecording ? 'cancels recording' : 'goes back'}.${!drum && tool === 'draw' ? ' Shift+Enter splits or joins at this step.' : ''}`}
       onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={abort} onLostPointerCapture={abort} onPointerLeave={() => { setHover(null); onHover(null) }} onFocus={(e) => setKeyed(e.currentTarget.matches(':focus-visible'))} onBlur={() => setKeyed(false)} onKeyDown={key}>
       <Lines rows={rows} rowH={rowH} steps={steps} stepW={stepW} low={low} drum={drum} snap={snap} />

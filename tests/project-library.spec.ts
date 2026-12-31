@@ -56,7 +56,7 @@ test('return to saved previews, search, rename and edit an independent copy', as
   await page.goto('/')
   await button(page, 'View projects').click()
   await expect(names(page)).toHaveText(['Untitled copy', 'Untitled'])
-  await expect(page.locator('.tile [data-n="60:0"]')).toHaveCount(2)
+  await expect(page.getByRole('listitem').locator('[data-n="60:0"]')).toHaveCount(2)
   await action(page, 'Untitled', 'Rename')
   await page.getByRole('textbox', { name: 'Project name' }).fill('Zulu')
   await button(page, 'Rename').click()

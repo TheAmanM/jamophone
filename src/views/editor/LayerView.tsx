@@ -105,7 +105,7 @@ export function LayerView({ layer, width, height, view, onZoom, transport, jam, 
         const mine = l.id === layer.id
         if (!at.has(struck) || (scope === 'layer' ? !mine : !heard(l))) continue
         if (mine) scroller.current!.querySelectorAll(`.own[data-s="${struck}"]`).forEach(pulse)
-        else scroller.current!.querySelectorAll(`[data-ghost="${l.id} ${struck}"]`).forEach((n) => n.animate([{ background: '#aab1c0' }, {}], { duration: 380, easing: 'ease-out' }))
+        else scroller.current!.querySelectorAll(`[data-ghost="${l.id} ${struck}"]`).forEach((n) => n.animate([{ background: 'color-mix(in srgb, var(--color-muted-foreground) 50%, transparent)' }, {}], { duration: 380, easing: 'ease-out' }))
         if (settings.hop) hop(mine ? document.querySelector('.topbar .hop') : band.current?.querySelector(`[data-band="${l.id}"]`))
       }
     })

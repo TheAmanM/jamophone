@@ -99,7 +99,7 @@ export function Editor() {
     if (before === open) return
     if (before && open) {
       /* Switching layers replaces the grid, so the new one takes over the arrow keys. */
-      if (document.activeElement === document.body) sheet.current?.querySelector<HTMLElement>('.grid')?.focus({ preventScroll: true })
+      if (document.activeElement === document.body) sheet.current?.querySelector<HTMLElement>('.note-grid')?.focus({ preventScroll: true })
       return
     }
     const id = (open ?? before)!
@@ -108,7 +108,7 @@ export function Editor() {
       if (!opening.current) flushSync(() => setShownId(undefined))
       m?.anims.forEach((a) => a.cancel())
       moving.current = null
-      if (opening.current) sheet.current?.querySelector<HTMLElement>('.grid')?.focus({ preventScroll: true })
+      if (opening.current) sheet.current?.querySelector<HTMLElement>('.note-grid')?.focus({ preventScroll: true })
       else if (document.activeElement === document.body) {
         arrangement.current?.querySelector<HTMLElement>(`[data-layer="${id}"] .strip`)?.focus({ preventScroll: true })
       }

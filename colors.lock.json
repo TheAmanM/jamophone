@@ -1,0 +1,190 @@
+{
+  "variables": {
+    "--color-background": "var(--color-white)",
+    "--color-foreground": "var(--color-slate-800)",
+    "--color-primary": "var(--color-slate-800)",
+    "--color-primary-foreground": "var(--color-white)",
+    "--color-muted": "var(--color-slate-100)",
+    "--color-muted-foreground": "var(--color-slate-500)",
+    "--color-accent": "var(--color-slate-100)",
+    "--color-accent-foreground": "var(--color-slate-800)",
+    "--color-destructive": "var(--color-red-600)",
+    "--color-destructive-foreground": "var(--color-white)",
+    "--color-border": "var(--color-slate-200)",
+    "--color-input": "var(--color-slate-300)",
+    "--color-ring": "var(--color-blue-600)",
+    "--color-overlay": "var(--color-black)"
+  },
+  "layers": {
+    "Blue": "#2999ff",
+    "Orange": "#ff9322",
+    "Green": "#15c784",
+    "Purple": "#9162fa",
+    "Red": "#ff5261",
+    "Yellow": "#ffcf25",
+    "Pink": "#f266b3",
+    "Aqua": "#16bccb"
+  },
+  "mixes": [
+    "color-mix(in srgb, currentColor 15%, transparent)",
+    "color-mix(in srgb, var(--c) 15%, var(--color-background))",
+    "color-mix(in srgb, var(--c) 20%, var(--color-background))",
+    "color-mix(in srgb, var(--c) 40%, transparent)",
+    "color-mix(in srgb, var(--c) 40%, var(--color-background))",
+    "color-mix(in srgb, var(--c) 5%, var(--color-background))",
+    "color-mix(in srgb, var(--c) 60%, var(--color-foreground))",
+    "color-mix(in srgb, var(--c) 75%, var(--color-foreground))",
+    "color-mix(in srgb, var(--color-border) 50%, transparent)",
+    "color-mix(in srgb, var(--color-destructive) 90%, transparent)",
+    "color-mix(in srgb, var(--color-foreground) 80%, transparent)",
+    "color-mix(in srgb, var(--color-muted) 50%, transparent)",
+    "color-mix(in srgb, var(--color-muted-foreground) 20%, transparent)",
+    "color-mix(in srgb, var(--color-muted-foreground) 50%, transparent)",
+    "color-mix(in srgb, var(--color-muted-foreground) 60%, transparent)",
+    "color-mix(in srgb, var(--color-overlay) 10%, transparent)",
+    "color-mix(in srgb, var(--color-overlay) 20%, transparent)",
+    "color-mix(in srgb, var(--color-overlay) 25%, transparent)",
+    "color-mix(in srgb, var(--color-overlay) 30%, transparent)",
+    "color-mix(in srgb, var(--color-overlay) 5%, transparent)",
+    "color-mix(in srgb, var(--color-overlay) 50%, transparent)",
+    "color-mix(in srgb, var(--color-overlay) 60%, transparent)",
+    "color-mix(in srgb, var(--color-overlay) 90%, transparent)",
+    "color-mix(in srgb, var(--color-primary) 5%, transparent)",
+    "color-mix(in srgb, var(--color-primary) 90%, transparent)",
+    "color-mix(in srgb, var(--color-ring) 20%, transparent)"
+  ],
+  "colors": {
+    "#1373d6": {
+      "scripts/tailwind/colors.mjs": 1
+    },
+    "#15c584": {
+      "public/favicon.svg": 1
+    },
+    "#15c784": {
+      "src/model.ts": 1
+    },
+    "#16bccb": {
+      "src/model.ts": 1
+    },
+    "#20263b": {
+      "scripts/tailwind/colors.mjs": 1,
+      "scripts/tailwind/migrate.test.mjs": 2
+    },
+    "#289aff": {
+      "public/favicon.svg": 1
+    },
+    "#2999ff": {
+      "src/model.ts": 1,
+      "tests/project-persistence.spec.ts": 1
+    },
+    "#343c57": {
+      "scripts/tailwind/colors.mjs": 1,
+      "scripts/tailwind/migrate.test.mjs": 1
+    },
+    "#5d6579": {
+      "scripts/tailwind/colors.mjs": 1
+    },
+    "#9162fa": {
+      "src/model.ts": 1
+    },
+    "#9363f9": {
+      "public/favicon.svg": 1
+    },
+    "#d3d7e0": {
+      "scripts/tailwind/colors.mjs": 1
+    },
+    "#e6e8ee": {
+      "scripts/tailwind/colors.mjs": 1
+    },
+    "#f266b3": {
+      "src/model.ts": 1
+    },
+    "#f5f6f9": {
+      "scripts/tailwind/colors.mjs": 1
+    },
+    "#ff5260": {
+      "public/favicon.svg": 1
+    },
+    "#ff5261": {
+      "src/model.ts": 1
+    },
+    "#ff9322": {
+      "scripts/tailwind/migrate.test.mjs": 1,
+      "src/model.ts": 1
+    },
+    "#ff9422": {
+      "public/favicon.svg": 1
+    },
+    "#ffcf25": {
+      "scripts/tailwind/migrate.test.mjs": 1,
+      "src/model.ts": 1
+    },
+    "#ffffff": {
+      "index.html": 1,
+      "public/favicon.svg": 1,
+      "scripts/tailwind/colors.mjs": 3,
+      "scripts/tailwind/migrate.test.mjs": 6
+    },
+    "bg-white": {
+      "scripts/tailwind/migrate.test.mjs": 1
+    },
+    "blue-500": {
+      "scripts/tailwind/migrate.test.mjs": 1
+    },
+    "blue-600": {
+      "scripts/tailwind/colors.mjs": 1
+    },
+    "fill-transparent": {
+      "scripts/tailwind/migrate.test.mjs": 1
+    },
+    "indigo-300": {
+      "scripts/tailwind/migrate.test.mjs": 1
+    },
+    "red-500": {
+      "scripts/tailwind/migrate.test.mjs": 1
+    },
+    "red-600": {
+      "scripts/tailwind/colors.mjs": 1
+    },
+    "rgb(0 1 2)": {
+      "scripts/tailwind/migrate.test.mjs": 1
+    },
+    "slate-100": {
+      "scripts/tailwind/colors.mjs": 2
+    },
+    "slate-200": {
+      "scripts/tailwind/colors.mjs": 1,
+      "scripts/tailwind/migrate.test.mjs": 1
+    },
+    "slate-300": {
+      "scripts/tailwind/colors.mjs": 1,
+      "scripts/tailwind/migrate.test.mjs": 1
+    },
+    "slate-500": {
+      "scripts/tailwind/colors.mjs": 1,
+      "scripts/tailwind/migrate.test.mjs": 1
+    },
+    "slate-800": {
+      "scripts/tailwind/colors.mjs": 3
+    },
+    "text-black": {
+      "scripts/tailwind/migrate.test.mjs": 1
+    },
+    "transparent": {
+      "src/styles.css": 34,
+      "src/views/editor/Grid.tsx": 1,
+      "src/views/editor/LayerView.tsx": 1,
+      "src/views/editor/timeline.tsx": 1
+    }
+  },
+  "images": {
+    "public/favicon.png": {
+      "uniqueRGBA": 149,
+      "sha256": "06c0137ea3ac9b42a7a631fd6dbcb4450a3ffcacbf3010847532772136f8f4e5"
+    },
+    "public/og.png": {
+      "uniqueRGBA": 24086,
+      "sha256": "0211d1005adb9431bee949da7a17e091c385b3f26eb768b4ec7f451bc2927cb6"
+    }
+  }
+}

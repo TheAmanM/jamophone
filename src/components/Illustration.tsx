@@ -6,10 +6,10 @@ import type { InstrumentId } from '../model'
  * plus white and ink, so an icon always reads as part of its layer.
  */
 const c = 'var(--c)'
-const d = 'color-mix(in srgb, var(--c) 74%, #1b1f2a)'
-const l = 'color-mix(in srgb, var(--c) 38%, white)'
-const ink = '#2a2f3b'
-const string = { stroke: '#fff', strokeWidth: 0.8, opacity: 0.85 }
+const d = 'color-mix(in srgb, var(--c) 75%, var(--color-foreground))'
+const l = 'color-mix(in srgb, var(--c) 40%, var(--color-background))'
+const ink = 'var(--color-foreground)'
+const string = { stroke: 'var(--color-background)', strokeWidth: 0.8, opacity: 0.85 }
 
 const art: Record<InstrumentId, ReactElement> = {
   piano: (
@@ -18,11 +18,11 @@ const art: Record<InstrumentId, ReactElement> = {
       <rect x="9" y="11" width="46" height="42" rx="3" fill={c} />
       <rect x="6" y="7" width="52" height="6" rx="2" fill={d} />
       <rect x="14" y="17" width="36" height="13" rx="2" fill={l} />
-      <rect x="23" y="16" width="18" height="12" rx="1.5" fill="#fff" />
+      <rect x="23" y="16" width="18" height="12" rx="1.5" fill="var(--color-background)" />
       <path d="M26 20h12M26 23.5h8" stroke={ink} strokeWidth="1.4" strokeLinecap="round" />
       <rect x="4" y="33" width="56" height="13" rx="2.5" fill={d} />
-      <rect x="7" y="35" width="50" height="9" rx="1.2" fill="#fff" />
-      <path d="M14.1 35v9M21.3 35v9M28.4 35v9M35.6 35v9M42.7 35v9M49.9 35v9" stroke="#cfd4dc" strokeWidth=".8" />
+      <rect x="7" y="35" width="50" height="9" rx="1.2" fill="var(--color-background)" />
+      <path d="M14.1 35v9M21.3 35v9M28.4 35v9M35.6 35v9M42.7 35v9M49.9 35v9" stroke="var(--color-input)" strokeWidth=".8" />
       <path d="M12.3 35h3.6v5.4h-3.6zM19.5 35h3.6v5.4h-3.6zM33.8 35h3.6v5.4h-3.6zM40.9 35h3.6v5.4h-3.6zM48.1 35h3.6v5.4h-3.6z" fill={ink} />
     </>
   ),
@@ -32,11 +32,11 @@ const art: Record<InstrumentId, ReactElement> = {
       <rect x="3" y="20" width="58" height="28" rx="4" fill={c} />
       <rect x="7" y="24" width="15" height="7" rx="1.5" fill={ink} />
       <path d="m9.500 28 2-2 2.500 3 2.500-3.500 2 2.500" stroke={l} strokeWidth="1.2" fill="none" strokeLinecap="round" />
-      <g fill="#fff"><circle cx="28" cy="27.500" r="2.600" /><circle cx="36" cy="27.500" r="2.600" /><circle cx="44" cy="27.500" r="2.600" /></g>
+      <g fill="var(--color-background)"><circle cx="28" cy="27.500" r="2.600" /><circle cx="36" cy="27.500" r="2.600" /><circle cx="44" cy="27.500" r="2.600" /></g>
       <path d="M28 27.500v-2.400M36 27.500l1.800-1.600M44 27.500l-1.800-1.600" stroke={d} strokeWidth="1.300" strokeLinecap="round" />
       <path d="M51 24.500v6M55 24.500v6" stroke={d} strokeWidth="1.600" strokeLinecap="round" />
-      <rect x="7" y="34" width="50" height="11" rx="1.300" fill="#fff" />
-      <path d="M14.100 34v11M21.300 34v11M28.400 34v11M35.600 34v11M42.700 34v11M49.900 34v11" stroke="#cfd4dc" strokeWidth=".8" />
+      <rect x="7" y="34" width="50" height="11" rx="1.300" fill="var(--color-background)" />
+      <path d="M14.100 34v11M21.300 34v11M28.400 34v11M35.600 34v11M42.700 34v11M49.900 34v11" stroke="var(--color-input)" strokeWidth=".8" />
       <path d="M12.300 34h3.600v6.500h-3.600zM19.500 34h3.600v6.500h-3.600zM33.800 34h3.600v6.500h-3.600zM40.900 34h3.600v6.500h-3.600zM48.100 34h3.600v6.500h-3.600z" fill={ink} />
     </>
   ),
@@ -86,7 +86,7 @@ const art: Record<InstrumentId, ReactElement> = {
   bass: (
     <g transform="rotate(38 32 32)">
       <path d="M21 31c-4-1-5 4-3 8 1.500 3-3 6-3 13 0 7 7 9 15.500 9S45 58 45 51c0-6-4-8-3-12 1-5 1-9-3-9-3 0-3 5-8.500 5S24 32 21 31z" fill={c} />
-      <path d="M36 44c5 0 6 4 6 8 0 4-4 6-9 6 4-4 0-9 3-14z" fill="#fff" />
+      <path d="M36 44c5 0 6 4 6 8 0 4-4 6-9 6 4-4 0-9 3-14z" fill="var(--color-background)" />
       <rect x="28" y="4" width="5" height="38" rx="1" fill={ink} />
       <path d="M28 11h5M28 17h5M28 23h5M28 29h5M28 35h5" stroke={l} strokeWidth=".9" />
       <rect x="25" y="45" width="11" height="3.500" rx="1.200" fill={ink} /><rect x="26" y="54" width="9" height="3" rx="1" fill={d} />
@@ -99,7 +99,7 @@ const art: Record<InstrumentId, ReactElement> = {
       <rect x="-3" y="28" width="70" height="8" rx="3" fill={c} />
       <rect x="-5" y="27.500" width="5" height="9" rx="1.500" fill={d} /><rect x="17" y="27" width="4" height="10" rx="1.500" fill={d} /><rect x="51" y="27" width="4" height="10" rx="1.500" fill={d} />
       <rect x="4" y="25.500" width="9" height="5" rx="2.500" fill={l} /><ellipse cx="8.500" cy="28" rx="2.500" ry="1.300" fill={ink} />
-      <g fill="#fff" stroke={d} strokeWidth="1.200"><circle cx="26" cy="31" r="2.700" /><circle cx="33" cy="31" r="2.700" /><circle cx="40" cy="31" r="2.700" /><circle cx="47" cy="31" r="2.700" /><circle cx="60" cy="31" r="2.700" /></g>
+      <g fill="var(--color-background)" stroke={d} strokeWidth="1.200"><circle cx="26" cy="31" r="2.700" /><circle cx="33" cy="31" r="2.700" /><circle cx="40" cy="31" r="2.700" /><circle cx="47" cy="31" r="2.700" /><circle cx="60" cy="31" r="2.700" /></g>
       <path d="M24 38h26" stroke={ink} strokeWidth="1.800" strokeLinecap="round" />
     </g>
   ),
@@ -118,10 +118,10 @@ const art: Record<InstrumentId, ReactElement> = {
       <path d="M10 17v41M54 17v41M5 59l5-7 5 7M49 59l5-7 5 7" stroke={ink} strokeWidth="1.800" fill="none" strokeLinecap="round" />
       <ellipse cx="10.500" cy="16.500" rx="9.500" ry="2.600" fill={l} transform="rotate(-10 10.500 16.500)" /><ellipse cx="53.500" cy="16.500" rx="9.500" ry="2.600" fill={l} transform="rotate(10 53.500 16.500)" />
       <circle cx="10.500" cy="15" r="1.600" fill={d} /><circle cx="53.500" cy="15" r="1.600" fill={d} />
-      <g transform="rotate(8 23 25)"><rect x="15" y="18" width="15" height="14" rx="2.500" fill={c} /><rect x="14" y="17" width="17" height="4" rx="2" fill="#fff" stroke={d} strokeWidth="1.300" /></g>
-      <g transform="rotate(-8 41 25)"><rect x="34" y="18" width="15" height="14" rx="2.500" fill={c} /><rect x="33" y="17" width="17" height="4" rx="2" fill="#fff" stroke={d} strokeWidth="1.300" /></g>
+      <g transform="rotate(8 23 25)"><rect x="15" y="18" width="15" height="14" rx="2.500" fill={c} /><rect x="14" y="17" width="17" height="4" rx="2" fill="var(--color-background)" stroke={d} strokeWidth="1.300" /></g>
+      <g transform="rotate(-8 41 25)"><rect x="34" y="18" width="15" height="14" rx="2.500" fill={c} /><rect x="33" y="17" width="17" height="4" rx="2" fill="var(--color-background)" stroke={d} strokeWidth="1.300" /></g>
       <path d="m19 55-4 5M45 55l4 5" stroke={ink} strokeWidth="2.400" strokeLinecap="round" />
-      <circle cx="32" cy="44" r="16" fill={d} /><circle cx="32" cy="44" r="13.500" fill={c} /><circle cx="32" cy="44" r="11" fill="#fff" /><circle cx="32" cy="44" r="4" fill={l} />
+      <circle cx="32" cy="44" r="16" fill={d} /><circle cx="32" cy="44" r="13.500" fill={c} /><circle cx="32" cy="44" r="11" fill="var(--color-background)" /><circle cx="32" cy="44" r="4" fill={l} />
     </>
   ),
   bongos: (
@@ -129,13 +129,13 @@ const art: Record<InstrumentId, ReactElement> = {
       <rect x="26" y="30" width="12" height="8" fill={ink} />
       <path d="M5 21h27l-4 31a3 3 0 0 1-3 2.500H12A3 3 0 0 1 9 52z" fill={c} /><path d="M35 23h24l-3.500 24a3 3 0 0 1-3 2.500H42a3 3 0 0 1-3-2.500z" fill={d} />
       <path d="M12.500 28 14 48M24.500 28 23 48" stroke={l} strokeWidth="1.600" strokeLinecap="round" /><path d="m42 30 1.300 13M52 30l-1.300 13" stroke={l} strokeWidth="1.600" strokeLinecap="round" />
-      <ellipse cx="18.500" cy="20" rx="14.500" ry="6" fill={ink} /><ellipse cx="18.500" cy="18.500" rx="13" ry="4.800" fill="#fff" />
-      <ellipse cx="47" cy="22" rx="13" ry="5.400" fill={ink} /><ellipse cx="47" cy="20.500" rx="11.500" ry="4.200" fill="#fff" />
+      <ellipse cx="18.500" cy="20" rx="14.500" ry="6" fill={ink} /><ellipse cx="18.500" cy="18.500" rx="13" ry="4.800" fill="var(--color-background)" />
+      <ellipse cx="47" cy="22" rx="13" ry="5.400" fill={ink} /><ellipse cx="47" cy="20.500" rx="11.500" ry="4.200" fill="var(--color-background)" />
     </>
   ),
   maracas: (
     <>
-      <g transform="rotate(-28 20 30)"><rect x="17.500" y="30" width="5" height="30" rx="2.500" fill={ink} /><ellipse cx="20" cy="20" rx="12" ry="14.500" fill={c} /><path d="M8.300 17h23.400M8.600 24h22.800" stroke={l} strokeWidth="2.600" /><path d="m11 20.500 2.500-2 2.500 3.500 3-3.500 3 3.500 3-3.500 3 3" stroke="#fff" strokeWidth="1.300" fill="none" /></g>
+      <g transform="rotate(-28 20 30)"><rect x="17.500" y="30" width="5" height="30" rx="2.500" fill={ink} /><ellipse cx="20" cy="20" rx="12" ry="14.500" fill={c} /><path d="M8.300 17h23.400M8.600 24h22.800" stroke={l} strokeWidth="2.600" /><path d="m11 20.500 2.500-2 2.500 3.500 3-3.500 3 3.500 3-3.500 3 3" stroke="var(--color-background)" strokeWidth="1.300" fill="none" /></g>
       <g transform="rotate(24 46 34)"><rect x="43.500" y="34" width="5" height="26" rx="2.500" fill={ink} /><ellipse cx="46" cy="26" rx="10.500" ry="13" fill={d} /><path d="M36 23h20M36 29.500h20" stroke={l} strokeWidth="2.400" /></g>
     </>
   ),
@@ -151,13 +151,13 @@ export function Illustration({ id, size = 40, color, className }: { id: Instrume
 
 /* ---------- Drum pieces, one per row of a drum grid ---------- */
 
-const pad = (fill: string) => <><path d="M7 15v11c0 4 6 7 13 7s13-3 13-7V15z" fill={fill} /><ellipse cx="20" cy="15" rx="13" ry="6" fill="#fff" stroke={d} strokeWidth="2" /></>
+const pad = (fill: string) => <><path d="M7 15v11c0 4 6 7 13 7s13-3 13-7V15z" fill={fill} /><ellipse cx="20" cy="15" rx="13" ry="6" fill="var(--color-background)" stroke={d} strokeWidth="2" /></>
 const cymbal = (y: number, tilt = 0) => <g transform={`rotate(${tilt} 20 ${y})`}><ellipse cx="20" cy={y} rx="16" ry="4" fill={c} /><path d={`M15 ${y - 2.500}q5-5 10 0z`} fill={d} /></g>
 const stand = <path d="M20 12v22M13 37l7-6 7 6" stroke={ink} strokeWidth="2" fill="none" strokeLinecap="round" />
 
 const pieces: Record<string, ReactElement> = {
-  Kick: <><path d="m9 32-3 5M31 32l3 5" stroke={ink} strokeWidth="2.400" strokeLinecap="round" /><circle cx="20" cy="20" r="16" fill={d} /><circle cx="20" cy="20" r="12.500" fill="#fff" /><circle cx="20" cy="20" r="5" fill={c} /></>,
-  Snare: <><path d="M7 14v12c0 4 6 7 13 7s13-3 13-7V14z" fill={c} /><path d="M12 21v9M20 22v10M28 21v9" stroke="#fff" strokeWidth="1.600" strokeLinecap="round" /><ellipse cx="20" cy="14" rx="13" ry="6" fill="#fff" stroke={d} strokeWidth="2" /></>,
+  Kick: <><path d="m9 32-3 5M31 32l3 5" stroke={ink} strokeWidth="2.400" strokeLinecap="round" /><circle cx="20" cy="20" r="16" fill={d} /><circle cx="20" cy="20" r="12.500" fill="var(--color-background)" /><circle cx="20" cy="20" r="5" fill={c} /></>,
+  Snare: <><path d="M7 14v12c0 4 6 7 13 7s13-3 13-7V14z" fill={c} /><path d="M12 21v9M20 22v10M28 21v9" stroke="var(--color-background)" strokeWidth="1.600" strokeLinecap="round" /><ellipse cx="20" cy="14" rx="13" ry="6" fill="var(--color-background)" stroke={d} strokeWidth="2" /></>,
   Clap: <><g transform="rotate(-18 14 24)"><rect x="8" y="14" width="13" height="19" rx="6" fill={d} /><path d="M10.500 17V8M14.500 16V6M18.500 17V8" stroke={d} strokeWidth="3.600" strokeLinecap="round" /></g><g transform="rotate(16 26 24)"><rect x="19" y="15" width="13" height="19" rx="6" fill={c} /><path d="M21.500 18V9M25.500 17V7M29.500 18V9" stroke={c} strokeWidth="3.600" strokeLinecap="round" /></g></>,
   Tom: pad(d),
   Hat: <>{stand}{cymbal(16)}{cymbal(12.500)}</>,

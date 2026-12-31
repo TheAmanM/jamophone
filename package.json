@@ -9,8 +9,10 @@
     "build": "npm run typecheck && vite build",
     "preview": "vite preview",
     "lint": "oxlint --type-aware --deny-warnings --report-unused-disable-directives-severity=error src vite.config.ts",
-    "prebuild": "npm run lint",
-    "typecheck": "tsc --noEmit && tsc -p tsconfig.tests.json"
+    "prebuild": "npm run lint && npm run colors:check",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.tests.json",
+    "migrate:tailwind": "node scripts/tailwind/cli.mjs",
+    "colors:check": "node scripts/color-inventory.mjs && node scripts/tailwind/check-colors.mjs"
   },
   "dependencies": {
     "@fontsource-variable/fredoka": "^6.0.1",
@@ -20,13 +22,24 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@babel/parser": "8.1.9",
+    "@csstools/selector-specificity": "6.0.1",
     "@playwright/test": "1.66.1",
+    "@tailwindcss/vite": "4.3.5",
     "@types/node": "^24.19.5",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.4.0",
+    "color-name": "2.1.1",
+    "css-select": "7.0.0",
+    "domhandler": "6.0.1",
     "oxlint": "^1.100.0",
     "oxlint-tsgolint": "^7.1.2000",
+    "pngjs": "7.0.0",
+    "postcss": "8.5.35",
+    "postcss-selector-parser": "7.2.1",
+    "prettier": "3.10.3",
+    "tailwindcss": "4.3.5",
     "typescript": "^7.1.2",
     "vite": "^8.4.6"
   }

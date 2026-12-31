@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { ArrowDown, ArrowUp, Ellipsis, Eraser, GripVertical, Headphones, PencilLine, Plus, Redo2, SlidersHorizontal, Trash2, Undo2, Volume2, VolumeX } from 'lucide-react'
 import { useApp } from '../../app-state'
-import { STEPS_PER_BAR, stepOf, type InstrumentId, type Layer } from '../../model'
+import { COLORS, STEPS_PER_BAR, stepOf, type InstrumentId, type Layer } from '../../model'
 import { removeCells, toRuns } from '../../notes'
 import { keysFor, readable } from '../../shortcuts'
 import { Illustration } from '../../components/Illustration'
@@ -16,7 +16,7 @@ const ADD_MIN = 164
 
 /** A little band huddled together: [instrument, color, size, tilt]. Drums sit up front in the middle. */
 const BAND: [InstrumentId, string, number, number][] = [
-  ['maracas', '#ffcf25', 0.62, -8], ['guitar', '#ff9322', 1, -14], ['drums', '#ff5261', 1.12, 0], ['trumpet', '#9162fa', 0.8, -6], ['bongos', '#15c784', 0.62, 4],
+  ['maracas', COLORS[5].hex, 0.62, -8], ['guitar', COLORS[1].hex, 1, -14], ['drums', COLORS[4].hex, 1.12, 0], ['trumpet', COLORS[3].hex, 0.8, -6], ['bongos', COLORS[2].hex, 0.62, 4],
 ]
 const Band = ({ size }: { size: number }) => (
   <span className="band-art" aria-hidden="true">{BAND.map(([id, color, scale, tilt]) => <span key={id} style={{ rotate: `${tilt}deg` }}><Illustration id={id} color={color} size={Math.round(size * scale)} /></span>)}</span>
