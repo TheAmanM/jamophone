@@ -1,87 +1,83 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Plus } from 'lucide-react'
 import { useApp } from './app-state'
-import { COLORS, type InstrumentId } from './model'
 import { EXAMPLE } from './sample'
 import { Illustration } from './Illustration'
 import { Mark, OpenFileButton, Pattern } from './ui'
+import { compose, keyOf, noteLook, rowColor, stageFor, toRuns, type Layout } from './welcome-art'
 
-const SIZE = 60
-/* The opening picture. Each row is one layer. Letters are instruments standing on the note below them. */
-const ART = [
-  '..##.....###....##......##....##.',
-  '####...##.....#....###......#...#',
-  '..............P..............##..',
-  '.###...##....###..#.....M..#.....',
-  '......#.##..............##.......',
-  '.D........................B..###.',
-  '###..#..................####..#..',
-  '..##...##...............#..#...##',
-  '#...##.....................#.##..',
-  '..#..##.................##......#',
-  '##....#.....................##...',
-  '.....##.#...................#..##',
-  '...#...##...............##.......',
-  '.####....#........G....#...###.#.',
-  '...T..##...##....###...T..#......',
-  '..###....##.....##...####.....##.',
-  '#.....#......#.....##......###..#',
-]
-const WHO: Record<string, InstrumentId> = { P: 'piano', M: 'marimba', D: 'drums', B: 'bells', G: 'guitar', T: 'trumpet' }
-const color = (row: number) => COLORS[[0, 3, 0, 2, 5, 1, 4, 0, 5, 2, 1, 4, 3, 4, 1, 0, 2][row]].hex
-const COLS = ART[0].length
+const SWEEP = 2300
 
 export function Welcome() {
   const { projects, openExample, newProject, go } = useApp()
-  const [cells, setCells] = useState(() => new Set(ART.flatMap((line, r) => [...line].flatMap((ch, c) => (ch === '#' ? [r * 100 + c] : [])))))
+  const [layout, setLayout] = useState<Layout | null>(null)
+  /* Cells the visitor filled or cleared, on top of the opening picture. */
+  const [drawn, setDrawn] = useState(() => new Map<number, boolean>())
   const stroke = useRef<boolean | null>(null)
   const grid = useRef<HTMLDivElement>(null)
+  const words = useRef<HTMLDivElement>(null)
   const example = projects.find((p) => p.id === EXAMPLE.id) ?? EXAMPLE
 
-  const runs = useMemo(() => {
-    const out: { r: number; c: number; len: number }[] = []
-    let prev = -9
-    for (const k of [...cells].sort((a, b) => a - b)) {
-      if (k === prev + 1) out[out.length - 1].len++
-      else out.push({ r: Math.floor(k / 100), c: k % 100, len: 1 })
-      prev = k
+  useLayoutEffect(() => {
+    const measure = () => {
+      const box = getComputedStyle(words.current!)
+      setLayout({
+        width: grid.current!.clientWidth, height: grid.current!.clientHeight,
+        textWidth: words.current!.clientWidth - 2 * parseFloat(box.paddingLeft), textHeight: words.current!.clientHeight - 2 * parseFloat(box.paddingTop),
+      })
     }
+    measure()
+    const watch = new ResizeObserver(measure)
+    watch.observe(grid.current!)
+    watch.observe(words.current!)
+    return () => watch.disconnect()
+  }, [])
+
+  const art = useMemo(() => layout && compose(layout), [layout])
+  const cells = useMemo(() => {
+    const out = new Set(art?.cells)
+    for (const [k, on] of drawn) if (on) out.add(k); else out.delete(k)
     return out
-  }, [cells])
+  }, [art, drawn])
+  const runs = useMemo(() => toRuns(cells), [cells])
+
+  const size = stageFor(layout ?? { width: 0, height: 0 }).cell
+  const midX = Math.round((layout?.width ?? 0) / 2), midY = Math.round((layout?.height ?? 0) / 2)
 
   /* One pass of the playhead when the page opens: notes light up and instruments hop as it goes by. */
+  const ready = layout !== null
   useEffect(() => {
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    grid.current!.querySelectorAll<HTMLElement>('[data-c]').forEach((el) => {
+    if (!ready || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const { left, width } = grid.current!.getBoundingClientRect()
+    grid.current!.querySelectorAll<HTMLElement>('i, .player').forEach((el) => {
       const hop = el.classList.contains('player')
+      const at = Math.max(0, (el.getBoundingClientRect().left - left) / width)
       el.animate(hop ? [{ transform: 'none' }, { transform: 'translateY(-14px) rotate(-4deg)' }, { transform: 'none' }] : [{ transform: 'none' }, { transform: 'translateY(-6px)' }, { transform: 'none' }],
-        { duration: 420, delay: 300 + Number(el.dataset.c) * 70, easing: 'ease-out' })
+        { duration: 420, delay: 300 + at * SWEEP, easing: 'ease-out' })
     })
-  }, [])
+  }, [ready])
 
   const paint = (e: React.PointerEvent) => {
     const b = grid.current!.getBoundingClientRect()
-    const c = Math.floor((e.clientX - b.left) / SIZE), r = Math.floor((e.clientY - b.top) / SIZE)
-    if (c < 0 || r < 0 || c >= COLS || r >= ART.length) return
-    const k = r * 100 + c
-    stroke.current ??= !cells.has(k)
-    setCells((s) => { const n = new Set(s); if (stroke.current) n.add(k); else n.delete(k); return n })
+    if (e.clientX < b.left || e.clientX >= b.right || e.clientY < b.top || e.clientY >= b.bottom) return
+    const k = keyOf(Math.floor((e.clientY - b.top - midY) / size), Math.floor((e.clientX - b.left - midX) / size))
+    const on = (stroke.current ??= !cells.has(k))
+    setDrawn((m) => new Map(m).set(k, on))
   }
 
   return (
     <main className="welcome">
-      <div ref={grid} className="welcome-grid" aria-hidden="true" style={{ width: COLS * SIZE, height: ART.length * SIZE }}
+      <div ref={grid} className="welcome-grid" aria-hidden="true" style={{ backgroundSize: `${size}px ${size}px`, backgroundPosition: `${midX % size}px ${midY % size}px` }}
         onPointerDown={(e) => { if (e.button) return; e.currentTarget.setPointerCapture(e.pointerId); paint(e) }}
         onPointerMove={(e) => { if (stroke.current !== null) paint(e) }}
         onPointerUp={() => { stroke.current = null }} onPointerCancel={() => { stroke.current = null }}>
-        {runs.map((n) => <i key={`${n.r}:${n.c}`} data-c={n.c} style={{ background: color(n.r), left: n.c * SIZE + 3, top: n.r * SIZE + 3, width: n.len * SIZE - 6, height: SIZE - 6 }} />)}
-        {ART.flatMap((line, r) => [...line].flatMap((ch, c) => (WHO[ch] ? [
-          <span key={`${r}${c}`} className="player" data-c={c} style={{ left: c * SIZE - 2, top: r * SIZE + 1 }}><Illustration id={WHO[ch]} size={64} color={color(r + 1)} /></span>,
-        ] : [])))}
+        {layout && <span className="welcome-clear" style={{ width: layout.textWidth, height: layout.textHeight }} />}
+        {layout && runs.map((n) => <i key={`${n.r}:${n.c}`} style={{ ...noteLook(n, layout), left: midX + n.c * size + 3, top: midY + n.r * size + 3, width: n.len * size - 6, height: size - 6 }} />)}
+        {art?.players.map((p) => <span key={`${p.r}:${p.c}`} className="player" style={{ left: midX + p.c * size - 2, top: midY + p.r * size + 1 }}><Illustration id={p.id} size={size + 4} color={rowColor(p.on.r)} /></span>)}
         <b className="welcome-playhead" />
       </div>
 
-      <div className="welcome-center">
+      <div ref={words} className="welcome-center">
         <h1><Mark size={92} />Music Lab</h1>
         <p>Draw notes on a grid, stack up instruments, and loop it.</p>
           <button type="button" className="example" onClick={openExample}>
