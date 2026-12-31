@@ -160,15 +160,9 @@ function Tile({ p, open }: { p: Project; open: () => void }) {
       </button>
       <div className="flex items-center gap-2 pt-2.5 pl-0.5">
         <div className="min-w-0 flex-1">
-          <h2 className="m-0 min-w-0 truncate text-lg font-semibold">{p.name}</h2>
+          <h2 className="m-0 min-w-0 wrap-anywhere text-lg font-semibold">{p.name}</h2>
           <p className="m-0 min-w-0 text-xs text-muted-foreground">{edited(p.editedAt)}</p>
         </div>
-        <span className="flex gap-1.5">
-          {p.layers.slice(0, 5).map((l) => (
-            <Illustration key={l.id} id={l.instrument} size={24} color={l.color} />
-          ))}
-          {p.layers.length > 5 && <small className="text-muted-foreground">+{p.layers.length - 5}</small>}
-        </span>
         <Menu
           label={`Options for ${p.name}`}
           items={[
