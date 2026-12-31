@@ -19,6 +19,20 @@ const Band = ({ size }: { size: number }) => (
   <span className="band-art" aria-hidden="true">{BAND.map(([id, color, scale, tilt]) => <span key={id} style={{ rotate: `${tilt}deg` }}><Illustration id={id} color={color} size={Math.round(size * scale)} /></span>)}</span>
 )
 
+function AddInstrument({ width, empty, roomy }: { width: number; empty: boolean; roomy: boolean }) {
+  const { openDialog } = useApp()
+  return (
+    <div className={`add-section${empty ? ' blank' : roomy ? ' roomy' : ''}`} style={{ width, minHeight: ADD_MIN }}>
+      <Band size={empty ? 120 : roomy ? 132 : 82} />
+      {empty && <>
+        <h2>Choose your first instrument</h2>
+        <p>Then open its layer to draw notes on the grid.</p>
+      </>}
+      <button type="button" className="btn primary big" onClick={() => openDialog('add-instrument')}><Plus size={18} aria-hidden />Add instrument</button>
+    </div>
+  )
+}
+
 export function Arrangement({ width, height, view, onZoom, transport, live, activeId, setActiveId, openLayer, moving }: {
   width: number; height: number; view: ViewState; onZoom: () => void; transport: Transport; live: boolean
   activeId?: string; setActiveId: (id: string) => void; openLayer: (id: string) => void; moving: RefObject<unknown>
@@ -145,21 +159,7 @@ export function Arrangement({ width, height, view, onZoom, transport, live, acti
             ))}
             {layers.length > 0 && <Playhead transport={transport} stepW={stepW} />}
           </div>
-          {layers.length ? (
-            <div className={`add-section${roomy ? ' roomy' : ''}`} style={{ width, minHeight: ADD_MIN }}>
-              <button type="button" onClick={() => openDialog('add-instrument')}>
-                <Band size={roomy ? 132 : 82} />
-
-                <span className="btn primary big"><Plus size={18} aria-hidden />Add instrument</span>
-              </button>
-            </div>
-          ) : (
-            <div className="blank" style={{ width, minHeight: height - RULER }}>
-              <Band size={120} />
-              <h2>Who’s playing?</h2><p>Add an instrument to get a grid you can draw on.</p>
-              <button type="button" className="btn primary big" onClick={() => openDialog('add-instrument')}><Plus size={18} aria-hidden />Add instrument</button>
-            </div>
-          )}
+          <AddInstrument width={width} empty={!layers.length} roomy={roomy} />
         </div>
       </div>
       <footer className="bottombar">

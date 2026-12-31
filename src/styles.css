@@ -182,19 +182,14 @@ kbd { display: inline-block; min-width: 25px; padding: 2px 7px; border-radius: 5
 
 .filled { display: flex; flex-direction: column; min-height: 100%; }
 .filled > :is(.timeline, .stack) { flex: none; }
-.add-section { position: sticky; left: 0; flex: 1 0 auto; display: grid; padding: 8px; }
-.add-section button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; border-radius: 14px; transition: background .15s; }
-.add-section button:hover { background: var(--soft); }
-.add-section button:hover .btn { background: #343c57; }
-.add-section.roomy button { gap: 24px; }
+.add-section { position: sticky; left: 0; flex: 1 0 auto; display: grid; justify-items: center; align-content: center; gap: 12px; padding: 8px; text-align: center; }
+.add-section.roomy { gap: 24px; }
 .band-art { display: flex; align-items: flex-end; justify-content: center; }
-.band-art > span { transform-origin: 50% 100%; margin: 0 -5px; transition: translate .22s ease-out; }
+.band-art > span { transform-origin: 50% 100%; margin: 0 -5px; }
 .band-art > :nth-child(2) { margin-right: -20px; }
 .band-art > :nth-child(3) { z-index: 1; }
 .band-art svg { display: block; }
-.add-section button:hover .band-art > span { translate: 0 -5px; }
-.add-section button:hover .band-art > :nth-child(even) { translate: 0 -2px; }
-.blank { position: sticky; left: 0; display: grid; justify-items: center; align-content: center; gap: 8px; text-align: center; }
+.blank { gap: 8px; }
 .blank .band-art { margin-bottom: 18px; }
 .blank h2, .empty h2 { font-size: 28px; } .blank p { color: var(--ink-2); margin-bottom: 12px; }
 .bottombar { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex: none; height: 48px; padding: 0 12px 0 18px; border-top: 1px solid var(--line); color: var(--ink-2); }

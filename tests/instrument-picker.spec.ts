@@ -1,5 +1,17 @@
 import { expect } from '@playwright/test'
-import { button, createSong, test } from './workflow/editor'
+import { addLayer, button, createSong, test } from './workflow/editor'
+
+test('only the dedicated button opens the picker below the layers', async ({ page }) => {
+  await createSong(page)
+  await addLayer(page, 'Piano')
+  const section = page.locator('.add-section')
+  await section.click({ position: { x: 24, y: 24 } })
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await section.locator('.band-art').click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await button(page, 'Add instrument').click()
+  await expect(page.getByRole('dialog', { name: 'Add instrument' })).toBeVisible()
+})
 
 test('instrument filters preserve popularity order and match illustration colors', async ({ page }) => {
   await createSong(page)
