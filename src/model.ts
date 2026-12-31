@@ -1,6 +1,6 @@
 /** Sixteenth notes are the smallest cell. Four per beat, sixteen per bar. */
 export const STEPS_PER_BAR = 16
-export const MAX_BARS = 8
+export const MAX_BARS = 16
 
 /** One color per layer. The first six are the brand colors. */
 export const COLORS = [

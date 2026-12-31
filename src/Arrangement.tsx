@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { ArrowDown, ArrowUp, Ellipsis, Eraser, GripVertical, Headphones, PencilLine, Plus, Redo2, SlidersHorizontal, Trash2, Undo2, Volume2, VolumeX } from 'lucide-react'
 import { useApp } from './app-state'
-import { STEPS_PER_BAR, type InstrumentId, type Layer } from './model'
-import { toRuns } from './notes'
+import { STEPS_PER_BAR, stepOf, type InstrumentId, type Layer } from './model'
+import { removeCells, toRuns } from './notes'
 import { Illustration } from './Illustration'
 import { IconButton, Menu, Pattern, Range, vars } from './ui'
 import { ZoomControl } from './ZoomControl'
@@ -183,6 +183,10 @@ function Row({ layer, index, count, bars, gridW, rowH, active, silent, dragging,
   const patch = (x: Partial<Layer>) => patchLayer(layer.id, x)
   const steps = bars * STEPS_PER_BAR
   const n = useMemo(() => toRuns(layer, steps).length, [layer, steps])
+  const clearNotes = () => {
+    checkpoint()
+    patch(removeCells(layer, new Set([...layer.cells].filter((c) => stepOf(c) < steps))))
+  }
   const lines = useMemo(() => {
     let bar = '', beat = ''
     for (let s = 0; s <= steps; s += 4) { const seg = `M${Math.round((s * gridW) / steps) + 0.5} 0V${rowH}`; if (s % 16) beat += seg; else bar += seg }
@@ -204,7 +208,7 @@ function Row({ layer, index, count, bars, gridW, rowH, active, silent, dragging,
             { label: 'Sound settings', icon: SlidersHorizontal, onSelect: () => openDialog('sound', layer.id) },
             { label: 'Move up', icon: ArrowUp, disabled: index === 0, onSelect: () => onMove(index - 1) },
             { label: 'Move down', icon: ArrowDown, disabled: index === count - 1, onSelect: () => onMove(index + 1) },
-            { label: 'Clear notes', icon: Eraser, disabled: !layer.cells.size, onSelect: () => { checkpoint(); patch({ cells: new Set(), retriggers: new Set() }) } },
+            { label: 'Clear notes', icon: Eraser, disabled: !n, onSelect: clearNotes },
             'line',
             { label: 'Remove layer', icon: Trash2, danger: true, onSelect: onRemove },
           ]}><Ellipsis size={16} aria-hidden /></Menu>
