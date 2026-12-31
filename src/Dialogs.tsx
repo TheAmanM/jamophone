@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
-import { Check, FileMusic, Music, Package, Volume2 } from 'lucide-react'
+import { Check } from 'lucide-react'
 import { useApp } from './app-state'
 import { COLORS, INSTRUMENTS, instrumentOf, makeLayer, nextColor, type Family, type InstrumentId, type Layer, type Project, type Sound } from './model'
 import { Illustration } from './Illustration'
 import { Dialog, Range, Segmented, Switch, vars } from './ui'
-import { downloadProject } from './project-file'
+import { ExportDialog } from './ExportDialog'
 
 export function Dialogs() {
   const { route, go, projects, project, closeDialog } = useApp()
@@ -16,7 +16,7 @@ export function Dialogs() {
     : open === 'shortcuts' ? <Shortcuts onClose={closeDialog} />
     : open === 'add-instrument' && inEditor ? <AddInstrument onClose={closeDialog} />
     : open === 'sound' && layer ? <SoundSettings layer={layer} onClose={closeDialog} />
-    : open === 'export' && target ? <Export p={target} onClose={closeDialog} />
+    : open === 'export' && target ? <ExportDialog key={target.id} project={target} onClose={closeDialog} />
     : open === 'rename' && target ? <Rename key={target.id} p={target} onClose={closeDialog} />
     : open === 'delete' && target ? <Delete p={target} onClose={closeDialog} />
     : null
@@ -104,40 +104,6 @@ function SoundSettings({ layer, onClose }: Close & { layer: Layer }) {
           return <div key={k.key}><span>{k.label}</span><Range label={k.label} min={k.min} value={v} text={k.text(v)} onChange={(n) => set({ [k.key]: n })} /><output>{k.text(v)}</output></div>
         })}
       </div>
-    </Dialog>
-  )
-}
-
-const FORMATS = [
-  { id: 'WAV', about: 'Best quality audio', icon: Volume2 },
-  { id: 'MP3', about: 'Small, easy to share', icon: Music },
-  { id: 'MIDI', about: 'Notes for other music apps', icon: FileMusic },
-  { id: 'Project', about: 'Open it again in Music Lab', icon: Package },
-]
-
-function Export({ p, onClose }: Close & { p: Project }) {
-  const [error, setError] = useState('')
-  function download() {
-    try {
-      downloadProject(p)
-      onClose()
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Couldn’t download the project. Try again.')
-    }
-  }
-  return (
-    <Dialog title={`Export ${p.name}`} onClose={onClose}
-      footer={<button type="button" className="btn primary" onClick={download}>Download project</button>}>
-      <fieldset className="formats"><legend className="sr-only">File format</legend>
-        {FORMATS.map((f) => (
-          <label key={f.id} className={f.id === 'Project' ? undefined : 'unready-set'}>
-            <input type="radio" name="format" disabled={f.id !== 'Project'} defaultChecked={f.id === 'Project'} />
-            <f.icon size={20} aria-hidden /><span><strong>{f.id}</strong><small>{f.about}</small></span>
-          </label>
-        ))}
-      </fieldset>
-      <p className="notice">Choose “Open a file” in Music Lab to edit a separate copy of this project.</p>
-      {error && <p role="alert">{error}</p>}
     </Dialog>
   )
 }

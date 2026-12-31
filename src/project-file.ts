@@ -42,9 +42,13 @@ export function downloadProject(project: Project) {
   checkLayers(project.layers.length)
   const file = new Blob([JSON.stringify(encodeProject(project))], { type: 'application/json' })
   checkSize(file.size)
+  downloadFile(project, file, 'musiclab.json')
+}
+
+export function downloadFile(project: Project, file: Blob, extension: 'musiclab.json' | 'wav') {
   const link = document.createElement('a')
   const name = project.name.replace(/[\\/:*?"<>|]/g, '-')
-  link.download = `${name}.musiclab.json`
+  link.download = `${name}.${extension}`
   link.href = URL.createObjectURL(file)
   link.click()
   // Let the browser start the download before releasing the backing blob.
