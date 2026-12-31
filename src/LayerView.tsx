@@ -105,7 +105,7 @@ export function LayerView({ layer, width, height, view, onZoom, transport, jam, 
 
   const choose = (tool: Tool) => setDesk({ tool })
   useKeys(live, (k, e) => {
-    if (open && !e.shiftKey && plays(layer, e.code)) return
+    if (!e.shiftKey && plays(layer, e.code)) return
     return ({
       d: () => choose('draw'), v: () => choose('select'), e: () => choose('erase'),
       g: () => setDesk({ ghosts: !ghosts }), l: () => setDesk({ scope: scope === 'all' ? 'layer' : 'all' }),
@@ -117,7 +117,7 @@ export function LayerView({ layer, width, height, view, onZoom, transport, jam, 
   return (
     <>
       <div className="toolbar">
-        <div className="toolset" role="group" aria-label="Tools">{TOOLS.map((t) => <IconButton key={t.id} icon={t.icon} label={t.label} keys={shortcut(layer, open, t.keys)} pressed={tool === t.id} onClick={() => choose(t.id)} />)}</div>
+        <div className="toolset" role="group" aria-label="Tools">{TOOLS.map((t) => <IconButton key={t.id} icon={t.icon} label={t.label} keys={shortcut(layer, t.keys)} pressed={tool === t.id} onClick={() => choose(t.id)} />)}</div>
         <div className="snap"><span>Note size</span><Segmented label="Note size" value={snap} onChange={(n) => setDesk({ snap: n })} options={[{ value: 4, label: '1/4' }, { value: 2, label: '1/8' }, { value: 1, label: '1/16' }]} /></div>
         <div className="toolset">
           <IconButton icon={Undo2} label="Undo" keys="Ctrl+Z" disabled={!canUndo} onClick={undo} />
@@ -131,7 +131,7 @@ export function LayerView({ layer, width, height, view, onZoom, transport, jam, 
           ))}</div>
         </div>
         <div className="zoom">
-          <button type="button" className="ghost-btn" aria-pressed={ghosts && !drum} disabled={drum} data-tip={drum ? 'Drums have no pitches to compare' : `Show other layers in gray  ${shortcut(layer, open, 'G')}`} onClick={() => setDesk({ ghosts: !ghosts })}><Ghost size={16} aria-hidden /><span>Ghost notes</span></button>
+          <button type="button" className="ghost-btn" aria-pressed={ghosts && !drum} disabled={drum} data-tip={drum ? 'Drums have no pitches to compare' : `Show other layers in gray  ${shortcut(layer, 'G')}`} onClick={() => setDesk({ ghosts: !ghosts })}><Ghost size={16} aria-hidden /><span>Ghost notes</span></button>
           <ZoomControl zoom={view.zoom} setZoom={setZoom} />
         </div>
       </div>

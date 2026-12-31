@@ -26,7 +26,7 @@ export function Editor() {
 
   const current = layers.find((l) => l.id === route.layer)
   const transport = useTransport(project, toast, app.settings, current?.id, desk.scope)
-  const jam = useJam(transport, current?.id, bpm, app.settings.countIn, toast)
+  const jam = useJam(transport, current, desk.snap)
   const [activeId, setActiveId] = useState(route.layer ?? layers[0]?.id)
   const active = layers.find((l) => l.id === activeId) ?? layers[0]
   const count = useRef(layers.length)
@@ -198,7 +198,7 @@ export function Editor() {
         <div className="topbar-end">
           {current && <>
             <IconButton icon={current.mute ? VolumeX : Volume2} label={`Mute ${current.name}`} keys="M" pressed={current.mute} onClick={() => patchLayer(current.id, { mute: !current.mute })} />
-            <IconButton icon={Headphones} label={`Solo ${current.name}`} keys={shortcut(current, app.settings.deck, 'S')} pressed={current.solo} onClick={() => patchLayer(current.id, { solo: !current.solo })} />
+            <IconButton icon={Headphones} label={`Solo ${current.name}`} keys={shortcut(current, 'S')} pressed={current.solo} onClick={() => patchLayer(current.id, { solo: !current.solo })} />
           </>}
           <IconButton icon={Keyboard} label="Shortcuts" keys="?" onClick={() => openDialog('shortcuts')} />
           <IconButton icon={Settings} label="Settings" onClick={() => openDialog('settings')} />

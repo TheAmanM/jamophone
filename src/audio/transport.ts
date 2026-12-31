@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect, useMemo, useState } from 'react'
-import { STEPS_PER_BAR, type Project } from '../model'
+import { isDrum, STEPS_PER_BAR, type Project } from '../model'
 import { routeOutput } from './output'
 import { useApp, type Settings } from '../app-state'
-import { musicalEvents } from '../notes'
+import { musicalEvents, type MusicalEvent } from '../notes'
 import { Mixer } from './mixer'
 import type { Voice } from './voice'
 import { Scheduler, START_LEAD } from './scheduler'
@@ -25,6 +25,35 @@ function createTransport(project: Project, monitor: Monitor, setPlaying: (playin
   let scheduler: Scheduler | undefined
   let pending: number | undefined
   let playing = false
+  let starting = false
+  const stops = new Set<() => void>()
+  const onStop = (fn: () => void) => { stops.add(fn); return () => { stops.delete(fn) } }
+  const finish = () => stops.forEach(fn => fn())
+  const overdub = (event?: MusicalEvent, eligible?: number) => scheduler?.overdub(event, eligible)
+  const clock = () => playing && scheduler && !held.current
+    ? { step: scheduler.elapsed, beats: scheduler.beatsLeft, running: true }
+    : { step: pos.current, beats: 0, running: false }
+
+  // A key can come up before resume() resolves. Give quick taps a short
+  // audible attack, but discard pending voices when leaving the layer.
+  function strike(layerId: string, pitch: number) {
+    let released = false, cancelled = false
+    let voice: Voice | undefined
+    let when = 0
+    const release = () => {
+      released = true
+      if (context && voice && !voice.ended) voice.endAt?.(Math.max(when + .04, context.currentTime), mixer!.sound(layerId)?.release ?? 0)
+    }
+    void activate(() => {
+      const layer = project.layers.find(l => l.id === layerId)
+      if (cancelled || !layer || monitor.layerId !== layerId) return
+      when = context!.currentTime
+      const timing = { layerId, start: 0, duration: 1 }
+      voice = mixer!.play(isDrum(layer) ? { ...timing, kind: 'hit', hit: pitch } : { ...timing, kind: 'note', pitch }, when, when + 3600)
+      if (released) release()
+    })
+    return { release, cancel() { cancelled = true; if (voice && !voice.ended) voice.cancel() } }
+  }
   let firstStrike = false
 
   function subscribe(fn: Listener) {
@@ -59,12 +88,14 @@ function createTransport(project: Project, monitor: Monitor, setPlaying: (playin
   }
 
   function seek(step: number) {
+    finish()
     emit(Math.max(0, Math.min(project.bars * STEPS_PER_BAR - 0.01, step)))
     restart()
   }
 
   function hold(value: boolean) {
     if (value === held.current) return
+    if (value) finish()
     held.current = value
     if (value) { stopPreview(); scheduler?.stop() }
     else restart()
@@ -121,6 +152,7 @@ function createTransport(project: Project, monitor: Monitor, setPlaying: (playin
   }
 
   function dispose() {
+    starting = false
     window.clearTimeout(pending)
     pending = undefined
     scheduler?.stop()
@@ -140,6 +172,7 @@ function createTransport(project: Project, monitor: Monitor, setPlaying: (playin
   }
 
   function interrupted() {
+    finish()
     tick()
     dispose()
     setPlaying(false)
@@ -148,16 +181,24 @@ function createTransport(project: Project, monitor: Monitor, setPlaying: (playin
 
   function toggle() {
     stopPreview()
-    if (pending !== undefined) return dispose()
+    if (starting) { finish(); return dispose() }
     if (playing) {
       tick()
+      finish()
       scheduler!.stop()
       playing = false
       setPlaying(false)
       return
     }
 
+    start()
+  }
+
+  function start() {
+    if (playing || starting || held.current) return
+    starting = true
     void activate(() => {
+      starting = false
       playing = true
       setPlaying(true)
       restart(monitor.countIn)
@@ -180,7 +221,7 @@ function createTransport(project: Project, monitor: Monitor, setPlaying: (playin
       mixer ??= new Mixer(audio, project.layers, monitor.master, monitor.auditionId)
       scheduler ??= new Scheduler(audio, mixer)
       audio.onstatechange = () => {
-        if ((playing || preview && !preview.ended) && audio.state !== 'running') interrupted()
+        if (audio.state !== 'running') interrupted()
       }
       run()
     } catch {
@@ -188,7 +229,7 @@ function createTransport(project: Project, monitor: Monitor, setPlaying: (playin
     }
   }
 
-  return { controls: { pos, held, subscribe, toggle, seek, hold, onDraw }, update, tick, dispose }
+  return { controls: { overdub, start, onStop, clock, strike, pos, held, subscribe, toggle, seek, hold, onDraw }, update, tick, dispose }
 }
 
 export function useTransport(project: Project, toast: (message: string) => void, { master, preview, metronome, countIn, output }: Settings, layerId: string | undefined, scope: 'layer' | 'all') {

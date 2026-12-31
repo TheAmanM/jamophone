@@ -175,7 +175,7 @@ function Shortcuts({ onClose }: Close) {
       <div className="shortcuts">
         {KEYS.map(([group, list]) => <section key={group}><h3>{group}</h3><dl>{list.map(([what, keys]) => <div key={what}><dt>{what}</dt><dd>{keys.map((k) => <kbd key={k}>{k}</kbd>)}</dd></div>)}</dl></section>)}
       </div>
-      <p className="notice">While the keyboard or pads are open, hold Shift for any shortcut whose letter plays a note. Shift+D draws.</p>
+      <p className="notice">In a layer, letters play even with the keyboard hidden. Hold Shift for any shortcut whose letter plays a note. Shift+D draws.</p>
       <p className="notice">Use the arrows to move the cursor. Press Enter to draw, select or erase with the active tool. Drag either edge of a pitched note to resize it. In Draw mode, Shift-click or press Shift+Enter inside a note to split it. Repeat to join it. In Select mode, click an empty step to place the paste cursor.</p>
     </Dialog>
   )

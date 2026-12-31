@@ -1,4 +1,7 @@
-import { useEffect, useMemo, useSyncExternalStore } from 'react'
+import { useLayoutEffect, useMemo, useRef, useSyncExternalStore } from 'react'
+import { useApp, type AppState } from './app-state'
+import { cell, isDrum, STEPS_PER_BAR, type Layer } from './model'
+import { toRuns } from './notes'
 import type { Transport } from './timeline'
 
 /** One played note. End is null for as long as it is held. */
@@ -33,84 +36,187 @@ export const useJamState = <T,>(jam: Jam, pick: (s: JamState) => T) => useSyncEx
 
 const REST: JamState = { held: new Set(), phase: 'idle', beat: 0, take: [], idea: [] }
 
-/**
- * PLACEHOLDER. It drives the interface truthfully from real input and the real playhead,
- * but makes no sound and never writes to a layer. Replace the body and keep the Jam interface.
- */
-export function useJam(transport: Transport, layerId: string | undefined, bpm: number, countIn: boolean, toast: (text: string) => void): Jam {
-  const store = useMemo(() => {
-    let state = REST, id = 0
-    const listeners = new Set<() => void>()
-    const set = (patch: Partial<JamState>) => { state = { ...state, ...patch }; listeners.forEach((fn) => fn()) }
-    return {
-      state: () => state, set, nextId: () => ++id,
-      subscribe: (fn: () => void) => { listeners.add(fn); return () => { listeners.delete(fn) } },
-    }
-  }, [])
+// Round only at commit. Preserve both sides of a join when overdubbing
+// against an existing note, including notes beyond a shortened loop.
+function aligned({ start, end }: Stroke, steps: number, snap: number, drum: boolean) {
+  const round = (value: number) => Math.round(value / snap) * snap
+  const from = round(start)
+  const duration = drum ? 1 : Math.min(steps, Math.max(snap, round(end ?? start) - from))
+  return { start: from % steps, duration }
+}
 
-  const jam = useMemo((): Jam => {
-    const now = () => performance.now() / 1000
-    const end = (strokes: readonly Stroke[], pitch: number, at: number) => strokes.map((s) => (s.pitch === pitch && s.end === null ? { ...s, end: at } : s))
-    return {
-      subscribe: store.subscribe, state: store.state,
-      press(pitch) {
-        const { held, phase, take, idea } = store.state()
-        if (held.has(pitch)) return
-        const stroke = { id: store.nextId(), pitch, end: null }
-        const last = idea.reduce((t, s) => Math.max(t, s.end ?? Infinity), 0)
-        store.set({
-          held: new Set([...held, pitch]),
-          take: phase === 'recording' ? [...take, { ...stroke, start: transport.pos.current }] : take,
-          idea: phase === 'idle' ? [...(now() - last > 4 ? [] : idea.slice(-47)), { ...stroke, start: now() }] : idea,
-        })
-      },
-      release(pitch) {
-        const { held, take, idea } = store.state()
-        if (!held.has(pitch)) return
-        store.set({ held: new Set([...held].filter((p) => p !== pitch)), take: end(take, pitch, transport.pos.current), idea: end(idea, pitch, now()) })
-      },
-      record() {
-        const { phase, take } = store.state()
-        if (phase !== 'idle') {
-          store.set({ phase: 'idle', take: [] })
-          if (take.length) toast('Recording isn’t connected yet, so no notes were added.')
-          return
-        }
-        store.set({ phase: countIn && !transport.playing ? 'count' : 'recording', beat: 4, take: [] })
-        if (!transport.playing) transport.toggle()
-      },
-      capture() {
-        if (!store.state().idea.length) return
-        store.set({ idea: [] })
-        toast('Capture isn’t connected yet, so no notes were added.')
-      },
-    }
-  }, [store, transport, countIn, toast])
+function commit(app: AppState, layer: Layer, strokes: Stroke[], steps: number, snap: number) {
+  if (!strokes.length) return
+  const cells = new Set(layer.cells), retriggers = new Set(layer.retriggers)
+  const drum = isDrum(layer)
+  const starts = new Set<number>()
+  for (const s of strokes) {
+    const { pitch } = s
+    const { start: from, duration: length } = aligned(s, steps, snap, drum)
+    starts.add(cell(pitch, from))
+    for (let i = 0; i < length; i++) cells.add(cell(pitch, (from + i) % steps))
+  }
+  if (!drum) {
+    for (const run of toRuns(layer, steps + 1)) starts.add(cell(run.pitch, run.start))
+    for (const c of starts) if (cells.has(c - 1)) retriggers.add(c)
+  }
+  if (cells.size === layer.cells.size && retriggers.size === layer.retriggers.size) {
+    app.toast('Those notes are already in the loop.')
+    return
+  }
+  app.checkpoint()
+  app.patchLayer(layer.id, { cells, retriggers })
+}
 
-  useEffect(() => () => store.set(REST), [store, layerId])
+function session(transport: Transport, steps: number, latest: () => { app: AppState; layer?: Layer; snap: number }) {
+  let state = REST, id = 0, anchor = 0, cycle = 0
+  let frame = 0, downbeat = 0
+  const listeners = new Set<() => void>()
+  const voices = new Map<number, { owners: number; sound: ReturnType<Transport['strike']> }>()
+  const set = (patch: Partial<JamState>) => { state = { ...state, ...patch }; listeners.forEach(fn => fn()) }
+  const now = () => performance.now() / 1000
+  const stroke = (pitch: number, start: number): Stroke => ({ id: ++id, pitch, start, end: null })
+  const end = (notes: readonly Stroke[], pitch: number, at: number) =>
+    notes.map(s => s.pitch === pitch && s.end === null ? { ...s, end: at } : s)
 
-  useEffect(() => {
-    if (!transport.playing) return
-    const count = setInterval(() => { if (store.state().phase === 'count') store.set({ beat: Math.max(1, store.state().beat - 1) }) }, 60000 / bpm)
-    let last = transport.pos.current, first = true
-    const off = transport.subscribe((pos) => {
-      if (first) { first = false; return }
-      const { phase, take } = store.state()
-      if (phase === 'count') store.set({ phase: 'recording' })
-      else if (phase === 'recording' && pos < last && take.some((s) => s.end === null)) {
-        store.set({ take: take.flatMap((s) => (s.end === null ? [{ ...s, end: Math.ceil(last) }, { ...s, id: store.nextId(), start: 0 }] : [s])) })
+  function repeat(s: Stroke) {
+    const { layer, snap } = latest()
+    if (!layer) return
+    const timing = { layerId: layer.id, ...aligned(s, steps, snap, isDrum(layer)) }
+    // A strike rounded forward is still live on this pass.
+    const eligible = (cycle + 1) * steps + Math.round(s.start / snap) * snap
+    transport.overdub(isDrum(layer) ? { ...timing, kind: 'hit', hit: s.pitch } : { ...timing, kind: 'note', pitch: s.pitch }, eligible)
+  }
+
+  function sync() {
+    const { step, beats, running } = transport.clock()
+    if (state.phase === 'count' && running) {
+      if (beats) {
+        if (beats !== state.beat) set({ beat: beats })
+      } else {
+        cycle = Math.floor(step / steps)
+        set({ phase: 'recording', take: [...state.held].map(p => stroke(p, downbeat)) })
       }
-      last = pos
-    })
-    return () => { clearInterval(count); off() }
-  }, [store, transport, bpm])
+    }
+    const next = Math.floor(step / steps)
+    if (state.phase === 'recording' && next > cycle) {
+      if (!isDrum(latest().layer!)) set({ take: state.take.flatMap(s => {
+        if (s.end !== null) return [s]
+        const part = { ...s, end: steps }
+        repeat(part)
+        return [part, stroke(s.pitch, 0)]
+      }) })
+      cycle = next
+    }
+    return step % steps
+  }
 
-  /* Pausing also finishes the recording. */
-  const { playing } = transport
-  useEffect(() => {
-    if (!playing) return
-    return () => { if (store.state().phase !== 'idle') jam.record() }
-  }, [playing])
+  function tick() {
+    if (state.phase === 'idle') return
+    sync()
+    frame = requestAnimationFrame(tick)
+  }
 
-  return jam
+  function finish() {
+    if (state.phase === 'idle') return
+    cancelAnimationFrame(frame)
+    const at = sync()
+    const { app, layer, snap } = latest()
+    transport.overdub()
+    if (layer && transport.clock().running) commit(app, layer, state.take.map(s => ({ ...s, end: s.end ?? at })), steps, snap)
+    set({ phase: 'idle', take: [], beat: 0 })
+  }
+
+  function silence() {
+    finish()
+    for (const { sound } of voices.values()) sound.cancel()
+    voices.clear()
+    set({ held: new Set(), idea: state.idea.map(s => ({ ...s, end: s.end ?? now() })) })
+  }
+
+  const jam: Jam = {
+    subscribe(fn) { listeners.add(fn); return () => { listeners.delete(fn) } },
+    state: () => state,
+    press(pitch) {
+      const { layer } = latest()
+      if (!layer) return
+      const voice = voices.get(pitch)
+      if (voice) { voice.owners++; return }
+      const step = sync()
+      const held = new Set([...state.held, pitch])
+      if (state.phase === 'recording') {
+        const note = stroke(pitch, step)
+        set({ held, take: [...state.take, note] })
+        transport.start()
+        if (isDrum(layer)) repeat(note)
+      } else if (state.phase === 'idle') {
+        const time = now()
+        const last = state.idea.reduce((t, s) => Math.max(t, s.end ?? Infinity), -Infinity)
+        const idea = time - last > 4 ? [] : state.idea.slice(-47)
+        if (!idea.length) anchor = step
+        else anchor += (idea[0].start - state.idea[0].start) * latest().app.project.bpm / 15
+        set({ held, idea: [...idea, stroke(pitch, time)] })
+      } else set({ held })
+      if (state.held.has(pitch)) {
+        const sound = transport.strike(layer.id, pitch)
+        if (state.held.has(pitch)) voices.set(pitch, { sound, owners: 1 })
+      }
+    },
+    release(pitch) {
+      const voice = voices.get(pitch)
+      if (!voice || --voice.owners) return
+      voices.delete(pitch)
+      voice.sound.release()
+      const step = sync()
+      const take = end(state.take, pitch, step)
+      const released = take.findLast(s => s.pitch === pitch)
+      if (released) repeat(released)
+      set({ held: new Set(voices.keys()), take, idea: end(state.idea, pitch, now()) })
+    },
+    record() {
+      if (state.phase !== 'idle') return finish()
+      const { step, running, beats } = transport.clock()
+      downbeat = step % steps
+      const count = running ? beats > 0 : latest().app.settings.countIn
+      cycle = Math.floor(step / steps)
+      set({ phase: count ? 'count' : 'recording', beat: beats || 4,
+        take: count ? [] : [...state.held].map(p => stroke(p, step % steps)), idea: [] })
+      frame = requestAnimationFrame(tick)
+      if (count || state.held.size) transport.start()
+    },
+    capture() {
+      const { app, layer, snap } = latest()
+      if (!layer || state.phase !== 'idle' || !state.idea.length) return
+      const from = state.idea[0].start, until = now()
+      const position = (t: number) => anchor + (t - from) * app.project.bpm / 15
+      commit(app, layer, state.idea.map(s => ({ ...s, start: position(s.start), end: position(s.end ?? until) })), steps, snap)
+      set({ idea: [] })
+    },
+  }
+
+  function connect() {
+    const off = transport.onStop(silence)
+    const hide = () => { if (document.hidden) silence() }
+    window.addEventListener('blur', silence)
+    document.addEventListener('visibilitychange', hide)
+    return () => {
+      off()
+      cancelAnimationFrame(frame)
+      window.removeEventListener('blur', silence)
+      document.removeEventListener('visibilitychange', hide)
+      silence()
+    }
+  }
+  return { jam, connect, silence }
+}
+
+export function useJam(transport: Transport, layer: Layer | undefined, snap: number): Jam {
+  const app = useApp()
+  const steps = app.project.bars * STEPS_PER_BAR
+  const current = useRef({ app, layer, snap })
+  const store = useMemo(() => session(transport, steps, () => current.current), [layer?.id, steps])
+  useLayoutEffect(() => { current.current = { app, layer, snap } })
+  useLayoutEffect(store.connect, [store])
+  useLayoutEffect(() => { if (app.route.dialog) store.silence() }, [store, app.route.dialog])
+  return store.jam
 }

@@ -17,9 +17,9 @@ const LAST = PIANO.length - 1
 const [LOWEST_C, HIGHEST_C] = [24, 84]
 
 const codesOf = (layer: Layer) => (isDrum(layer) ? PADS.slice(0, instrumentOf(layer.instrument).hits!.length) : PIANO)
-/** Letters that play notes give up their shortcut while the deck is open. Shift gets it back. */
+/** Letters that play notes give up their shortcut in the layer editor. Shift gets it back. */
 export const plays = (layer: Layer, code: string) => codesOf(layer).includes(code)
-export const shortcut = (layer: Layer | undefined, open: boolean, key: string) => (layer && open && plays(layer, `Key${key}`) ? `Shift+${key}` : key)
+export const shortcut = (layer: Layer | undefined, key: string) => (layer && plays(layer, `Key${key}`) ? `Shift+${key}` : key)
 
 /** The octave that puts the typing keys closest to the middle of this layer's notes. */
 export const homeOctave = (mid: number) => clamp(Math.round((mid - LAST / 2) / 12) * 12, LOWEST_C, HIGHEST_C)
@@ -43,7 +43,7 @@ export function Deck({ layer, open, onToggle, live, width, height, base, setBase
   const latest = useRef({ layer, base, jam })
   latest.current = { layer, base, jam }
   useEffect(() => {
-    if (!live || !open) return
+    if (!live) return
     const press = (e: KeyboardEvent) => {
       const { layer, base, jam } = latest.current
       if (elsewhere(e) || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return
@@ -66,10 +66,10 @@ export function Deck({ layer, open, onToggle, live, width, height, base, setBase
     addEventListener('keyup', release)
     addEventListener('blur', all)
     return () => { removeEventListener('keydown', press); removeEventListener('keyup', release); removeEventListener('blur', all); all() }
-  }, [live, open])
+  }, [live, layer.id])
 
   useKeys(live, (k, e) => {
-    const run = ({ r: record, c: jam.capture, b: () => onToggle(!open), ...(open && !drum && { z: () => shift(-1), x: () => shift(1) }) } as Record<string, () => void>)[k]
+    const run = ({ r: record, c: jam.capture, b: () => onToggle(!open), ...(!drum && { z: () => shift(-1), x: () => shift(1) }) } as Record<string, () => void>)[k]
     return run && (() => { if (!e.repeat) run() })
   })
 
@@ -161,7 +161,11 @@ function Playing({ layer, base, width, height, jam }: { layer: Layer; base: numb
   /* Only when the deck goes away. The jam object changes as playback starts, with fingers still down. */
   const lifting = useRef(lift)
   lifting.current = lift
-  useEffect(() => () => [...fingers.current.keys()].forEach((id) => lifting.current(id)), [])
+  useEffect(() => {
+    const all = () => [...fingers.current.keys()].forEach(id => lifting.current(id))
+    window.addEventListener('blur', all)
+    return () => { window.removeEventListener('blur', all); all() }
+  }, [])
 
   /* Out of the tab order, since the letters already play. Assistive tech can still activate each one. */
   const key = (pitch: number, code: string | undefined) => ({

@@ -128,7 +128,7 @@ export const hop = (el: Element | null | undefined) => el?.animate([{ translate:
 /** Typing, menus and open dialogs keep their keys to themselves. */
 export function elsewhere(e: KeyboardEvent) {
   const t = e.target as HTMLElement
-  return e.defaultPrevented || !!t.closest('dialog, [role=menu]') || t.matches('input:not([type=range]):not([type=radio]):not([type=checkbox]), select, textarea')
+  return e.isComposing || t.isContentEditable || e.defaultPrevented || !!t.closest('dialog, [role=menu]') || t.matches('input:not([type=range]):not([type=radio]):not([type=checkbox]), select, textarea')
 }
 
 /** Window shortcuts for one view. Typing, menus and open dialogs are left alone. */

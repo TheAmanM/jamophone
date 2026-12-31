@@ -22,12 +22,26 @@ export const START_LEAD = 0.015
 /** The timer only fills the queue. Every boundary, including a wrap, is
  * calculated directly from the same audio-clock origin as the playhead. */
 export class Scheduler {
+  // Uncommitted strikes enter the ordinary lookahead queue on the next
+  // pass. Keep their first eligible beat when the same key is played again.
+  private overdubs = new Map<number, Map<string, { event: MusicalEvent; first: number }>>()
+
+  overdub(event?: MusicalEvent, eligible = 0) {
+    if (!event) return this.overdubs.clear()
+    const row = rowKey(event)
+    const slot = this.overdubs.get(event.start) ?? new Map()
+    const first = slot.get(row)?.first ?? eligible
+    slot.set(row, { event, first })
+    this.overdubs.set(event.start, slot)
+  }
+
   private starts: MusicalEvent[][] = []
   private voices = new Set<Scheduled>()
   private clicks = new Map<Voice, number>()
   private metronome = false
   private startStep = 0
   private origin = 0
+  private offset = 0
   private startTime = 0
   private stepSeconds = 0
   private next = 0
@@ -47,6 +61,12 @@ export class Scheduler {
     if (now < this.startTime) return this.startStep
     return ((now - this.origin) / this.stepSeconds) % this.starts.length
   }
+
+  // Keep the recording clock continuous across wraps and pattern/tempo edits.
+  get elapsed() {
+    return this.offset + (Math.max(this.startTime, this.context.currentTime) - this.origin) / this.stepSeconds
+  }
+  get beatsLeft() { return Math.min(4, Math.max(0, Math.ceil((this.startTime - this.context.currentTime) / (4 * this.stepSeconds)))) }
 
   get waiting() { return this.context.currentTime < this.startTime }
   get step() { return this.position(this.context.currentTime) }
@@ -74,6 +94,7 @@ export class Scheduler {
     if (this.timer !== undefined) this.mixer.clearRoom()
     window.clearInterval(this.timer)
     this.timer = undefined
+    this.overdubs.clear()
     for (const voice of this.clicks.keys()) if (!voice.ended) voice.cancel()
     this.clicks.clear()
     for (const { voice } of this.voices) voice.cancel()
@@ -87,6 +108,7 @@ export class Scheduler {
 
     const now = this.context.currentTime
     const step = (seek ?? this.position(now)) % starts.length
+    this.offset = seek === undefined ? this.elapsed - step : 0
     const beat = 60 / project.bpm
     // Preserve fractional beats remaining on a tempo edit during the count.
     // Only explicit Play requests a new count, never a seek or loop wrap.
@@ -166,7 +188,13 @@ export class Scheduler {
     while (this.origin + this.next * this.stepSeconds < now + LOOKAHEAD) {
       const when = Math.max(now, this.origin + this.next * this.stepSeconds)
       if (this.metronome && this.next % 4 === 0) this.click(when, this.next % STEPS_PER_BAR === 0)
-      for (const event of this.starts[this.next % this.starts.length]) this.strike(event, this.next, when)
+      const step = this.next % this.starts.length
+      const pattern = this.starts[step]
+      for (const event of pattern) this.strike(event, this.next, when)
+      const extra = this.overdubs.get(step)
+      if (extra) for (const [row, { event, first }] of extra) {
+        if (this.offset + this.next >= first && !pattern.some(e => rowKey(e) === row)) this.strike(event, this.next, when)
+      }
       this.next++
     }
   }
