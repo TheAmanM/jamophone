@@ -20,7 +20,7 @@ async function listen(page: Page) {
       const url = URL.createObjectURL(new Blob([\`
         registerProcessor('recorder', class extends AudioWorkletProcessor {
           process([channels]) {
-            this.port.postMessage(channels[0] ?? new Float32Array(128))
+            this.port.postMessage([currentFrame, channels[0] ?? new Float32Array(128)])
             return true
           }
         })
@@ -28,12 +28,25 @@ async function listen(page: Page) {
       await context.audioWorklet.addModule(url)
       URL.revokeObjectURL(url)
       const recorder = new AudioWorkletNode(context, 'recorder', { numberOfOutputs: 0 })
-      const record = { rate: context.sampleRate, samples: null }
-      recorder.port.onmessage = ({ data }) => {
+      const record = {
+        rate: context.sampleRate, samples: null,
+        arm(start) {
+          this.samples = []
+          this.clickFrame = null
+          if (start !== 'click') return
+          document.addEventListener('click', () => {
+            this.clickFrame = Math.round(context.currentTime * this.rate)
+          }, { capture: true, once: true })
+        },
+      }
+      recorder.port.onmessage = ({ data: [frame, block] }) => {
         const samples = record.samples
         if (!samples) return
-        if (!samples.length && !data.some(v => Math.abs(v) > .0001)) return
-        samples.push(...data)
+        if (!samples.length) {
+          if (!block.some(v => Math.abs(v) > .0001)) return
+          record.firstFrame = frame
+        }
+        samples.push(...block)
       }
       master.connect(recorder)
       return record
@@ -51,14 +64,17 @@ async function listen(page: Page) {
     return response.result.value
   }
   const rate: number = await read('this.rate')
-  return async (action: () => Promise<void>, seconds = .46) => {
-    await read('this.samples = []')
+  return async (action: () => Promise<void>, seconds = .46, start: 'onset' | 'click' = 'onset') => {
+    await read(`this.arm('${start}')`)
     await action()
-    await expect.poll(() => read('this.samples.length'), { intervals: [50], message: 'audible onset' })
-      .toBeGreaterThan(rate * seconds)
+    // Audio blocks can arrive late. Align the samples by their render frames.
+    await expect.poll(() => read('this.samples.length'), { intervals: [50], message: 'audible onset' }).toBeGreaterThan(0)
+    const offset: number = start === 'click' ? await read('this.clickFrame - this.firstFrame') : 0
+    if (start === 'click') expect(offset).toBeGreaterThanOrEqual(rate * .05)
+    await expect.poll(() => read('this.samples.length'), { intervals: [50] }).toBeGreaterThan(offset + rate * seconds)
     const samples: number[] = await read('this.samples')
     await read('this.samples = null')
-    return (from: number, to: number) => samples.slice(Math.round(from * rate), Math.round(to * rate))
+    return (from: number, to: number) => samples.slice(offset + Math.round(from * rate), offset + Math.round(to * rate))
   }
 }
 
@@ -118,7 +134,7 @@ for (const instrument of instruments) {
       expect(distance(signature(preview)), name).toBeLessThan(.06)
       for (const previous of sounds) expect(distance(previous), name).toBeGreaterThan(.1)
       sounds.push(heard)
-      await button(page, 'Undo').click()
+      await page.locator('.view:not([inert])').getByRole('button', { name: 'Undo', exact: true }).click()
       if (sounds.length < presets.length) await button(page, 'Sound').click()
     }
   })
@@ -137,6 +153,9 @@ test('sustain a chord across the keyboard, then silence all voices on pause', as
   const playback = await record(() => button(page, 'Play').click(), .9)
   const chord = playback(.5, .9)
   for (const hz of [32.7, 329.63, 3951.07]) expect(amplitude(chord, .4, hz)).toBeGreaterThan(.003)
-  const paused = await record(() => button(page, 'Pause').click(), .25)
+  // Hold the mouse down longer than the silence window to exercise late clicks.
+  const paused = await record(() => button(page, 'Pause').click({ delay: 250 }), .25, 'click')
+  await expect(button(page, 'Play')).toBeVisible()
+  expect(rms(paused(-.05, 0))).toBeGreaterThan(.002)
   expect(rms(paused(.15, .25))).toBeLessThan(.0001)
 })
