@@ -14,4 +14,4 @@ Run `npm test -- -g 'navigate the example'`. The piano grid gains focus without 
 
 ## Gotchas
 
-The example must be opened explicitly. Run `npm test -- -c playwright.acceptance.config.ts -g 'return focus'` to check keyboard continuity. Closing shortcuts should return focus to the grid. Escape, the Back button and browser Back should each restore focus to the layer strip.
+The example must be opened explicitly. Run `npm test -- -c playwright.acceptance.config.ts -g 'return focus'` to check keyboard continuity. Closing shortcuts should return focus to the grid. Escape, the Back button and browser Back should each restore focus to the layer strip. Once its transitions finish, pressing Enter without clicking or refocusing must reopen the grid.

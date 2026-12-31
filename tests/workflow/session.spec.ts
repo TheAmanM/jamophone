@@ -110,16 +110,20 @@ test('return focus after shortcuts, Escape, the Back button and browser Back', a
   await expect(page.getByRole('heading', { name: 'Keyboard shortcuts' })).toBeFocused()
   await page.keyboard.press('Escape')
   await expect(grid(page)).toBeFocused()
+  async function reopenFromKeyboard() {
+    // A strip can briefly receive focus, then lose it as visibility changes.
+    await expect(strip).toBeVisible()
+    await expect.poll(() => strip.evaluate(el => el.getAnimations().length)).toBe(0)
+    await expect(strip).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(grid(page)).toBeFocused()
+  }
   await page.keyboard.press('Escape')
-  await expect(strip).toBeFocused()
-  await page.keyboard.press('Enter')
-  await expect(grid(page)).toBeFocused()
+  await reopenFromKeyboard()
   await button(page, 'Back to the arrangement').click()
-  await expect(strip).toBeFocused()
-  await page.keyboard.press('Enter')
-  await expect(grid(page)).toBeFocused()
+  await reopenFromKeyboard()
   await page.goBack()
-  await expect(strip).toBeFocused()
+  await reopenFromKeyboard()
 })
 
 test('reload a shortened song, back it up and edit an independent restored copy', async ({ page }, info) => {

@@ -2,7 +2,8 @@ import { expect, test as base, type Page } from '@playwright/test'
 
 export const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: true })
 export const grid = (page: Page) => page.getByRole('application')
-export const ruler = (page: Page) => page.getByRole('slider', { name: 'Playhead' })
+// The arrangement stays mounted under a layer, including during visibility transitions.
+export const ruler = (page: Page) => page.locator('.view:not([inert])').getByRole('slider', { name: 'Playhead' })
 export const saved = (page: Page) => expect(page.getByText('Saved in this browser', { exact: true })).toHaveCount(1)
 
 export const test = base.extend({
