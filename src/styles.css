@@ -320,6 +320,7 @@ kbd { display: inline-block; min-width: 25px; padding: 2px 7px; border-radius: 5
 legend { padding: 0; margin-bottom: 8px; font-weight: 500; }
 .notice { margin-top: 18px; color: var(--ink-2); }
 
+.family-dot { display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 50%; }
 .picker { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 6px; margin-top: 14px; min-height: 474px; align-content: start; }
 .picker label { position: relative; display: grid; justify-items: center; align-content: end; height: 154px; padding: 12px 8px; border-radius: 12px; cursor: pointer; text-align: center; }
 .picker svg { margin-bottom: 8px; transition: transform .16s; transform-origin: 50% 100%; } .picker strong { font-weight: 500; font-size: 15px; }

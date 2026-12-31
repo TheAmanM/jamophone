@@ -86,14 +86,14 @@ export function Range({ label, value, min = 0, max = 100, step = 1, onChange, te
 }
 
 export function Segmented<T extends string | number>({ label, options, value, onChange }: {
-  label: string; options: { value: T; label: string }[]; value: T; onChange: (v: T) => void
+  label: string; options: { value: T; label: string; color?: string }[]; value: T; onChange: (v: T) => void
 }) {
   const name = useId()
   return (
     <fieldset className="segmented">
       <legend className="sr-only">{label}</legend>
       {options.map((o) => (
-        <label key={o.value}><input type="radio" name={name} checked={o.value === value} onChange={() => onChange(o.value)} /><span>{o.label}</span></label>
+        <label key={o.value}><input type="radio" name={name} checked={o.value === value} onChange={() => onChange(o.value)} /><span>{o.color && <i className="family-dot" style={{ background: o.color }} />}{o.label}</span></label>
       ))}
     </fieldset>
   )

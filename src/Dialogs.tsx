@@ -38,10 +38,17 @@ export function Dialogs() {
 
 type Close = { onClose: () => void }
 
+const familyColors: Record<Family, string> = {
+  Keys: COLORS[0].hex,
+  Strings: COLORS[1].hex,
+  Wind: COLORS[2].hex,
+  Drums: COLORS[3].hex,
+}
+
 function AddInstrument({ onClose }: Close) {
   const { project, setLayers, checkpoint } = useApp()
   const [family, setFamily] = useState<Family | 'All'>('All')
-  const [picked, setPicked] = useState<InstrumentId>('synth')
+  const [picked, setPicked] = useState<InstrumentId>(INSTRUMENTS[0].id)
   const color = nextColor(project.layers)
   const shown = INSTRUMENTS.filter((i) => family === 'All' || i.family === family)
   const pick = instrumentOf(picked)
@@ -54,14 +61,14 @@ function AddInstrument({ onClose }: Close) {
   }
 
   return (
-    <Dialog title="Add instrument" onClose={onClose} className="wide" style={vars({ '--c': color })}
+    <Dialog title="Add instrument" onClose={onClose} className="wide"
       footer={<><p>{pick.sounds.length} sounds: {pick.sounds.join(', ').toLowerCase()}</p><button type="button" className="btn primary" onClick={add}>Add {pick.name.toLowerCase()}</button></>}>
       <Segmented label="Instrument family" value={family} onChange={(f) => { setFamily(f); if (f !== 'All') setPicked(INSTRUMENTS.find((i) => i.family === f)!.id) }}
-        options={(['All', 'Keys', 'Strings', 'Wind', 'Drums'] as const).map((v) => ({ value: v, label: v }))} />
+        options={(['All', 'Keys', 'Strings', 'Wind', 'Drums'] as const).map((v) => ({ value: v, label: v, color: v === 'All' ? undefined : familyColors[v] }))} />
       <fieldset className="picker">
         <legend className="sr-only">Instrument</legend>
         {shown.map((i) => (
-          <label key={i.id} onDoubleClick={add}>
+          <label key={i.id} style={vars({ '--c': familyColors[i.family] })} onDoubleClick={add}>
             <input type="radio" name="instrument" checked={i.id === picked} onChange={() => setPicked(i.id)} />
             <Illustration id={i.id} size={68} /><strong>{i.name}</strong><small>{i.about}</small>
           </label>

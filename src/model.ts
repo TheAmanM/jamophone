@@ -32,17 +32,18 @@ export interface Instrument {
   hits?: string[]
 }
 
+// Picker order by estimated popularity, also used within each family.
 export const INSTRUMENTS: Instrument[] = [
   { id: 'piano', name: 'Piano', family: 'Keys', about: 'Warm, good for chords', low: 48, sounds: ['Upright', 'Grand', 'Felt', 'Electric'] },
-  { id: 'synth', name: 'Synth', family: 'Keys', about: 'Bright and buzzy', low: 48, sounds: ['Soft saw', 'Square', 'Glass pad', 'Pluck'] },
-  { id: 'marimba', name: 'Marimba', family: 'Keys', about: 'Round, woody taps', low: 60, sounds: ['Soft mallets', 'Hard mallets', 'Kalimba'] },
-  { id: 'bells', name: 'Bells', family: 'Keys', about: 'Tiny and sparkly', low: 72, sounds: ['Glockenspiel', 'Music box', 'Celesta'] },
-  { id: 'strings', name: 'Strings', family: 'Strings', about: 'Long, singing notes', low: 60, sounds: ['Section', 'Solo violin', 'Plucked'] },
   { id: 'guitar', name: 'Guitar', family: 'Strings', about: 'Picked and strummed', low: 48, sounds: ['Nylon', 'Steel', 'Muted'] },
+  { id: 'drums', name: 'Drum kit', family: 'Drums', about: 'Kick, snare and hats', low: 0, sounds: ['Studio', 'Dusty', 'Electronic'], hits: ['Kick', 'Snare', 'Clap', 'Tom', 'Hat', 'Open hat', 'Crash'] },
   { id: 'bass', name: 'Bass', family: 'Strings', about: 'Holds the low end', low: 24, sounds: ['Finger', 'Pick', 'Sub'] },
+  { id: 'synth', name: 'Synth', family: 'Keys', about: 'Bright and buzzy', low: 48, sounds: ['Soft saw', 'Square', 'Glass pad', 'Pluck'] },
+  { id: 'strings', name: 'Strings', family: 'Strings', about: 'Long, singing notes', low: 60, sounds: ['Section', 'Solo violin', 'Plucked'] },
   { id: 'flute', name: 'Flute', family: 'Wind', about: 'Airy, floats on top', low: 60, sounds: ['Concert', 'Wooden', 'Pan pipes'] },
   { id: 'trumpet', name: 'Trumpet', family: 'Wind', about: 'Bold and brassy', low: 48, sounds: ['Open', 'Muted', 'Section'] },
-  { id: 'drums', name: 'Drum kit', family: 'Drums', about: 'Kick, snare and hats', low: 0, sounds: ['Studio', 'Dusty', 'Electronic'], hits: ['Kick', 'Snare', 'Clap', 'Tom', 'Hat', 'Open hat', 'Crash'] },
+  { id: 'bells', name: 'Bells', family: 'Keys', about: 'Tiny and sparkly', low: 72, sounds: ['Glockenspiel', 'Music box', 'Celesta'] },
+  { id: 'marimba', name: 'Marimba', family: 'Keys', about: 'Round, woody taps', low: 60, sounds: ['Soft mallets', 'Hard mallets', 'Kalimba'] },
   { id: 'bongos', name: 'Bongos', family: 'Drums', about: 'Hand-played patter', low: 0, sounds: ['Dry', 'Room'], hits: ['Low', 'Low slap', 'High', 'High slap'] },
   { id: 'maracas', name: 'Shakers', family: 'Drums', about: 'Keeps things moving', low: 0, sounds: ['Maracas', 'Egg', 'Tambourine'], hits: ['Shake', 'Accent', 'Roll'] },
 ]
